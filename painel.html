@@ -119,6 +119,12 @@ button,input,textarea{font:inherit}button{-webkit-tap-highlight-color:transparen
       <button type="button" class="g-btn perigo" id="notif-desativar" hidden>Desativar neste aparelho</button>
     </div>
   </section>
+  <section class="alertas" id="acessos-guias" aria-label="Acessos aos guias">
+    <div class="alertas-topo"><h2>Acessos aos guias</h2><span class="conta" id="acessos-guias-conta">0</span></div>
+    <p class="sem-alerta" id="acessos-guias-status">Carregando aparelhos e horários de entrada...</p>
+    <div id="acessos-guias-lista"></div>
+    <p class="meta">Aparelho ou IP novo depois do primeiro acesso gera aviso de possível compartilhamento. IP de celular pode mudar sem compartilhamento.</p>
+  </section>
   <section class="totais" id="resumo-geral" aria-label="Resumo dos alunos"></section>
   <section class="alertas" id="alertas" aria-label="Alertas"></section>
   <div id="gestao-geral"></div>
@@ -878,6 +884,23 @@ btnDes.addEventListener('click',async function(){
   btnAtivar.hidden=false;btnAtivar.disabled=false;btnTeste.hidden=true;btnDes.hidden=true;
 });
 conferir();
+(async function(){
+  try{
+    var r=await (await fetch('/api/painel/acessos-guias',{credentials:'same-origin'})).json();
+    var lista=document.getElementById('acessos-guias-lista'),status=document.getElementById('acessos-guias-status'),conta=document.getElementById('acessos-guias-conta');
+    if(!r.ok)throw new Error('acessos');
+    conta.textContent=String(r.registros.length);
+    if(!r.registros.length){status.textContent='Nenhuma entrada em guia registrada ainda. Quando a aluna entrar com e-mail e código, o aparelho aparece aqui.';return;}
+    status.textContent='Entradas registradas por aparelho e IP.';
+    lista.innerHTML=r.registros.map(function(a){
+      return '<div class="registro"><div class="registro-topo"><strong>'+esc(a.nome||a.email)+'</strong><span class="status ok">'+esc(a.entradas||1)+' entrada(s)</span></div>'+
+      '<div class="meta">'+esc(a.slug)+' · '+esc(a.aparelho)+' · IP '+esc(a.ip)+'<br>Primeiro acesso: '+esc(dataHora(a.primeiroAcesso))+'<br>Último acesso: '+esc(dataHora(a.ultimoAcesso))+'</div></div>';
+    }).join('');
+  }catch(e){
+    var status=document.getElementById('acessos-guias-status');
+    if(status)status.textContent='Não consegui carregar os acessos aos guias agora.';
+  }
+})();
 })();
 </script>
 <nav class="barra-baixo" aria-label="Navegação do painel">

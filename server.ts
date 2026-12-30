@@ -26,6 +26,7 @@ const AJUSTES_FILE = join(DATA_DIR, "mago-ajustes-pagina.json");
 const CAPAS_DIR = join(DATA_DIR, "capas-alunos");
 const GESTAO_FILE = join(DATA_DIR, "mago-gestao-personal.json");
 const PUSH_FILE = join(DATA_DIR, "mago-push.json");
+const ACESSOS_GUIAS_FILE = join(DATA_DIR, "mago-acessos-guias.json");
 const ADMIN_USUARIO = "felipecruz";
 
 const MAGO_SW = `// Service worker MAGO (29/12/2026): só notificações do painel do
@@ -1892,29 +1893,86 @@ type CompraGuia = {
   expiraEm?: string;
   emailVencimentoEnviadoEm?: string;
 };
-// Acesso cortesia do Shake Proteico para uma aluna (pedido de Felipe
-// em 2026-12-30): só este guia, validade de 6 meses, código guardado
-// apenas como hash SHA-256. O e-mail é o login de cortesia entregue
-// junto do código; não recebe reenvio nem e-mail de vencimento.
+// Acesso cortesia individual do Shake Proteico para Thamyres Motta
+// (pedido de Felipe em 2026-12-30): só este guia, validade de 6 meses,
+// código guardado apenas como hash SHA-256. O e-mail é o login
+// individual entregue junto do código; não recebe reenvio nem e-mail
+// de vencimento. O acesso genérico anterior foi substituído para o
+// registro de aparelhos ficar ligado ao nome dela.
 const CORTESIA_SHAKE: CompraGuia = {
-  pagamentoId: "cortesia-shakes-proteicos-20261230",
+  pagamentoId: "cortesia-shakes-proteicos-thamyres-motta-20261230",
   slug: "shakes-proteicos",
-  email: "aluna.cortesia@mago.tirofacil.com.br",
-  nome: "Aluna cortesia",
-  codigoHash: "sha256:be767055b7699bea65d3ff201794afc96d964476d6357ba0f16346c0c3dc14e4",
+  email: "thamyres.motta@mago.tirofacil.com.br",
+  nome: "Thamyres Motta",
+  codigoHash: "sha256:4d1e46e8f6cee2d5f1b455f2564e299492682648801966351dac234694cd4de7",
   status: "aprovada",
-  criadoEm: "2026-12-30T12:56:30.000Z",
-  atualizadoEm: "2026-12-30T12:56:30.000Z",
-  expiraEm: "2027-06-30T12:56:30.000Z",
-  emailVencimentoEnviadoEm: "2026-12-30T12:56:30.000Z",
+  criadoEm: "2026-12-30T13:09:27.000Z",
+  atualizadoEm: "2026-12-30T13:09:27.000Z",
+  expiraEm: "2027-06-30T13:09:27.000Z",
+  emailVencimentoEnviadoEm: "2026-12-30T13:09:27.000Z",
 };
+const CORTESIA_SHAKE_ANTIGA_ID = "cortesia-shakes-proteicos-20261230";
 function loadComprasGuias(): CompraGuia[] {
   let compras: CompraGuia[] = [];
   try {
     if (existsSync(COMPRAS_GUIAS_FILE)) compras = JSON.parse(readFileSync(COMPRAS_GUIAS_FILE, "utf8")) as CompraGuia[];
   } catch {}
+  compras = compras.filter((c) => c.pagamentoId !== CORTESIA_SHAKE_ANTIGA_ID);
   if (!compras.some((c) => c.pagamentoId === CORTESIA_SHAKE.pagamentoId)) compras.push({ ...CORTESIA_SHAKE });
   return compras;
+}
+// Registro de entrada nos guias (30/12/2026): guarda aparelho,
+// navegador, IP, primeiro e último acesso e quantidade de entradas
+// por compra. Serve para Felipe perceber possível compartilhamento:
+// aparelho/IP novo depois do primeiro gera push para ele. IP móvel
+// pode mudar sem compartilhamento, por isso o aviso diz "possível".
+type AcessoGuiaRegistro = {
+  pagamentoId: string; slug: string; email: string; nome: string;
+  aparelho: string; ip: string; primeiroAcesso: string; ultimoAcesso: string; entradas: number;
+};
+function loadAcessosGuias(): AcessoGuiaRegistro[] {
+  try {
+    if (existsSync(ACESSOS_GUIAS_FILE)) {
+      const bruto = JSON.parse(readFileSync(ACESSOS_GUIAS_FILE, "utf8"));
+      if (Array.isArray(bruto)) return bruto;
+    }
+  } catch {}
+  return [];
+}
+function registrarAcessoGuia(req: Request, compra: CompraGuia) {
+  try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "sem-ip";
+    const aparelho = nomeAparelho(req);
+    const agora = new Date().toISOString();
+    const registros = loadAcessosGuias();
+    const daCompra = registros.filter((r) => r.pagamentoId === compra.pagamentoId);
+    const existente = daCompra.find((r) => r.aparelho === aparelho && r.ip === ip);
+    let novoAparelho = false;
+    if (existente) {
+      existente.ultimoAcesso = agora;
+      existente.entradas = Number(existente.entradas || 0) + 1;
+      existente.nome = compra.nome;
+      existente.email = compra.email;
+    } else {
+      novoAparelho = daCompra.length > 0;
+      registros.push({
+        pagamentoId: compra.pagamentoId, slug: compra.slug, email: compra.email, nome: compra.nome,
+        aparelho, ip, primeiroAcesso: agora, ultimoAcesso: agora, entradas: 1,
+      });
+    }
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(ACESSOS_GUIAS_FILE, JSON.stringify(registros.slice(-1000), null, 2), { mode: 0o600 });
+    if (novoAparelho) {
+      const total = daCompra.length + 1;
+      const guia = GUIAS_PAGOS[compra.slug];
+      notificarFelipe(`acesso-guia-novo-aparelho:${compra.pagamentoId}:${total}:${aparelho}:${ip}`, {
+        title: "⚠️ Possível compartilhamento de guia",
+        body: `${compra.nome} entrou no ${guia?.nome ?? compra.slug} em outro aparelho/IP (${aparelho} · ${ip}). Já são ${total} registros de acesso. Confira no painel.`,
+        url: "/painel/#acessos-guias",
+        tag: `mago-acesso-guia-${compra.pagamentoId}-${total}`,
+      });
+    }
+  } catch {}
 }
 function saveComprasGuias(compras: CompraGuia[]) {
   mkdirSync(DATA_DIR, { recursive: true });
@@ -2676,7 +2734,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-shakes-imagens-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-acesso-thamyres-shake-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2846,6 +2904,7 @@ const server = Bun.serve({
         }
         return json({ ok: false, message: "E-mail ou código não conferem com uma compra aprovada deste guia. Confira o e-mail usado no pagamento e o código recebido." }, 403);
       }
+      registrarAcessoGuia(req, compra);
       const expiraMs = vencimentoCompraGuia(compra);
       return json({ ok: true }, 200, {
         "Set-Cookie": cookieGuiaNome(slug) + "=" + encodeURIComponent(assinaAcessoGuia(slug, email, expiraMs)) + "; Path=/; Max-Age=" + Math.max(0, Math.floor((expiraMs - Date.now()) / 1000)) + "; HttpOnly; Secure; SameSite=Lax",
@@ -2912,6 +2971,13 @@ const server = Bun.serve({
       });
     }
 
+
+    if (path === "/api/painel/acessos-guias" && req.method === "GET") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      const registros = loadAcessosGuias().slice().sort((a, b) => String(b.ultimoAcesso).localeCompare(String(a.ultimoAcesso)));
+      return json({ ok: true, registros });
+    }
 
     if (path === "/api/painel/notificacoes") {
       if (usuarioDaSessao(req) !== ADMIN_USUARIO)
