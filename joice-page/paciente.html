@@ -65,6 +65,12 @@ padding:11px 13px;display:flex;flex-direction:column;justify-content:center;gap:
 .hero .botoes{display:grid;grid-template-columns:1fr;gap:10px;position:relative;z-index:1}
 .hero .botoes .btn{width:100%}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+/* Compartilhar frequência mês/ano no story (Felipe, 30/12/2026, prévia aprovada) */
+.freq-botoes{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.freq-botoes .btn{width:100%;padding:12px 8px}
+.freq-botoes .btn svg{width:17px;height:17px;flex:none}
+.freq-resumo{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.freq-resumo span{background:#eef3ec;color:var(--verde2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:550;line-height:1.3}
 .tile{background:#fff;border:1.5px solid var(--borda);border-radius:18px;padding:16px;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(96,74,32,.08)}
 .tile .num{font-family:"Cormorant Garamond",serif;font-size:31px;font-weight:700;color:var(--verde);line-height:1}
 .tile .rot{font-size:11px;letter-spacing:.14em;font-weight:900;color:var(--dourado);margin:7px 0 3px}
@@ -515,6 +521,7 @@ const ICONES={
  check:'<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
  camera:'<path d="M4 8h2.5l1.7-2.5h7.6L17.5 8H20a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
  mensagem:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L4 20.5l1.6-4.4A8.5 8.5 0 1 1 21 11.5z"/>',
+ compartilhar:'<path d="M12 14.5V3.4"/><path d="M8.1 6.7 12 2.8l3.9 3.9"/><path d="M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1"/>',
  sair:'<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H8"/>',
  cadeado:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/>'};
 function icone(nome){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome]||''}</svg>`}
@@ -688,6 +695,171 @@ function cartaoAulasPorMes(){
  ${linha(atual,'Este mês')}${linha(prox,'Mês que vem')}
  ${prox.total?'':'<p class="apoio">As aulas do mês que vem ainda não foram marcadas — elas aparecem aqui quando forem agendadas.</p>'}
  </div>`}
+/* Compartilhar frequência do mês e do ano no story (Felipe, 30/12/2026:
+   "Coloque esse compartilhamento de frequência no app do paciente da
+   Joice", prévia aprovada exatamente como está). Imagem 1080x1920 no
+   mesmo desenho da prévia, com os dados reais da agenda já carregada:
+   sessão realizada é aula passada, não cancelada e sem falta; falta é
+   aula passada com status falta; presença é realizadas divididas por
+   realizadas mais faltas. Aula futura ainda não entra. A folha de
+   compartilhamento do celular abre com o arquivo; sem ela, baixa.
+   joice-frequencia-compartilhar-20261230 */
+function frequenciaPeriodo(tipo){
+ const hoje=hojeISO(),ano=hoje.slice(0,4),mes=hoje.slice(0,7),agora=agoraTxt();
+ const prefixo=tipo==='ano'?ano:mes;
+ const passadas=(dados.agenda||[]).filter(a=>a.data.slice(0,prefixo.length)===prefixo&&a.status!=='cancelado'&&(a.data+' '+a.hora)<agora);
+ const realizadas=passadas.filter(a=>a.status!=='falta');
+ const faltas=passadas.filter(a=>a.status==='falta');
+ const total=realizadas.length+faltas.length;
+ const nomeMes=MESES[Number(mes.slice(5,7))-1];
+ return{tipo,ano,mes,realizadas,faltas,
+  presenca:total?Math.round(realizadas.length/total*100):null,
+  rotulo:tipo==='ano'?'Ano de '+ano:nomeMes[0].toUpperCase()+nomeMes.slice(1)+' de '+ano}}
+function cartaoFrequencia(){const m=frequenciaPeriodo('mes'),a=frequenciaPeriodo('ano');
+ setTimeout(prepararFrequencia,60);
+ const resumo=f=>f.realizadas.length+' '+(f.realizadas.length===1?'sessão realizada':'sessões realizadas')+(f.presenca===null?'':' · '+f.presenca+'% de presença');
+ return`<div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">${icone('compartilhar')}</div>
+  <h3 style="font-size:23px;margin:0">Minha frequência</h3></div>
+  <p class="apoio">Compartilhe suas sessões realizadas e a sua presença no story, do mês ou do ano.</p>
+  <div class="freq-resumo"><span>${esc(m.rotulo)}: ${esc(resumo(m))}</span><span>${esc(a.rotulo)}: ${esc(resumo(a))}</span></div>
+  <div class="freq-botoes">
+   <button class="btn" type="button" onclick="compartilharFrequencia('mes',this)">${icone('compartilhar')} Compartilhar o mês</button>
+   <button class="btn ghost" type="button" onclick="compartilharFrequencia('ano',this)">${icone('compartilhar')} Compartilhar o ano</button>
+  </div></div>`}
+const FREQ_FONTE='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+function freqTexto(ctx,texto,x,y,peso,tamanho,cor,espaco=0,alinhar='center',maxLargura=0){
+ let tam=tamanho;const aplicar=()=>{ctx.font=peso+' '+tam+'px '+FREQ_FONTE};aplicar();
+ const largura=()=>espaco?[...texto].reduce((s,ch)=>s+ctx.measureText(ch).width,0)+espaco*(texto.length-1):ctx.measureText(texto).width;
+ while(maxLargura&&largura()>maxLargura&&tam>14){tam-=1;aplicar()}
+ ctx.fillStyle=cor;ctx.textBaseline='top';
+ if(espaco){let cx=x-largura()/2;ctx.textAlign='left';
+  for(const ch of texto){ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+espaco}return}
+ ctx.textAlign=alinhar;ctx.fillText(texto,x,y)}
+function freqLinha(ctx,x1,y1,x2,y2,cor,largura){ctx.strokeStyle=cor;ctx.lineWidth=largura;
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function freqCirculo(ctx,cx,cy,r,preenchimento,contorno,largura){
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+ if(preenchimento){ctx.fillStyle=preenchimento;ctx.fill()}
+ if(contorno){ctx.strokeStyle=contorno;ctx.lineWidth=largura||2;ctx.stroke()}}
+let freqLogoPromise=null;
+function freqLogo(){if(!freqLogoPromise)freqLogoPromise=new Promise(res=>{
+ const tentar=src=>{const im=new Image();
+  im.onload=()=>res(im);
+  im.onerror=()=>{if(src!=='/logo-nova.png')tentar('/logo-nova.png');else res(null)};
+  im.src=src};
+ tentar(prof.logo||'/logo-nova.png')});return freqLogoPromise}
+function freqCabecalho(ctx,rotulo,logo){
+ if(logo&&logo.naturalWidth)ctx.drawImage(logo,
+  logo.naturalWidth*150/560,0,logo.naturalWidth*280/560,logo.naturalHeight*255/384,
+  425,92,230,209);
+ const nomeProf=(prof.nome||'Joice Ferreira').toUpperCase();
+ freqTexto(ctx,nomeProf,540,318,500,25,'#b08a4f',7,'center',900);
+ freqTexto(ctx,'Minha frequência',540,362,300,72,'#113d2e');
+ freqTexto(ctx,rotulo,540,456,400,34,'#14665f');
+ freqTexto(ctx,dados.paciente.nome||'',540,512,300,29,'#65776c',0,'center',900);
+ freqLinha(ctx,440,574,640,574,'rgba(201,169,106,.75)',2)}
+function freqRodape(ctx,esquerda,direita,rotuloEsquerda,rotuloDireita){
+ const y=1435;
+ freqLinha(ctx,150,y,930,y,'#dde4da',2);
+ freqTexto(ctx,esquerda,270,y+48,300,88,'#113d2e');
+ freqTexto(ctx,direita,810,y+48,300,88,'#113d2e');
+ freqLinha(ctx,540,y+62,540,y+178,'#dde4da',2);
+ freqTexto(ctx,rotuloEsquerda,270,y+160,400,25,'#65776c');
+ freqTexto(ctx,rotuloDireita,810,y+160,400,25,'#65776c');
+ ctx.font='italic 36px Georgia,"Times New Roman",serif';
+ ctx.fillStyle='#496052';ctx.textAlign='center';ctx.textBaseline='top';
+ ctx.fillText('Cuidar de si também é constância.',540,1685);
+ freqLinha(ctx,470,1762,610,1762,'rgba(201,169,106,.71)',2);
+ freqTexto(ctx,(prof.nome||'Joice Ferreira').toUpperCase()+' · FISIOTERAPIA',
+  540,1790,500,23,'#113d2e',3,'center',900)}
+async function gerarFrequencia(tipo){
+ const f=frequenciaPeriodo(tipo),logo=await freqLogo();
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+ const ctx=canvas.getContext('2d');
+ const fundo=ctx.createLinearGradient(0,0,0,1920);
+ fundo.addColorStop(0,'rgb(252,250,244)');fundo.addColorStop(1,'rgb(245,242,234)');
+ ctx.fillStyle=fundo;ctx.fillRect(0,0,1080,1920);
+ const brilho=ctx.createRadialGradient(1065,-40,0,1065,-40,560);
+ brilho.addColorStop(0,'rgba(201,169,106,.20)');brilho.addColorStop(1,'rgba(201,169,106,0)');
+ ctx.fillStyle=brilho;ctx.fillRect(0,0,1080,1920);
+ const verde=ctx.createRadialGradient(-120,1850,0,-120,1850,560);
+ verde.addColorStop(0,'rgba(151,190,164,.18)');verde.addColorStop(1,'rgba(151,190,164,0)');
+ ctx.fillStyle=verde;ctx.fillRect(0,0,1080,1920);
+ freqCabecalho(ctx,f.rotulo,logo);
+ const presenca=f.presenca===null?'—':f.presenca+'%';
+ if(tipo==='mes'){
+  const anoN=Number(f.ano),mesN=Number(f.mes.slice(5,7))-1;
+  const diasNoMes=new Date(anoN,mesN+1,0).getDate();
+  const primeiro=new Date(anoN,mesN,1).getDay();
+  const diasRealizadas=new Set(f.realizadas.map(a=>Number(a.data.slice(8,10))));
+  const diasFaltas=new Set(f.faltas.map(a=>Number(a.data.slice(8,10))));
+  const x0=150,celula=130,y0=640;
+  [...'STQQSSD'].forEach((ch,i)=>freqTexto(ctx,ch,x0+celula*i+celula/2,y0,500,22,'#a6b2a8'));
+  freqLinha(ctx,x0,y0+52,x0+celula*7,y0+52,'#dde4da',2);
+  const passo=Math.ceil((primeiro+diasNoMes)/7)>5?102:112;
+  for(let dia=1;dia<=diasNoMes;dia++){
+   const idx=primeiro+dia-1,cx=x0+celula*(idx%7)+celula/2,cy=y0+118+Math.floor(idx/7)*passo;
+   if(diasRealizadas.has(dia)){
+    freqCirculo(ctx,cx,cy,31,'#e2efe4',diasFaltas.has(dia)?'rgba(201,169,106,.82)':null,2);
+    freqCirculo(ctx,cx,cy+25,3,'#14532d');
+    freqTexto(ctx,String(dia),cx,cy-19,500,31,'#113d2e');
+   }else if(diasFaltas.has(dia)){
+    freqCirculo(ctx,cx,cy,31,null,'rgba(201,169,106,.82)',2);
+    freqTexto(ctx,String(dia),cx,cy-19,300,31,'#65776c');
+   }else freqTexto(ctx,String(dia),cx,cy-19,300,31,'#a6b2a8')}
+  freqCirculo(ctx,336,1344,6,'#14532d');
+  freqTexto(ctx,'sessão realizada',356,1331,400,22,'#65776c',0,'left');
+  freqCirculo(ctx,598,1344,8,null,'rgba(201,169,106,.86)',2);
+  freqTexto(ctx,'falta',620,1331,400,22,'#65776c',0,'left');
+  freqRodape(ctx,String(f.realizadas.length),presenca,'sessões realizadas','de presença');
+ }else{
+  const anoN=Number(f.ano);
+  for(let mi=0;mi<12;mi++){
+   const x=150+(mi%3)*285,y=625+Math.floor(mi/3)*205;
+   const doMes=f.realizadas.filter(a=>Number(a.data.slice(5,7))-1===mi);
+   const diasRealizadas=new Set(doMes.map(a=>Number(a.data.slice(8,10))));
+   freqTexto(ctx,MESES3[mi],x,y,500,23,'#113d2e',0,'left');
+   freqTexto(ctx,String(doMes.length),x+230,y,300,23,'#65776c',0,'right');
+   freqLinha(ctx,x,y+42,x+230,y+42,'#dde4da',2);
+   const diasNoMes=new Date(anoN,mi+1,0).getDate();
+   const primeiro=new Date(anoN,mi,1).getDay();
+   for(let dia=1;dia<=diasNoMes;dia++){
+    const idx=primeiro+dia-1,cx=x+14+(idx%7)*34,cy=y+72+Math.floor(idx/7)*25;
+    if(diasRealizadas.has(dia))freqCirculo(ctx,cx,cy,5,'rgba(20,83,45,.92)');
+    else freqCirculo(ctx,cx,cy,3,'#d3dcd3')}}
+  freqRodape(ctx,String(f.realizadas.length),presenca,'sessões no ano','de presença')}
+ const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('imagem')),'image/jpeg',.94));
+ const nomeArquivo='minha-frequencia-'+(tipo==='ano'?f.ano:
+  MESES[Number(f.mes.slice(5,7))-1].normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'-'+f.ano)+'.jpg';
+ return new File([blob],nomeArquivo,{type:'image/jpeg'})}
+let freqArquivos={},freqChave='';
+function freqAssinatura(){return hojeISO()+'|'+(dados?.paciente?.nome||'')+'|'+(prof.nome||'')+'|'+
+ (dados?.agenda||[]).map(a=>a.data+a.hora+a.status).join(',')}
+async function prepararFrequencia(){try{
+ const chave=freqAssinatura();
+ if(chave===freqChave&&freqArquivos.mes&&freqArquivos.ano)return;
+ const[mes,ano]=await Promise.all([gerarFrequencia('mes'),gerarFrequencia('ano')]);
+ if(freqAssinatura()===chave){freqArquivos={mes,ano};freqChave=chave}
+}catch(e){}}
+function baixarFrequencia(arquivo){const url=URL.createObjectURL(arquivo);
+ const a=document.createElement('a');a.href=url;a.download=arquivo.name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+ toast('Imagem baixada. É só postar no story.')}
+function freqCompartilharArquivo(arquivo){
+ if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+  navigator.share({files:[arquivo],title:'Minha frequência'})
+   .catch(e=>{if(!e||e.name!=='AbortError')baixarFrequencia(arquivo)});return}
+ baixarFrequencia(arquivo)}
+function compartilharFrequencia(tipo,btn){
+ const pronto=freqChave===freqAssinatura()?freqArquivos[tipo]:null;
+ if(pronto){freqCompartilharArquivo(pronto);return}
+ const rotulo=btn?btn.innerHTML:'';
+ if(btn){btn.disabled=true;btn.textContent='Preparando a imagem…'}
+ gerarFrequencia(tipo)
+  .then(arquivo=>{freqArquivos[tipo]=arquivo;freqCompartilharArquivo(arquivo)})
+  .catch(()=>toast('Não consegui preparar a imagem. Tente de novo.'))
+  .finally(()=>{if(btn){btn.disabled=false;btn.innerHTML=rotulo}})}
 function pontosDor(){return[...dados.avaliacoes.filter(a=>a.dor!==null&&a.dor!==undefined&&a.dor!=='').map(a=>({data:a.data,dor:+a.dor,rotulo:'Aval.'})),
  ...dados.evolucao.filter(e=>e.dor!==null&&e.dor!==undefined&&e.dor!=='').map(e=>({data:e.data,dor:+e.dor,rotulo:fmtData(e.data).slice(0,5)}))]
  .filter(p=>isFinite(p.dor)&&p.dor>=0&&p.dor<=10).sort((a,b)=>a.data<b.data?-1:1)}
@@ -780,6 +952,7 @@ function abaAgenda(){const c=contagensMes(),nomeMes=MESES[Number(c.mes.slice(5,7
   <div class="tile"><div class="num">${c.faltas}</div><div class="rot">FALTAS</div><div class="apoio2">neste mês</div></div>
   <div class="tile"><div class="num">${c.reposDisp}</div><div class="rot">REPOSIÇÃO</div><div class="apoio2">disponível</div></div>
  </div>
+ ${cartaoFrequencia()}
  ${cartaoAulasPorMes()}
  <div class="card"><div style="display:flex;align-items:center;gap:10px">
   <h3 style="font-size:24px;margin:0">${esc(nomeMes[0].toUpperCase()+nomeMes.slice(1))} de ${c.mes.slice(0,4)}</h3>
