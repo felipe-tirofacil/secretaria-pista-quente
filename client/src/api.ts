@@ -350,18 +350,20 @@ export const api = {
     aceite: boolean;
     documentoNome: string;
     documentoBase64: string;
+    documentoVersoNome: string;
+    documentoVersoBase64: string;
     assinaturaBase64: string;
   }) => {
-    const type = args.documentoNome.toLowerCase().endsWith(".pdf")
-      ? "application/pdf"
-      : "image/jpeg";
-    const file = base64ToFile(args.documentoBase64, args.documentoNome, type);
+    const tipoDe = (nome: string) => nome.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg";
+    const file = base64ToFile(args.documentoBase64, args.documentoNome, tipoDe(args.documentoNome));
+    const verso = base64ToFile(args.documentoVersoBase64, args.documentoVersoNome, tipoDe(args.documentoVersoNome));
     const assinatura = base64ToFile(args.assinaturaBase64, "assinatura.png", "image/png");
     const form = new FormData();
     form.append("nome", args.nome);
     form.append("cpf", args.cpf);
     form.append("aceite", "true");
     form.append("documento", file);
+    form.append("documentoVerso", verso);
     form.append("assinatura", assinatura);
     return postForm(`/api/public/term/${encodeURIComponent(args.token)}/submit`, form);
   },

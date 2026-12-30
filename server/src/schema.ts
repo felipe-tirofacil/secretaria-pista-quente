@@ -531,6 +531,11 @@ export const courseTerms = sqliteTable(
     documentoPath: text("documento_path").notNull().default(""),
     documentoNome: text("documento_nome").notNull().default(""),
     documentoTipo: text("documento_tipo").notNull().default(""),
+    // Verso do documento (frente fica em documento_*): o cliente anexa
+    // ou fotografa frente E verso no formulário do termo.
+    documentoVersoPath: text("documento_verso_path").notNull().default(""),
+    documentoVersoNome: text("documento_verso_nome").notNull().default(""),
+    documentoVersoTipo: text("documento_verso_tipo").notNull().default(""),
     // Assinatura manual do cliente, feita com o dedo na tela do celular
     // (canvas no formulario): PNG salvo em uploads/termos, mostrado no
     // termo impresso/PDF no lugar da linha em branco — o clube só imprime.

@@ -1488,3 +1488,60 @@ export async function gerarPdfTermoComAnexo(
     };
   }
 }
+
+/** Nome do arquivo do PDF só do documento: documento-<nome>.pdf */
+export function nomeArquivoDocumentoPdf(nome: string): string {
+  const base = (nome || "documento").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "documento";
+  return `documento-${base}.pdf`;
+}
+
+/**
+ * PDF SÓ do documento anexado (frente e verso), sem o termo — para o
+ * clube salvar o documento do aluno no computador. Uma página A4 por
+ * lado, com o rótulo Frente/Verso; PDF anexado tem as páginas copiadas.
+ */
+export async function gerarPdfDocumentoSomente(
+  anexos: { bytes: Uint8Array; tipo: string; nome?: string; rotulo: string }[],
+  nomeAluno: string,
+): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const LARGURA = 595.28, ALTURA = 841.89, MARGEM = 36;
+  for (const anexo of anexos) {
+    if (!anexo.bytes.length) continue;
+    if (anexo.tipo === "application/pdf") {
+      const src = await PDFDocument.load(anexo.bytes);
+      const total = src.getPageCount();
+      for (let i = 0; i < total; i++) {
+        const pagina = doc.addPage([LARGURA, ALTURA]);
+        pagina.drawText(`Documento — ${anexo.rotulo}${total > 1 ? ` (página ${i + 1} de ${total})` : ""}${nomeAluno ? ` — ${nomeAluno}` : ""}`,
+          { x: MARGEM, y: ALTURA - 40, size: 12, font: helveticaBold, color: rgb(0, 0, 0) });
+        const emb = await doc.embedPdf(anexo.bytes, [i]);
+        const e = emb[0]!;
+        const escala = Math.min((LARGURA - MARGEM * 2) / e.width, (ALTURA - 110) / e.height);
+        pagina.drawPage(e, { x: (LARGURA - e.width * escala) / 2, y: ALTURA - 60 - e.height * escala, width: e.width * escala, height: e.height * escala });
+      }
+    } else if (anexo.tipo.startsWith("image/")) {
+      let bytesImg = anexo.bytes;
+      let jpeg = isJpeg(bytesImg);
+      if (!jpeg && !isPng(bytesImg)) {
+        if (!isWebp(bytesImg)) throw new Error("formato de imagem sem suporte (só JPG, PNG e WebP).");
+        const convertido = await converterImagemParaJpeg(bytesImg);
+        if (!convertido) throw new Error("não foi possível converter a imagem WebP neste aparelho.");
+        bytesImg = convertido; jpeg = true;
+      }
+      const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
+      const pagina = doc.addPage([LARGURA, ALTURA]);
+      pagina.drawText(`Documento — ${anexo.rotulo}${nomeAluno ? ` — ${nomeAluno}` : ""}`,
+        { x: MARGEM, y: ALTURA - 40, size: 12, font: helveticaBold, color: rgb(0, 0, 0) });
+      const escala = Math.min((LARGURA - MARGEM * 2) / img.width, (ALTURA - 110) / img.height);
+      pagina.drawImage(img, { x: (LARGURA - img.width * escala) / 2, y: ALTURA - 60 - img.height * escala, width: img.width * escala, height: img.height * escala });
+      pagina.drawText("Documento anexado pelo aluno no Termo de Curso — tirofacil.com.br",
+        { x: MARGEM, y: 32, size: 8, font: helvetica, color: rgb(0.35, 0.35, 0.35) });
+    }
+  }
+  if (doc.getPageCount() === 0) throw new Error("nenhum documento anexado neste termo.");
+  return doc.save();
+}

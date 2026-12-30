@@ -179,6 +179,8 @@ CREATE TABLE IF NOT EXISTS course_terms (
   dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
   cpf TEXT NOT NULL DEFAULT '', documento_path TEXT NOT NULL DEFAULT '',
   documento_nome TEXT NOT NULL DEFAULT '', documento_tipo TEXT NOT NULL DEFAULT '',
+  documento_verso_path TEXT NOT NULL DEFAULT '',
+  documento_verso_nome TEXT NOT NULL DEFAULT '', documento_verso_tipo TEXT NOT NULL DEFAULT '',
   assinatura_path TEXT NOT NULL DEFAULT '',
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
@@ -473,6 +475,10 @@ CREATE TABLE IF NOT EXISTS joice_sessoes (
 
 function migrate(sqliteDb: Database) {
   sqliteDb.exec(MIGRATION_SQL);
+  const termoCols = sqliteDb.query("PRAGMA table_info(course_terms)").all() as { name: string }[];
+  for (const col of ["documento_verso_path", "documento_verso_nome", "documento_verso_tipo"])
+    if (termoCols.length > 0 && !termoCols.some((c) => c.name === col))
+      sqliteDb.exec(`ALTER TABLE course_terms ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
   const clubAtletaCols = sqliteDb.query("PRAGMA table_info(club_settings)").all() as { name: string }[];
   if (clubAtletaCols.length > 0 && !clubAtletaCols.some((c) => c.name === "atleta_invite_token"))
     sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN atleta_invite_token TEXT NOT NULL DEFAULT ''");

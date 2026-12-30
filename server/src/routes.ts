@@ -2880,6 +2880,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       assinaturaClube: sigJson.assinaturaClube,
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
+      documentoVersoUrl: row.documentoVersoPath ? uploadUrl(row.documentoVersoPath) : null,
+      documentoVersoNome: row.documentoVersoNome || "", documentoVersoTipo: row.documentoVersoTipo || "",
       assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
       pdfAssinadoIcpUrl: row.pdfAssinadoIcpPath ? uploadUrl(row.pdfAssinadoIcpPath) : null,
       pdfAssinadoIcpNome: row.pdfAssinadoIcpNome || "",
@@ -4488,6 +4490,7 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     let cpf = "";
     let aceite = false;
     let file: File | null = null;
+    let fileVerso: File | null = null;
     let assinatura: File | null = null;
     try {
       const form = await req.formData();
@@ -4497,6 +4500,8 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
       aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
       const f = form.get("documento");
       if (f instanceof File) file = f;
+      const fv = form.get("documentoVerso");
+      if (fv instanceof File) fileVerso = fv;
       const a = form.get("assinatura");
       if (a instanceof File) assinatura = a;
     } catch {
@@ -4512,7 +4517,10 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
       return json({ ok: false, message: "Marque o aceite do termo para enviar." }, 400);
     }
     if (!file) {
-      return json({ ok: false, message: "Anexe uma foto do seu documento (ou o PDF dele) para enviar." }, 400);
+      return json({ ok: false, message: "Anexe a FRENTE do seu documento (foto ou PDF) para enviar." }, 400);
+    }
+    if (!fileVerso) {
+      return json({ ok: false, message: "Anexe também o VERSO do seu documento (foto ou PDF) para enviar." }, 400);
     }
     if (!assinatura) {
       return json({ ok: false, message: "Assine com o dedo na caixa de assinatura para enviar o termo." }, 400);
@@ -4536,7 +4544,17 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     }
     const ext = image ? image.ext : "pdf";
     const contentType = image ? image.contentType : "application/pdf";
+    const bytesVerso = new Uint8Array(await fileVerso.arrayBuffer());
+    if (bytesVerso.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O verso do documento pode ter no máximo 10 MB." }, 400);
+    }
+    const imageVerso = detectImage(bytesVerso);
+    const pdfVerso = isPdf(bytesVerso);
+    if (!imageVerso && !pdfVerso) {
+      return json({ ok: false, message: "O verso anexado precisa ser uma foto (JPG, PNG ou WebP) ou um PDF do documento." }, 400);
+    }
     const docPath = saveUpload("termos", bytes, ext);
+    const docVersoPath = saveUpload("termos", bytesVerso, imageVerso ? imageVerso.ext : "pdf");
     const assinaturaPath = saveUpload("termos", assinaturaBytes, assinaturaImage.ext);
     // Clube fixado pelo assinante: o que foi gravado no termo na
     // criacao (ou a configuracao atual, para termos antigos sem a
@@ -4555,6 +4573,9 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
       status: "preenchido", clube: clubeFixo, clubeCnpj, clubeCr, dados: JSON.stringify(dados),
       nome, cpf, documentoPath: docPath,
       documentoNome: file.name.slice(0, 200), documentoTipo: contentType,
+      documentoVersoPath: docVersoPath,
+      documentoVersoNome: fileVerso.name.slice(0, 200),
+      documentoVersoTipo: imageVerso ? imageVerso.contentType : "application/pdf",
       assinaturaPath,
       submittedAt: new Date(),
     }).where(eq(schema.courseTerms.id, row.id));
