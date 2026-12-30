@@ -150,7 +150,7 @@ import {
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
   publicRegistration, registerAthlete, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
-  validarInterclubes, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao,
+  validarInterclubes, podeProtocolarDocumento, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao,
 } from "./atletas";
 import {
   bloquearSessao, conferirPin, criarChallenge, desbloquearSessao, deviceIdValido,
@@ -3446,6 +3446,16 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (docProtocolar && req.method === "POST") {
       const b = await bodyJson(req);
       const protocolado = b.protocolado !== false;
+      if (protocolado) {
+        // Só protocola documento no prazo de vencimento (Felipe,
+        // 30/12/2026): CR/CRAF <= 60 dias, GT <= 37 dias, ou vencido.
+        // Desfazer (protocolado=false) é sempre aceito.
+        const atual = await db.select().from(schema.athleteDocuments)
+          .where(and(eq(schema.athleteDocuments.id, Number(docProtocolar[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).limit(1);
+        if (!atual[0]) return json({ ok: false, message: "Documento não encontrado." }, 404);
+        if (!podeProtocolarDocumento(atual[0].tipo, atual[0].validade))
+          return json({ ok: false, message: "O botão Já protocolei só aparece quando o documento entra no prazo de vencimento: CR e CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já vencido." }, 400);
+      }
       const rows = await db.update(schema.athleteDocuments)
         .set({ protocoladoAt: protocolado ? new Date() : null })
         .where(and(eq(schema.athleteDocuments.id, Number(docProtocolar[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).returning();

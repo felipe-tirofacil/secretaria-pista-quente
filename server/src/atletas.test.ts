@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido, sessaoPodeTrocarAparelho } from "./atletaSeguranca";
 import { gruposContasDuplicadas, normalizarWhatsappAtleta } from "./atletaIdentidade";
-import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
+import { alertaDocumento, isCategoria, podeProtocolarDocumento, normalizarDadosArmaCraf, ordenarResultados, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
   test("categorias aprovadas incluem espingarda", () => {
@@ -14,6 +14,20 @@ describe("aplicativo do atleta", () => {
     expect(alertaDocumento("2027-01-11", hoje).nivel).toBe("15");
     expect(alertaDocumento("2027-01-03", hoje).nivel).toBe("7");
     expect(alertaDocumento("2026-12-26", hoje).nivel).toBe("vencido");
+  });
+  test("Já protocolei só no prazo de vencimento: CR/CRAF 60, GT 37, vencido", () => {
+    const hoje = new Date(2026, 11, 30);
+    // CR/CRAF: faltando 60 aparece, 61 some; vencido aparece.
+    expect(podeProtocolarDocumento("cr", "2027-02-28", hoje)).toBe(true);
+    expect(podeProtocolarDocumento("cr", "2027-03-01", hoje)).toBe(false);
+    expect(podeProtocolarDocumento("craf", "2027-02-28", hoje)).toBe(true);
+    expect(podeProtocolarDocumento("craf", "2027-03-01", hoje)).toBe(false);
+    // GT: faltando 37 aparece, 38 some; vencido aparece.
+    expect(podeProtocolarDocumento("guia_transito", "2027-02-05", hoje)).toBe(true);
+    expect(podeProtocolarDocumento("guia_transito", "2027-02-06", hoje)).toBe(false);
+    expect(podeProtocolarDocumento("cr", "2026-12-29", hoje)).toBe(true);
+    expect(podeProtocolarDocumento("guia_transito", "2026-12-29", hoje)).toBe(true);
+    expect(podeProtocolarDocumento("cr", "", hoje)).toBe(false);
   });
   test("número vazio não vira zero no resultado", () => {
     expect(parseNumero("")).toBeNull();

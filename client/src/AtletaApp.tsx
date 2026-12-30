@@ -1162,6 +1162,17 @@ function statusDocCurto(d: any): { texto: string; classe: string } {
   if (d?.alerta?.nivel) return { texto: `Vence ${fmtData(d.validade)} · ${d.alerta.dias}d`, classe: st.classe };
   return { texto: `Válido até ${fmtData(d.validade)}`, classe: st.classe };
 }
+// Botão "Já protocolei" só no prazo de vencimento (Felipe, 30/12/2026):
+// CR/CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já
+// vencido. Fora do prazo some do cartão e do detalhe; já protocolado
+// mantém o desfazer. O servidor manda podeProtocolar; o cálculo pelos
+// dias do alerta é reserva para resposta antiga em cache.
+function mostrarBotaoProtocolar(d: any): boolean {
+  if (d?.protocolado) return true;
+  if (typeof d?.podeProtocolar === "boolean") return d.podeProtocolar;
+  const dias = d?.alerta?.dias;
+  return typeof dias === "number" && dias <= (d?.tipo === "guia_transito" ? 37 : 60);
+}
 function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir, aoProtocolar }: {
   d: any; arma: any; destaque?: boolean; aoAbrir: () => void; aoExcluir: () => void; aoProtocolar: () => void;
 }) {
@@ -1193,10 +1204,12 @@ function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir, aoProt
         <span className={`block whitespace-nowrap rounded-full px-2 py-1 text-center text-[11px] font-bold leading-tight tracking-tight ${st.classe}`}>
           {st.texto}
         </span>
-        <button type="button" onClick={aoProtocolar}
-          className={`mt-1.5 flex min-h-9 w-full items-center justify-center whitespace-nowrap rounded-lg px-1 text-xs font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
-          {d.protocolado ? "✓ Protocolado · desfazer" : "Já protocolei"}
-        </button>
+        {mostrarBotaoProtocolar(d) && (
+          <button type="button" onClick={aoProtocolar}
+            className={`mt-1.5 flex min-h-9 w-full items-center justify-center whitespace-nowrap rounded-lg px-1 text-xs font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
+            {d.protocolado ? "✓ Protocolado · desfazer" : "Já protocolei"}
+          </button>
+        )}
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           <button type="button" onClick={aoAbrir}
             className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-1 text-xs font-bold text-[var(--on-accent)]">
@@ -1287,13 +1300,17 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir, aoProtocolar }: {
             </div>
           ))}
         </dl>
-        <button type="button" onClick={aoProtocolar}
-          className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
-          {d.protocolado ? "✓ Já protocolei · desfazer" : "Já protocolei meu processo"}
-        </button>
-        <p className="mt-1.5 text-center text-xs font-semibold text-[var(--dim)]">
-          {d.protocolado ? "Os avisos deste documento estão parados." : "Para parar os avisos deste documento."}
-        </p>
+        {mostrarBotaoProtocolar(d) && (
+          <>
+            <button type="button" onClick={aoProtocolar}
+              className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
+              {d.protocolado ? "✓ Já protocolei · desfazer" : "Já protocolei meu processo"}
+            </button>
+            <p className="mt-1.5 text-center text-xs font-semibold text-[var(--dim)]">
+              {d.protocolado ? "Os avisos deste documento estão parados." : "Para parar os avisos deste documento."}
+            </p>
+          </>
+        )}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" className={btnCls} onClick={() => setTentativa((v) => v + 1)}><Eye className="h-5 w-5" />Abrir de novo</button>
           <button type="button" className={btnGhostCls} onClick={aoExcluir}><Trash2 className="h-5 w-5" />Excluir</button>

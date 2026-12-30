@@ -207,10 +207,20 @@ export function sanitizarDadosDocumento(input: any): Record<string, string> {
   }
   return saida;
 }
+// Botão "Já protocolei" (ordem do Felipe, 30/12/2026): só para documento
+// que entrou no prazo de vencimento — CR/CRAF faltando 60 dias ou menos,
+// GT faltando 37 dias ou menos, ou já vencido (dias negativos). Fora do
+// prazo o botão some do cartão e do detalhe; quem já protocolou mantém
+// o desfazer (a tela mostra pelo protocolado, a rota aceita desfazer).
+export function podeProtocolarDocumento(tipo: string, validade: string, hoje = new Date()): boolean {
+  const dias = diasParaVencer(validade, hoje);
+  if (dias === null) return false;
+  return dias <= (tipo === "guia_transito" ? 37 : 60);
+}
 export function publicDocument(d: typeof schema.athleteDocuments.$inferSelect) {
   let dados: Record<string, string> = {};
   try { dados = sanitizarDadosDocumento(JSON.parse(d.dadosJson || "{}")); } catch { dados = {}; }
-  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, dados, protocolado: Boolean((d as any).protocoladoAt), alerta: (d as any).protocoladoAt ? { dias: diasParaVencer(d.validade), nivel: null } : alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
+  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, dados, protocolado: Boolean((d as any).protocoladoAt), podeProtocolar: podeProtocolarDocumento(d.tipo, d.validade), alerta: (d as any).protocoladoAt ? { dias: diasParaVencer(d.validade), nivel: null } : alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
 }
 export function parseCategorias(raw: string): string[] {
   try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter(isCategoria) : []; } catch { return []; }
