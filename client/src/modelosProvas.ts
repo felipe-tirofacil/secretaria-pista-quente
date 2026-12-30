@@ -185,10 +185,25 @@ export function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string 
             { r: 342, v: "8", fill: "#ffffff" },
             { r: 163, v: "", fill: "#111111" },
           ];
+    // Linha de cada anel em cor contrastante com o fundo dele:
+    // anel preto (7, 8 e 9 da precisão) ganha linha BRANCA — com
+    // linha preta ela sumia dentro da área preta e o atirador não
+    // via onde um anel terminava e o outro começava.
     desenho = aneis
       .map(
         (a) =>
-          `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="${a.fill}" stroke="#111111" stroke-width="4"/>`,
+          `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="${a.fill}" stroke="${a.fill === "#111111" ? "#ffffff" : "#111111"}" stroke-width="4"/>`,
+      )
+      .join("");
+    // Reforço das linhas dentro da área preta, desenhadas por cima
+    // dos preenchimentos e 2 px para dentro da borda: assim a linha
+    // branca aparece inteira (4 px) sobre o preto, inclusive na
+    // divisa entre o anel branco 6 e o anel preto 7.
+    desenho += aneis
+      .filter((a) => a.fill === "#111111")
+      .map(
+        (a) =>
+          `<circle cx="${cx}" cy="${cy}" r="${a.r - 2}" fill="none" stroke="#ffffff" stroke-width="4"/>`,
       )
       .join("");
     // Lógica da pontuação: cada número fica CENTRADO no meio do anel
