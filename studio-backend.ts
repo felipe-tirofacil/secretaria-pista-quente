@@ -79,6 +79,9 @@ export interface StudioContext {
    * de sempre), para a dashboard não fingir um bloqueio que não vale.
    * Aluno novo do Studio não precisa: o studio.json é a fonte dele.
    */
+  /** Fonte única alimentação/suplementos (arquivo do server.ts, mesma do aluno). */
+  lerAlim?: (login: string) => Array<Record<string, any>>;
+  salvarAlim?: (login: string, tipo: "alimentacao" | "suplementos", itens: Array<Record<string, any>>) => void;
   aoAlterarAcesso?: (login: string, mudanca: {
     bloqueado?: boolean;
     vencimento?: string | null;
@@ -107,6 +110,7 @@ export interface ExercicioTreino {
   observacoes: string;
   gifUrl: string;
   doseOriginal?: string;
+  paraQueServe?: string; passos?: string[]; respiracao?: string; cuidado?: string; adaptacao?: string; doseLinhas?: string[];
 }
 export interface DivisaoTreino {
   id: string;
@@ -419,13 +423,13 @@ function marcaPadrao(): MarcaPersonal {
     personal: "Felipe Cruz",
     pix: "",
     frasesStory: [],
-    logoUrl: "/assets/icon-192.png",
+    logoUrl: "/assets/logo-mago.png",
     corPrimaria: "#1565d8", // azul padrão MAGO
     corSecundaria: "#0a0a0a", // preto
     corDestaque: "#d4af37", // dourado
     slogan: "TEAM MAGO",
     descricao: "",
-    whatsapp: "",
+    whatsapp: "5522988388160",
     instagram: "@felipecruzoficial",
     rodape: "Sistema criado e desenvolvido por Felipe Cruz",
   };
@@ -754,6 +758,12 @@ function validarExercicio(bruto: Record<string, unknown>, atual?: ExercicioTrein
     observacoes: texto(bruto.observacoes ?? atual?.observacoes, 1000),
     gifUrl: bruto.gifUrl === undefined ? (atual?.gifUrl ?? "") : urlSegura(bruto.gifUrl),
     doseOriginal: atual?.doseOriginal,
+    paraQueServe: texto(bruto.paraQueServe ?? bruto.forwhat ?? atual?.paraQueServe, 1000),
+    passos: (Array.isArray(bruto.passos) ? bruto.passos : Array.isArray(bruto.steps) ? bruto.steps : atual?.passos ?? []).map((v) => texto(v, 500)).filter(Boolean).slice(0, 12),
+    respiracao: texto(bruto.respiracao ?? bruto.breath ?? atual?.respiracao, 500),
+    cuidado: texto(bruto.cuidado ?? bruto.care ?? atual?.cuidado, 500),
+    adaptacao: texto(bruto.adaptacao ?? bruto.adapt ?? atual?.adaptacao, 500),
+    doseLinhas: (Array.isArray(bruto.doseLinhas) ? bruto.doseLinhas : Array.isArray(bruto.dose) ? bruto.dose : atual?.doseLinhas ?? []).map((v) => texto(v, 200)).filter(Boolean).slice(0, 12),
   };
 }
 function validarDivisao(bruto: Record<string, unknown>, atual?: DivisaoTreino): DivisaoTreino {
@@ -809,7 +819,11 @@ function validarItem(colecao: string, bruto: Record<string, unknown>, atual?: It
   if (!campos) throw new ErroHttp(400, "Coleção não reconhecida.");
   const item: ItemColecao = { id: texto(bruto.id, 80) || atual?.id || idNovo() };
   for (const [campo, tipo] of Object.entries(campos)) {
-    const valor = bruto[campo] === undefined ? atual?.[campo] : bruto[campo];
+    let valor = bruto[campo] === undefined ? atual?.[campo] : bruto[campo];
+    if (valor === undefined && colecao === "refeicoes" && campo === "horario") valor = bruto.titulo;
+    if (valor === undefined && colecao === "refeicoes" && campo === "descricao") valor = bruto.texto;
+    if (valor === undefined && colecao === "suplementos" && campo === "nome") valor = bruto.titulo;
+    if (valor === undefined && colecao === "suplementos" && campo === "quando") valor = bruto.texto;
     if (tipo === "texto") item[campo] = campo === "imagemUrl" ? urlSegura(valor) : texto(valor, campo === "observacoes" || campo === "descricao" || campo === "texto" ? 2000 : 200);
     else if (tipo === "numero") item[campo] = numero(valor, -100000, 1000000);
     else if (tipo === "data") item[campo] = dataIso(valor, campo);
@@ -1068,13 +1082,16 @@ function alunoTemplatePublico(store: StudioStore, aluno: AlunoStudio, agora: Dat
     aparencia: aluno.aparencia,
     capaUrl: aluno.aparencia.capaFotos[0] ?? "",
     logoUrl: store.marca.logoUrl,
-    fundoUrl: aluno.aparencia.papelParedeUrl,
+    fundoUrl: aluno.aparencia.papelParedeUrl || (aluno.aparencia.papelParede === "masculino" ? "/assets/fundo-masculino-padrao.webp" : aluno.aparencia.papelParede === "nenhum" ? "" : "/assets/fundo-feminino-padrao.webp"),
+    fundoEscuroUrl: aluno.aparencia.papelParedeEscuroUrl || (aluno.aparencia.papelParede === "masculino" ? "/assets/fundo-masculino-padrao-escuro.webp" : aluno.aparencia.papelParede === "nenhum" ? "" : "/assets/fundo-feminino-padrao-escuro-v1.webp"),
     tema: aluno.aparencia.tema,
     // No template, whatsapp é o do treinador (botão "Falar com o Felipe").
     whatsapp: store.marca.whatsapp,
     frequencia: aluno.frequencia,
     financeiro: {
-      status: aluno.plano.tipo === "a-definir" ? "A definir com o Felipe" : "Acesso ativo",
+      status: aluno.plano.tipo === "a-definir" ? "A definir com o Felipe" : aluno.financeiro.some((i) => i.status !== "pago") ? "Pagamento pendente" : "Pago · acesso ativo",
+      valor: aluno.plano.valor ? `R$ ${Number(aluno.plano.valor).toFixed(2).replace(".", ",")}` : "",
+      inicio: aluno.plano.inicio ? aluno.plano.inicio.slice(0, 10).split("-").reverse().join("/") : "",
       vencimento: vencimento ? vencimento.slice(0, 10).split("-").reverse().join("/") : "",
       diasRestantes: diasRestantes === null ? "" : String(Math.max(0, diasRestantes)),
       rotina: atual?.mes.titulo ?? "",
@@ -1994,7 +2011,15 @@ async function handleStudioInterno(req: Request, ctx: StudioContext): Promise<Re
 
       // Cardápio e suplementos
       if (p2 === "cardapio") {
-        if (!p3 && metodo === "GET") return concluir(json({ ok: true, cardapio: { ...aluno.cardapio, suplementos: aluno.suplementos } }));
+        if (!p3 && metodo === "GET") {
+          const registros = ctx.lerAlim?.(aluno.login) ?? [];
+          const ultimo = (tipo: string) => registros.find((r) => r.tipo === tipo);
+          const ref = ultimo("alimentacao")?.itens;
+          const sup = ultimo("suplementos")?.itens;
+          if (Array.isArray(ref) && ref.length) aluno.cardapio.refeicoes = ref.map((r: any) => validarItem("refeicoes", r));
+          if (Array.isArray(sup) && sup.length) aluno.suplementos = sup.map((r: any) => validarItem("suplementos", r));
+          return concluir(json({ ok: true, cardapio: { ...aluno.cardapio, suplementos: aluno.suplementos } }));
+        }
         if (!p3 && (metodo === "PUT" || metodo === "PATCH")) {
           const refeicoes = Array.isArray(corpo.refeicoes) ? corpo.refeicoes : aluno.cardapio.refeicoes;
           if (refeicoes.length > 30) throw new ErroHttp(400, "Refeições demais no cardápio.");
@@ -2018,6 +2043,8 @@ async function handleStudioInterno(req: Request, ctx: StudioContext): Promise<Re
           }
           tocar();
           marcar("cardapio", "aluno", aluno.id, `Cardápio de ${aluno.nome} atualizado.`);
+          ctx.salvarAlim?.(aluno.login, "alimentacao", aluno.cardapio.refeicoes as any);
+          ctx.salvarAlim?.(aluno.login, "suplementos", aluno.suplementos as any);
           return concluir(json({ ok: true, cardapio: { ...aluno.cardapio, suplementos: aluno.suplementos } }));
         }
         if (p3 === "copiar" && metodo === "POST") {
@@ -2037,6 +2064,7 @@ async function handleStudioInterno(req: Request, ctx: StudioContext): Promise<Re
           aluno.suplementos = itens.filter(ehObjeto).map((i) => validarItem("suplementos", i, aluno.suplementos.find((x) => x.id === i.id)));
           tocar();
           marcar("suplementos", "aluno", aluno.id, `Suplementos de ${aluno.nome} atualizados.`);
+          ctx.salvarAlim?.(aluno.login, "suplementos", aluno.suplementos as any);
           return concluir(json({ ok: true, suplementos: aluno.suplementos }));
         }
         throw new ErroHttp(405, "Método não permitido.");

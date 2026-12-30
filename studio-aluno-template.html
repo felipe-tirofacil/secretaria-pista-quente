@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
-<meta name="mago-versao" content="studio-aluno-template-20261230">
+<meta name="mago-versao" content="studio-aluno-igual-reais-20261230">
 <script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
 <link rel="icon" type="image/png" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
@@ -302,6 +302,504 @@ h3{font-size:1.08rem;font-weight:800}
 .olho svg{width:22px;height:22px}
 .carregando{text-align:center;color:var(--muted);font-weight:700;padding:48px 16px}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 16px 40px}
+
+/* visual padrão das páginas reais */
+
+:root{
+  --bg:#f2f5f8; --card:#ffffff; --card2:#f7fafc; --ink:#1d2f42; --muted:#63758a;
+  --plum:#21394f; --plum-soft:#e3edf6; --terra:#1f8fe8; --terra-soft:#e1f0fd;
+  --sage:#527a5b; --sage-soft:#e7f0e8; --line:#dde6ee;
+  --danger:#9c2f2f; --danger-bg:#fbeae8;
+  --shadow:0 6px 20px rgba(30,52,72,.08);
+  --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#101c28;--card:#1a2a3a;--card2:#203447;--ink:#eef4fa;--muted:#a9bccd;
+  --plum:#cfe3f5;--plum-soft:#27425c;--terra:#5db4f5;--terra-soft:#1d3a52;
+  --sage:#a8c8ad;--sage-soft:#2c3d2f;--line:#2e465e;--danger:#ffb3a7;--danger-bg:#472a2a;
+  --shadow:0 6px 20px rgba(0,0,0,.3)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:url("assets/fundo-feminino-padrao.webp");background-repeat:repeat;background-position:center top;background-size:520px auto;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-size:16px;line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+svg{display:block}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 128px}
+.hidden{display:none!important}
+
+
+/* ---------- capa da aluna ---------- */
+.capa-wrap{position:relative;line-height:0}
+.capa-aluna{display:block;width:100%;height:auto;aspect-ratio:1920/900;object-fit:cover}
+.logo-mago{position:absolute;left:14px;bottom:14px;width:52px;height:52px;border-radius:50%;display:block;border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.btn-sair{position:absolute;top:12px;right:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:700;line-height:1;text-decoration:none;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35)}
+.btn-sair svg{width:16px;height:16px}
+/* botão discreto de atualizar a página (modo aplicativo instalado) */
+.capa-acoes{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}
+.capa-acoes .btn-sair{position:static}
+.btn-atualizar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.btn-atualizar svg{width:16px;height:16px}
+.btn-atualizar:active{transform:scale(.94)}
+.btn-atualizar.girando svg{animation:atualizar-girar .8s linear infinite}
+@keyframes atualizar-girar{to{transform:rotate(360deg)}}
+
+/* ---------- saudação abaixo da capa ---------- */
+.topo{background:transparent;color:var(--ink);padding:16px 16px 4px;text-align:center}
+@media (prefers-color-scheme:dark){body{background-image:url("assets/fundo-feminino-padrao-escuro-v1.webp")}}
+.topo-ola{font-size:1.35rem;font-weight:800;margin:0;line-height:1.2}
+.topo-validade{color:var(--muted);font-size:.78rem;margin:5px 0 0;font-weight:600;opacity:.82}
+/* ---------- frequência da semana (faixa estreita abaixo da capa) ---------- */
+.freq{max-width:980px;margin:10px auto 2px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);padding:8px 14px 7px;display:flex;align-items:center;gap:12px;text-align:left}
+.freq-rotulo{flex:0 0 auto;line-height:1.15}
+.freq-rotulo strong{display:block;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--plum)}
+.freq-rotulo span{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:1px;white-space:nowrap}
+.freq-dias{flex:1;display:flex;justify-content:space-between;max-width:340px;margin-left:auto}
+.freq-dia{display:flex;flex-direction:column;align-items:center;gap:2px}
+.freq-circulo{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--terra);
+  display:grid;place-items:center;color:transparent;background:transparent}
+.freq-circulo svg{width:13px;height:13px}
+.freq-dia.feito .freq-circulo{background:var(--terra);color:#fff}
+.freq-dia.andamento .freq-circulo{border-color:#c9a227;background:color-mix(in srgb,#c9a227 18%,transparent)}
+.freq-dia.hoje .freq-letra{color:var(--terra);font-weight:800}
+.freq-letra{font-size:.66rem;font-weight:700;color:var(--muted);line-height:1}
+@media(max-width:420px){.freq{gap:8px;padding:8px 10px 7px}.freq-circulo{width:22px;height:22px}}
+
+
+/* ---------- guias ---------- */
+.guias{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(10px);padding:10px 16px 4px}
+.guias-inner{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--shadow)}
+.guias-mais{max-width:980px;margin:8px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--shadow);
+  animation:panel-in .18s ease-out}
+.guias-mais[hidden]{display:none}
+.guia-mais-btn svg{width:22px;height:22px}
+.guia-btn{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-weight:700;font-size:.72rem;padding:6px 1px;min-width:0;white-space:nowrap}
+.guia-btn svg{width:20px;height:20px}
+.guia-btn[aria-selected="true"]{background:var(--terra);color:#fff}
+
+/* ---------- base ---------- */
+section{margin-top:26px}
+.guia-panel>section:first-child{margin-top:18px}
+.guia-panel[data-panel="treino"]>section:first-child{margin-top:4px}
+h1,h2,h3{margin:0;text-align:center;color:var(--plum);line-height:1.2;letter-spacing:-.01em}
+h1{font-size:1.75rem;font-weight:800}
+h2{font-size:1.45rem;font-weight:800}
+h2.titulo-guia{display:flex;align-items:center;justify-content:center;gap:9px}
+h2.titulo-guia svg{width:24px;height:24px;color:var(--terra);flex:none}
+h3{font-size:1.08rem;font-weight:800}
+.sec-intro{color:var(--muted);text-align:center;max-width:640px;margin:8px auto 16px}
+.btn{display:block;width:100%;border-radius:14px;padding:14px 16px;font-weight:800;font-size:1rem;
+  text-align:center;text-decoration:none;min-height:52px}
+.btn-primary{border:0;background:var(--terra);color:#fff}
+.btn-ghost{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn-stack{display:grid;gap:10px;margin-top:18px}
+
+/* ---------- início ---------- */
+.hero{max-width:980px;margin:18px auto 0;padding:0 16px}
+.hero-card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:28px 20px 22px;text-align:center}
+.avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:var(--plum-soft);color:var(--plum);font-weight:800;font-size:1.35rem;letter-spacing:.02em}
+.hero-sub{color:var(--terra);font-weight:800;margin:6px 0 0;font-size:.95rem}
+.lead{color:var(--muted);max-width:600px;margin:12px auto 0}
+.profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
+@media(min-width:700px){.profile-grid{grid-template-columns:repeat(4,1fr)}}
+.profile-item{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 8px}
+.profile-item strong{display:block;font-size:1.15rem;color:var(--plum);line-height:1.15}
+.profile-item span{display:block;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:3px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+@media(min-width:700px){.info-grid{grid-template-columns:repeat(3,1fr)}}
+.info-item{background:var(--sage-soft);border:1px solid var(--line);border-radius:14px;
+  padding:12px 10px;font-weight:700;font-size:.92rem;display:flex;align-items:center;justify-content:center;text-align:center}
+.info-item.hot{background:var(--terra-soft)}
+
+/* ---------- regras ---------- */
+.rules{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.rules{grid-template-columns:1fr 1fr}}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 16px;text-align:center;box-shadow:var(--shadow)}
+.rule-icon{width:44px;height:44px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;
+  background:var(--plum-soft);color:var(--plum)}
+.rule-icon svg{width:22px;height:22px}
+.rule strong{display:block;color:var(--plum);font-size:1rem;margin-bottom:5px}
+.rule p{margin:0;color:var(--muted);font-size:.95rem}
+.effort{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 16px;margin-top:10px;text-align:center;box-shadow:var(--shadow)}
+.effort strong{color:var(--plum)}
+.scale{display:flex;gap:3px;margin:14px 0 6px}
+.scale span{flex:1;height:30px;border-radius:8px;background:var(--card2);border:1px solid var(--line);
+  display:grid;place-items:center;font-weight:800;font-size:.82rem;color:var(--muted)}
+.scale span.on{background:var(--terra);border-color:var(--terra);color:#fff}
+.scale-labels{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.82rem;font-weight:700}
+.effort p{margin:10px 0 0;color:var(--muted)}
+.check-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.check-list li{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;text-align:center;color:var(--muted);box-shadow:var(--shadow)}
+.check-list li strong{color:var(--ink)}
+.check-list li::before{content:"✓";display:grid;place-items:center;width:24px;height:24px;margin:0 auto 8px;
+  border-radius:50%;background:var(--sage-soft);color:var(--sage);font-weight:800;font-size:.85rem}
+
+/* ---------- treino ---------- */
+.tabs{display:flex;justify-content:center;gap:5px;width:fit-content;max-width:100%;margin:0 auto;
+  position:sticky;top:76px;z-index:30;background:rgba(255,255,255,.94);border:1px solid var(--line);
+  border-radius:999px;padding:3px;box-shadow:0 8px 22px rgba(20,42,64,.10);backdrop-filter:blur(10px)}
+.tab{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:7px 0;
+  width:54px;font-weight:800;font-size:.95rem;line-height:1;min-height:40px;cursor:pointer;
+  transition:background .18s ease,color .18s ease,transform .18s ease}
+.tab:active{transform:scale(.96)}
+.tab[aria-selected="true"]{background:var(--terra);color:#fff}
+/* ---------- cronômetro flutuante ---------- */
+.fab-wrap{position:fixed;right:16px;z-index:80;
+  bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.fab{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:64px;
+  padding:8px 20px 8px 16px;background:color-mix(in srgb,var(--terra) 88%,#000);color:#fff;
+  display:flex;align-items:center;gap:11px;text-align:left;
+  box-shadow:0 12px 30px color-mix(in srgb,var(--terra) 45%,transparent),0 2px 8px rgba(0,0,0,.28)}
+.fab svg{width:27px;height:27px;color:#fff;flex:none}
+.fab-text{display:flex;flex-direction:column;line-height:1.1}
+.fab-text small{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.fab-text strong{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.fab-bar{position:absolute;left:0;bottom:0;height:5px;background:#fff;width:var(--p,100%);
+  transition:width .25s linear}
+.fab.running{background:color-mix(in srgb,var(--terra) 72%,#000)}
+.fab.done{background:#2e7d4f;animation:fab-pulse 1s ease-in-out 6}
+.fab.done svg{color:#b9f0cd}
+.fab.done .fab-bar{background:#7ee2a3}
+@keyframes fab-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.timer-panel{width:min(330px,calc(100vw - 32px));background:color-mix(in srgb,var(--terra) 88%,#000);color:#fff;
+  border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:18px;
+  box-shadow:0 22px 50px color-mix(in srgb,var(--terra) 45%,transparent);animation:panel-in .22s ease-out}
+@keyframes panel-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.timer-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.timer-head strong{font-size:1.02rem;font-weight:800}
+.timer-close{border:0;background:rgba(255,255,255,.12);color:#fff;width:38px;height:38px;
+  border-radius:50%;display:grid;place-items:center;flex:none}
+.timer-close svg{width:18px;height:18px}
+.timer-ring{position:relative;width:196px;height:196px;margin:14px auto 4px}
+.timer-ring svg{width:196px;height:196px;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:11}
+.ring-progress{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;
+  transition:stroke-dashoffset .25s linear}
+.timer-panel.done .ring-progress{stroke:#7ee2a3}
+.timer-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px}
+.timer-time{font-size:3.1rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.timer-status{color:rgba(255,255,255,.88);font-weight:700;font-size:.74rem;line-height:1.2;text-align:center;max-width:150px;padding:0 4px}
+.timer-panel.done .timer-status{color:#b9f0cd}
+.timer-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.preset{border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;
+  border-radius:14px;padding:10px 4px;min-height:56px;font-weight:800;line-height:1.15}
+.preset small{display:block;color:rgba(255,255,255,.85);font-size:.72rem;font-weight:700}
+.preset[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--terra)}
+.preset[aria-pressed="true"] small{color:var(--terra)}
+.timer-controls{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:10px}
+.timer-main{border:0;background:#fff;color:var(--terra);border-radius:14px;padding:14px 10px;
+  font-weight:800;font-size:1.02rem;min-height:54px}
+.timer-reset{border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;
+  border-radius:14px;padding:14px 10px;font-weight:800;min-height:54px}
+.timer-hint{color:rgba(255,255,255,.78);text-align:center;font-size:.85rem;margin:12px 0 0}
+.workout-title{margin-top:22px;scroll-margin-top:150px}
+.workout-title span{color:var(--terra)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:820px){.grid{grid-template-columns:1fr 1fr}.grid.single{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.gifbox{position:relative;aspect-ratio:1/1;background:#fff}
+.gifbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.gif-tag{position:absolute;top:10px;left:10px;z-index:2;background:rgba(255,255,255,.94);color:#21394f;
+  border-radius:999px;padding:4px 11px;font-size:.76rem;font-weight:800;pointer-events:none}
+.ex-head{padding:16px 16px 12px;text-align:center}
+.ex-head .num{margin-bottom:8px}
+.card-body{padding:14px 16px 16px;text-align:center}
+.num{width:34px;height:34px;border-radius:50%;background:var(--terra);color:#fff;
+  display:grid;place-items:center;font-weight:800;margin:0 auto 10px;font-size:.95rem}
+.num svg{width:17px;height:17px}
+.alias{color:var(--terra);font-weight:800;font-size:.92rem;margin:5px 0 0}
+.for{color:var(--muted);margin:7px auto 0;max-width:520px;font-size:.96rem}
+.dose{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 4px}
+.dose span{background:var(--terra-soft);border-radius:999px;padding:5px 12px;font-weight:800;font-size:.86rem}
+ol.steps{list-style:none;counter-reset:passo;margin:12px 0 0;padding:0;display:grid;gap:8px}
+ol.steps li{counter-increment:passo;background:var(--card2);border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px;color:var(--ink);font-size:.97rem}
+ol.steps li::before{content:counter(passo);display:grid;place-items:center;width:24px;height:24px;
+  margin:0 auto 7px;border-radius:50%;background:var(--plum-soft);color:var(--plum);
+  font-weight:800;font-size:.82rem}
+.mini{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+@media(min-width:520px){.mini{grid-template-columns:1fr 1fr}}
+.mini div{background:var(--card2);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;color:var(--muted);font-size:.94rem}
+.mini strong{display:block;color:var(--plum);margin-bottom:4px}
+.adapt{color:var(--muted);margin:12px auto 0;max-width:520px;font-size:.95rem}
+.adapt strong{color:var(--ink)}
+.sets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin-top:12px;width:100%;max-width:100%;box-sizing:border-box}
+.set-btn{position:relative;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--card2));
+  color:var(--muted);border-radius:14px;padding:7px 1px 6px;min-height:52px;min-width:0;width:100%;box-sizing:border-box;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-shadow:0 2px 8px rgba(20,45,70,.07);transition:transform .12s ease,background .15s ease,color .15s ease,border-color .15s ease}
+.set-btn:active{transform:scale(.96)}
+.set-btn .set-num,.set-btn .set-reps{pointer-events:none}
+.set-btn .set-num{font-size:.58rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;opacity:.85;white-space:nowrap}
+.set-btn .set-reps{font-size:.86rem;font-weight:900;color:var(--ink);line-height:1.05;white-space:nowrap}
+.set-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;
+  box-shadow:0 6px 16px rgba(31,143,232,.35)}
+.set-btn.done .set-reps{color:#fff}
+.set-btn.done::after{content:"✓";position:absolute;top:3px;right:5px;font-size:.68rem;font-weight:900}
+@media(max-width:380px){.sets{gap:4px}.set-btn{min-height:50px;border-radius:12px}.set-btn .set-num{font-size:.54rem}.set-btn .set-reps{font-size:.8rem}}
+
+
+/* ---------- exercícios deslizáveis ---------- */
+.carrossel-wrap{margin-top:14px}
+.carrossel{display:block;overflow:hidden}
+.carrossel .slide{display:none;min-width:0}
+.carrossel .slide.ativo{display:block}
+.gif-next{position:absolute;top:10px;right:10px;z-index:3;border:0;border-radius:999px;padding:10px 16px;background:var(--terra);color:#fff;font-weight:800;font-size:.92rem;box-shadow:0 4px 14px rgba(0,0,0,.25);min-height:44px}
+.gif-next:disabled{opacity:.55;cursor:default}
+.sets-topo{margin-top:0;padding:14px 16px 2px}
+.ex-feito-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;border:1.5px solid var(--terra);background:var(--card2);color:var(--terra);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px;cursor:pointer;box-sizing:border-box}
+.ex-feito-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(31,143,232,.35)}
+html[data-tema] .ex-feito-btn.done{background:var(--terra)}
+.detalhes-btn{width:100%;margin-top:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px}
+.detalhes[hidden]{display:none}
+.carrossel-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:14px}
+.carrossel-btn{border:0;border-radius:14px;padding:14px 10px;font-weight:800;font-size:1rem;min-height:54px;background:var(--terra);color:#fff}
+.carrossel-btn.anterior{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.carrossel-btn:disabled{opacity:.38;cursor:default}
+.carrossel-pos{font-weight:800;color:var(--plum);text-align:center;white-space:nowrap;font-size:.95rem}
+.carrossel-dots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.carrossel-dot{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--line)}
+.carrossel-dot.ativo{background:var(--terra);transform:scale(1.25)}
+.carrossel-dica{text-align:center;color:var(--muted);font-size:.9rem;font-weight:700;margin:10px 0 0}
+
+
+
+.story-box{margin-top:16px;padding:22px 18px 18px;border:1px solid #e6d9ae;border-radius:22px;background:var(--card);color:var(--ink);text-align:center;box-shadow:var(--shadow)}
+.story-box::before{content:"TEAM MAGO";display:block;margin-bottom:8px;color:#a8841c;font-size:.72rem;font-weight:800;letter-spacing:.28em}
+.story-box h4{margin:0;color:var(--plum);font-size:1.28rem;line-height:1.2}
+.story-box p{color:var(--muted);margin:10px auto 0;max-width:520px}
+.story-btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:1rem;min-height:54px;margin-top:16px;background:var(--terra);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(31,143,232,.22)}
+.story-btn.secundario{margin-top:10px;background:var(--card);color:var(--plum);border:1.5px solid var(--line);box-shadow:none}
+.story-preview{display:block;width:min(100%,250px);aspect-ratio:9/16;object-fit:cover;margin:16px auto 0;border:1px solid #e6d9ae;border-radius:18px;box-shadow:var(--shadow)}
+.story-lembrete{margin-top:16px;padding:13px 14px;border:1px solid #eadfae;border-radius:14px;background:#fffaf0;color:#6d5a16;font-size:.94rem;line-height:1.45}
+.story-lembrete strong{color:#8a6d12}
+.story-ajuda{font-size:.86rem;line-height:1.5}
+#storyDestino .story-box::before,#storyDestino .story-box h4,#storyDestino #storyResumo,#storyDestino .story-frase,#storyDestino #storyFotoDica{display:none}
+#storyDestino .story-preview{margin-top:0}
+.story-modelos{display:flex;gap:10px;margin-top:14px}
+.story-modelo{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--muted);border-radius:12px;padding:11px 8px;font:inherit;font-size:.92rem;cursor:pointer}
+.story-modelo.ativo{border-color:#c9a227;background:#fffaf0;color:#8a6d12;font-weight:800}
+.story-frase-pack{margin-top:16px;text-align:left}
+.story-frase-pack label{display:block;margin-bottom:8px;color:var(--muted);font-size:.92rem;font-weight:700}
+.story-frase-pack select{display:block;width:100%;min-height:52px;border:1px solid #c9a227;border-radius:12px;background:var(--card);color:var(--ink);padding:12px;font:inherit;font-size:1rem}
+@media (prefers-color-scheme:dark){.story-box{border-color:#5c532f}.story-box::before{color:#e7c65a}.story-lembrete{border-color:#5c532f;background:#2b2a20;color:#f3ead2}.story-lembrete strong{color:#e7c65a}.story-modelo.ativo{background:#2b2a20;color:#e7c65a}}
+
+/* ---------- marcador de treino: flutuante sobre o exercício ---------- */
+.carrossel-wrap{position:relative}
+.marcador{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;padding:44px 14px 14px;background:rgba(15,23,32,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:22px}
+.marcador-card{background:var(--card);border:2px solid var(--terra);border-radius:22px;box-shadow:var(--shadow);padding:22px 18px;text-align:center;width:100%;max-width:520px}
+.marcador.ativo{position:static;display:block;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;margin-bottom:14px}
+.marcador.ativo .marcador-card{max-width:none;padding:14px 16px}
+.marcador.ativo h3{display:none}
+.marcador.ativo .marcador-tempo{font-size:1.7rem;margin-top:2px}
+.marcador.ativo .marcador-btn{display:block}
+.marcador h3{margin:0;color:var(--plum);font-size:1.35rem}
+.marcador p{color:var(--muted);margin:8px auto 0;max-width:560px}
+.marcador-tempo{font-size:2.6rem;font-weight:800;color:var(--terra);font-variant-numeric:tabular-nums;line-height:1.15;margin-top:12px}
+.marcador-info{font-weight:800;color:var(--plum);margin-top:4px}
+.marcador-btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:800;font-size:1.05rem;min-height:56px;margin-top:16px;background:var(--sage);color:#fff;cursor:pointer}
+.marcador-btn.finalizar{background:var(--terra)}
+.marcador-btn:disabled{opacity:.55;cursor:wait}
+.marcador-aviso{min-height:1.4em;color:var(--sage);font-weight:800;margin-top:10px}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- meses ---------- */
+.month-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.month-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){.month-grid{grid-template-columns:1fr 1fr 1fr}}
+.month-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 16px;text-align:center;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;align-items:center}
+.month-card.open{border:2px solid var(--sage)}
+.month-card.locked{background:var(--card2)}
+.month-badge{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.82rem;
+  background:var(--sage);color:#fff;margin-top:10px}
+.month-badge.locked-badge{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.lock-icon{width:26px;height:26px;color:var(--muted);margin-bottom:8px}
+.month-card p{color:var(--muted);margin:10px 0 0;font-size:.95rem;flex:1}
+.month-card .btn{margin-top:16px}
+
+/* ---------- cuidados ---------- */
+.danger{background:var(--danger-bg);border:1px solid var(--danger);border-radius:20px;padding:22px 16px}
+.danger h2{color:var(--danger)}
+.danger-icon{width:46px;height:46px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;
+  background:var(--card);color:var(--danger)}
+.danger-icon svg{width:24px;height:24px}
+.danger ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+@media(min-width:700px){.danger ul{grid-template-columns:1fr 1fr}}
+.danger li{background:var(--card);border-radius:12px;padding:11px 14px;text-align:center;font-weight:700}
+.danger p{color:var(--ink);text-align:center;max-width:640px;margin:16px auto 0}
+
+/* ---------- financeiro ---------- */
+.fin-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px 20px 22px;text-align:center}
+.fin-status{display:inline-flex;align-items:center;gap:8px;background:var(--sage-soft);color:var(--sage);border:1px solid var(--sage);border-radius:999px;padding:7px 18px;font-weight:800;font-size:1rem;margin-top:14px}
+.fin-status svg{width:18px;height:18px}
+.fin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+@media(min-width:700px){.fin-grid{grid-template-columns:repeat(3,1fr)}}
+.fin-item{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 8px}
+.fin-item strong{display:block;font-size:1.12rem;color:var(--plum);line-height:1.2}
+.fin-item span{display:block;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:3px}
+.fin-aviso{background:var(--terra-soft);border:1px solid var(--terra);border-radius:14px;padding:14px 16px;margin-top:16px;color:var(--ink)}
+.fin-aviso strong{color:var(--plum)}
+.btn-whats{display:block;width:100%;border-radius:14px;padding:15px 16px;font-weight:800;font-size:1.02rem;text-align:center;text-decoration:none;min-height:54px;background:#1faa55;color:#fff;margin-top:16px}
+.fin-contato{color:var(--muted);font-size:.92rem;margin:10px 0 0}
+.fin-historico{margin-top:22px;text-align:left}
+.fin-historico h3{text-align:center}
+.fin-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:var(--shadow)}
+.fin-linha strong{color:var(--plum);display:block}
+.fin-linha span{color:var(--muted);font-size:.9rem}
+.fin-pago{flex:none;background:var(--sage-soft);color:var(--sage);border:1px solid var(--sage);border-radius:999px;padding:4px 14px;font-weight:800;font-size:.85rem}
+
+/* ---------- observação do treino ---------- */
+.obs-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 14px 14px;text-align:center;margin-top:16px}
+.obs-card h3{margin:0;font-size:1.05rem;color:var(--plum)}
+.obs-card p{color:var(--muted);margin:5px auto 0;max-width:560px;font-size:.88rem;line-height:1.45}
+.obs-campo{width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 11px;background:var(--card2);color:var(--ink);font:inherit;font-size:.92rem;line-height:1.4;resize:vertical;min-height:64px;text-align:left}
+.obs-campo:focus{outline:2px solid var(--terra);outline-offset:1px}
+.obs-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+@media(min-width:640px){.obs-acoes{grid-template-columns:1fr 1fr}}
+.obs-salvar{border:0;border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:var(--terra);color:#fff;cursor:pointer}
+.obs-enviar{border:0;cursor:pointer;font-family:inherit;border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:#1faa55;color:#fff;text-decoration:none;display:grid;place-items:center}
+.obs-salvar:disabled,.obs-enviar:disabled{opacity:.55;cursor:wait}
+.obs-aviso{min-height:1.2em;color:var(--sage);font-weight:800;font-size:.86rem;margin-top:6px}
+.obs-lista{margin-top:10px;text-align:left;display:grid;gap:7px}
+.obs-lista h4{text-align:center;margin:0;color:var(--plum);font-size:.95rem}
+.obs-item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.obs-item time{display:block;color:var(--muted);font-size:.78rem;font-weight:800;margin-bottom:3px}
+.obs-item p{color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.obs-vazia{text-align:center;color:var(--muted);font-size:.88rem}
+footer{color:var(--muted);font-size:.88rem;margin-top:36px;text-align:center;max-width:680px;margin-left:auto;margin-right:auto}
+footer .credito-sistema{display:inline-block;margin-top:10px;font-size:.78rem;letter-spacing:.02em;opacity:.85}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+  .fab.done,.timer-panel{animation:none}.fab-bar,.ring-progress{transition:none}}
+.peso-box{margin:10px 16px 2px;padding:9px 11px;border:1px solid var(--line);border-radius:16px;background:var(--card2)}
+.sets-topo + .peso-box{margin-top:10px}
+.peso-box label{display:block;font-weight:800;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px 2px;text-align:left}
+.peso-linha{display:flex;gap:7px}
+.peso-input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:.98rem;text-align:center;background:var(--card);color:var(--ink)}
+.peso-salvar{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--terra),#1573c4);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(31,143,232,.3)}
+.peso-salvar:disabled{opacity:.6}
+.peso-info{margin:6px 2px 0;color:var(--muted);font-size:.82rem;text-align:left}
+.peso-info:empty{display:none}
+.peso-info b{color:var(--ink)}
+
+/* ---------- alimentação e suplementos ---------- */
+.guias-mais .guia-btn{white-space:normal;line-height:1.15;text-align:center}
+.alim-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;text-align:center}
+.alim-card p{color:var(--muted);margin:0 auto 14px;max-width:560px}
+.alim-campo{width:100%;min-height:220px;border:1.5px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;padding:14px;resize:vertical;text-align:left}
+.alim-salvar{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px 16px;background:var(--terra);color:#fff;font-weight:800;min-height:52px}
+.alim-salvar:disabled{opacity:.6}
+.alim-aviso{color:var(--muted);font-weight:700;margin-top:10px;min-height:1.4em}
+.alim-historico{margin-top:16px;text-align:left}
+.alim-historico summary{cursor:pointer;font-weight:800;color:var(--plum);text-align:center}
+.alim-versao{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.alim-versao small{display:block;color:var(--muted);font-weight:700;margin-bottom:6px}
+
+.alim-lista{display:grid;gap:10px;text-align:left}
+.alim-item{width:100%;border:1px solid var(--line);border-radius:16px;background:var(--card2);color:var(--ink);font:inherit;padding:14px 16px;text-align:left;cursor:pointer;box-shadow:0 3px 12px rgba(20,40,70,.06)}
+.alim-item:active{transform:scale(.995)}
+.alim-item-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.alim-item strong{color:var(--plum);font-size:1.02rem;overflow-wrap:anywhere}
+.alim-item .alim-editar{flex:0 0 auto;color:var(--terra);font-size:.82rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+.alim-item p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-width:none}
+.alim-item .alim-meta{color:var(--muted);font-weight:700}
+.alim-vazia{border:1px dashed var(--line);border-radius:16px;padding:18px;color:var(--muted);text-align:center}
+.alim-adicionar{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px 16px;background:var(--terra);color:#fff;font:inherit;font-weight:900;min-height:52px;cursor:pointer}
+.alim-editor{margin-top:14px;border:1.5px solid var(--terra);border-radius:16px;background:var(--card2);padding:16px;text-align:left}
+.alim-editor[hidden]{display:none}
+.alim-editor h3{margin:0 0 12px;color:var(--plum);text-align:center}
+.alim-editor label{display:block;font-weight:900;color:var(--muted);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;margin:12px 0 6px}
+.alim-editor input,.alim-editor textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:12px 14px}
+.alim-editor textarea{min-height:96px;resize:vertical}
+.alim-acoes{display:grid;gap:9px;margin-top:16px}
+.alim-acoes button{border-radius:13px;padding:13px 16px;font:inherit;font-weight:900;min-height:50px;cursor:pointer}
+.alim-acoes .alim-salvar-cartao{border:0;background:var(--terra);color:#fff}
+.alim-acoes .alim-cancelar{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.alim-acoes .alim-excluir{border:1px solid #d9534f;background:transparent;color:#c0392b}
+.alim-acoes button:disabled{opacity:.6}
+
+/* ---------- ajustes: capa e cores da página ---------- */
+html[data-tema="azul"]{--terra:#1f8fe8;--terra-soft:#e1f0fd;--plum:#21394f;--plum-soft:#e3edf6;--sage:#527a5b;--sage-soft:#e7f0e8}
+html[data-tema="preto-dourado"]{--terra:#a87f1f;--terra-soft:#f5ead2;--plum:#171717;--plum-soft:#efe6cf;--sage:#8a6d1f;--sage-soft:#f5ead2}
+html[data-tema="verde"]{--terra:#2e9e5b;--terra-soft:#e2f4e8;--plum:#1e4630;--plum-soft:#e2f4e8;--sage:#2e9e5b;--sage-soft:#e2f4e8}
+html[data-tema="rosa"]{--terra:#e5488c;--terra-soft:#fde7f1;--plum:#5c2440;--plum-soft:#fde7f1;--sage:#c93a78;--sage-soft:#fde7f1}
+html[data-tema="roxo"]{--terra:#7c4dff;--terra-soft:#ece5ff;--plum:#3a2a63;--plum-soft:#ece5ff;--sage:#6a3df0;--sage-soft:#ece5ff}
+html[data-tema="vermelho"]{--terra:#d93a3a;--terra-soft:#fde8e8;--plum:#5e2222;--plum-soft:#fde8e8;--sage:#c22f2f;--sage-soft:#fde8e8}
+html[data-tema="laranja"]{--terra:#e8720c;--terra-soft:#fdeede;--plum:#5e3a17;--plum-soft:#fdeede;--sage:#d96a08;--sage-soft:#fdeede}
+html[data-tema="azul-marinho"]{--terra:#1d4e89;--terra-soft:#e3edf7;--plum:#122f52;--plum-soft:#e3edf7;--sage:#1d4e89;--sage-soft:#e3edf7}
+html[data-tema="turquesa"]{--terra:#0a9494;--terra-soft:#e0f5f5;--plum:#14484a;--plum-soft:#e0f5f5;--sage:#0a9494;--sage-soft:#e0f5f5}
+html[data-tema="vinho"]{--terra:#8e2a4a;--terra-soft:#f7e6ec;--plum:#4a1a2c;--plum-soft:#f7e6ec;--sage:#7d2440;--sage-soft:#f7e6ec}
+@media (prefers-color-scheme:dark){
+html[data-tema="azul"]{--terra:#5db4f5;--terra-soft:#1d3a52;--plum:#cfe3f5;--plum-soft:#27425c;--sage:#a8c8ad;--sage-soft:#2c3d2f}
+html[data-tema="preto-dourado"]{--terra:#d4af37;--terra-soft:#3a3115;--plum:#f5ead2;--plum-soft:#3a3115;--sage:#d4af37;--sage-soft:#3a3115}
+html[data-tema="verde"]{--terra:#4cc47c;--terra-soft:#1d3a28;--plum:#d8f2e1;--plum-soft:#1d3a28;--sage:#4cc47c;--sage-soft:#1d3a28}
+html[data-tema="rosa"]{--terra:#f27bab;--terra-soft:#452236;--plum:#fbe3ee;--plum-soft:#452236;--sage:#f27bab;--sage-soft:#452236}
+html[data-tema="roxo"]{--terra:#a889ff;--terra-soft:#2e2650;--plum:#e9e2ff;--plum-soft:#2e2650;--sage:#a889ff;--sage-soft:#2e2650}
+html[data-tema="vermelho"]{--terra:#f27070;--terra-soft:#472424;--plum:#fbe3e3;--plum-soft:#472424;--sage:#f27070;--sage-soft:#472424}
+html[data-tema="laranja"]{--terra:#f59a4a;--terra-soft:#46301a;--plum:#fdeeda;--plum-soft:#46301a;--sage:#f59a4a;--sage-soft:#46301a}
+html[data-tema="azul-marinho"]{--terra:#5b93d6;--terra-soft:#1d3350;--plum:#e0ecf8;--plum-soft:#1d3350;--sage:#5b93d6;--sage-soft:#1d3350}
+html[data-tema="turquesa"]{--terra:#3ec6c6;--terra-soft:#173d3d;--plum:#dcf5f5;--plum-soft:#173d3d;--sage:#3ec6c6;--sage-soft:#173d3d}
+html[data-tema="vinho"]{--terra:#d66a8c;--terra-soft:#40202c;--plum:#f8e3ea;--plum-soft:#40202c;--sage:#d66a8c;--sage-soft:#40202c}
+}
+html[data-tema] .set-btn.done{background:var(--terra)}
+html[data-tema] .peso-salvar{background:var(--terra);box-shadow:none}
+html[data-tema] .story-btn{box-shadow:none}
+.ajustes-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;text-align:center;margin-top:14px}
+.ajustes-card h3{margin:0 0 6px}
+.ajustes-card p{color:var(--muted);margin:0 auto 14px;max-width:520px}
+.ajustes-previa{display:block;width:100%;aspect-ratio:1920/900;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:0 auto 14px}
+.ajustes-acoes{display:grid;gap:9px}
+.ajustes-acoes button,.ajustes-acoes label{border-radius:13px;padding:13px 16px;font:inherit;font-weight:800;min-height:50px;cursor:pointer;display:grid;place-items:center;text-align:center}
+.ajustes-enviar{border:0;background:var(--terra);color:#fff}
+.ajustes-opcao{border:1.5px solid var(--line);background:var(--card2);color:var(--ink)}
+.ajustes-opcao[aria-pressed="true"]{border-color:var(--terra);color:var(--terra);background:var(--terra-soft)}
+.ajustes-cores{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+@media(min-width:560px){.ajustes-cores{grid-template-columns:repeat(3,1fr)}}
+.ajustes-cor{border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;padding:11px 8px;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:74px;justify-content:center}
+.ajustes-cor .amostra{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.08)}
+.ajustes-cor[aria-pressed="true"]{border-color:var(--terra);background:var(--terra-soft);color:var(--plum)}
+.ajustes-aviso{color:var(--muted);font-weight:700;margin-top:12px;min-height:1.4em}
+/* ajustes compactos no celular e botão voltar ao padrão */
+[data-panel="ajustes"]{padding-bottom:118px}
+.ajustes-card{padding:16px 14px;margin-top:12px}
+.ajustes-card p{margin-bottom:12px;font-size:.95rem}
+.ajustes-previa{margin-bottom:12px}
+.ajustes-acoes button,.ajustes-acoes label{min-height:48px;padding:11px 14px}
+.ajustes-cores{gap:8px}
+.ajustes-cor{min-height:64px;padding:9px 6px;gap:6px}
+.ajustes-cor .amostra{width:28px;height:28px}
+.ajustes-voltar{width:100%;border:1.5px dashed var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:12px 16px;font:inherit;font-weight:800;min-height:50px;cursor:pointer}
+.ajustes-voltar:disabled{opacity:.6}
+
+/* base Joice adaptada ao MAGO: cartões brancos, borda dourada fina, pílulas e barra limpa */
+.logo-mago{display:block!important;z-index:6;border-color:#d4af37!important}
+.freq,.guias-inner,.guias-mais,.hero-card,.rule,.card,.ajustes-card{border:1.5px solid color-mix(in srgb,var(--terra) 38%,#fff)!important}
+.guia-btn[aria-selected="true"]{background:var(--terra);color:#fff;box-shadow:none}
+html[data-tema] .guia-btn[aria-selected="true"]{background:var(--terra);color:#fff;box-shadow:none}
+.btn,.ajustes-enviar,.ajustes-opcao{border-radius:999px!important}
+input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!important}
+/* frase motivacional do cartao Treino concluido: acompanha a cor/tema escolhido nos Ajustes */
+.story-box p.story-frase{color:var(--terra);font-size:1.15rem;font-weight:800;line-height:1.35;margin-top:14px}
+.instalar-passos{text-align:left;margin:0 auto;padding-left:24px;max-width:520px}.instalar-passos li{margin:8px 0}.instalar-passos strong{color:var(--ink)}
+
+.capa-3fotos{display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:1920/900;overflow:hidden}.capa-3fotos img{width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}.capa-3fotos img:first-child{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}.capa-3fotos img:last-child{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}.capa-frase{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.7);line-height:1.2;padding:0 70px}
 </style>
 </head>
 <body>
@@ -337,7 +835,7 @@ var segmentos=location.pathname.split('/').filter(Boolean);
 var login=(params.get('login')||params.get('aluno')||params.get('slug')||'').trim().toLowerCase();
 if(!login&&segmentos.length&&['studio','studio-aluno-template.html','painel'].indexOf(segmentos[0])<0)
   login=segmentos[0].toLowerCase();
-var DADOS=null,REGISTROS=[],ATIVO=null,PESOS=[],OBS=[],ALIM=[],AJUSTES={tema:'padrao',capa:'propria'};
+var DADOS=null,REGISTROS=[],ATIVO=null,PESOS=[],OBS=[],ALIM=[],AJUSTES={tema:null,capa:'propria'};
 var treinoAtual='A',promptInstalar=null;
 
 function urlAsset(valor,padrao){
@@ -359,7 +857,7 @@ function normalizar(bruto){
     e=e||{};
     /* formato do studio-backend: subtitulo, series, repeticoes, carga,
        descanso, tecnica, observacoes, gifUrl, doseOriginal */
-    var dose=Array.isArray(e.dose)?e.dose:(e.dose?[String(e.dose)]:[]);
+    var dose=Array.isArray(e.doseLinhas)&&e.doseLinhas.length?e.doseLinhas:(Array.isArray(e.dose)?e.dose:(e.dose?[String(e.dose)]:[]));
     if(!dose.length&&e.doseOriginal)dose=[String(e.doseOriginal)];
     if(!dose.length){
       if(e.series)dose.push(e.series+' séries válidas');
@@ -372,10 +870,10 @@ function normalizar(bruto){
     if(!sets){var m=dose.join(' ').match(/(\d+)\s*s[ée]ries/i);sets=m?Number(m[1]):3;}
     return {nome:e.nome||e.name||'Exercício',alias:e.alias||e.subtitulo||'',
       img:e.img||e.gif||e.gifUrl||e.imagem||'',
-      sets:Math.min(10,Math.max(1,sets)),dose:dose,forwhat:e.forwhat||e.paraQue||'',
-      steps:Array.isArray(e.steps)?e.steps:(Array.isArray(e.passos)?e.passos:[]),
-      breath:e.breath||e.respiracao||'',care:e.care||e.cuidado||e.observacoes||'',
-      adapt:e.adapt||e.adaptacao||''};
+      sets:Math.min(10,Math.max(1,sets)),dose:dose,forwhat:e.forwhat||e.paraQueServe||e.paraQue||'',
+      steps:Array.isArray(e.passos)&&e.passos.length?e.passos:(Array.isArray(e.steps)?e.steps:[]),
+      breath:e.respiracao||e.breath||'',care:e.cuidado||e.care||e.observacoes||'',
+      adapt:e.adaptacao||e.adapt||''};
   }
   function divisao(t){
     return {letra:String(t.letra||'A').toUpperCase(),nome:t.nome||t.titulo||'',
@@ -427,10 +925,12 @@ function normalizar(bruto){
     sexo:a.sexo||a.genero||
       (aparencia.papelParede==='feminino'||aparencia.papelParede==='gestacao'?
         'feminino':aparencia.papelParede==='masculino'?'masculino':''),
-    capaUrl:a.capaUrl||a.capa||
-      (Array.isArray(aparencia.capaFotos)?aparencia.capaFotos[0]:'')||'',
+    capaUrl:a.capaUrl||a.capa||(Array.isArray(aparencia.capaFotos)?aparencia.capaFotos[0]:'')||'',
+    capaFotos:Array.isArray(aparencia.capaFotos)?aparencia.capaFotos.filter(Boolean):(a.capaUrl?[a.capaUrl]:[]),
+    capaFrase:aparencia.capaFrase||a.capaFrase||'',marca:a.marca||{},
+    organizacaoSemana:config.organizacaoSemana||a.organizacaoSemana||'',
     logoUrl:a.logoUrl||a.logo||'',
-    fundoUrl:a.fundoUrl||aparencia.papelParedeUrl||'',
+    fundoUrl:a.fundoUrl||aparencia.papelParedeUrl||'',fundoEscuroUrl:a.fundoEscuroUrl||aparencia.papelParedeEscuroUrl||'',
     tema:a.tema||aparencia.tema||'',whatsapp:a.whatsapp||'',
     heroTexto:a.heroTexto||'',regras:textos(a.regras||config.regras),
     cuidados:textos(a.cuidados||config.cuidados),
@@ -469,6 +969,7 @@ function regrasPadrao(){return [
   {titulo:'Aquecimento leve primeiro',texto:'Onde está escrito, comece com 1 ou 2 séries bem leves, só para preparar o músculo e a articulação. Aquecimento não conta como série válida.'},
   {titulo:'Série válida é pesada',texto:'Use peso que não te permita passar das repetições escritas. Se sobrou força para fazer bem mais, a carga está leve: suba na próxima série.'},
   {titulo:'Progressão de carga',texto:'Quando fechar todas as repetições de todas as séries válidas com execução perfeita, suba um pouco a carga no próximo treino e anote o peso no cartão do exercício.'},
+  {titulo:'Pico de contração de 1,5 segundo',texto:'Onde está marcado, segure 1,5 segundo no ponto de maior aperto do músculo antes de voltar. Sem pressa e sem roubar.'},
   {titulo:'Execução manda na carga',texto:'Não precisa tanta carga se conseguir executar perfeitamente. Se a execução quebrar, reduza o peso e faça do jeito certo.'},
   {titulo:'Descanso entre séries',texto:'Descanse de 1 minuto e meio a 2 minutos nas séries pesadas. Use o botão Cronômetro no canto da tela.'}
 ];}
@@ -485,10 +986,9 @@ function desenharPagina(){
   var manifesto=document.createElement('link');
   manifesto.rel='manifest';manifesto.href='/'+login+'/manifest.webmanifest';
   document.head.appendChild(manifesto);
-  if(a.fundoUrl)document.body.style.backgroundImage='url("'+urlAsset(a.fundoUrl)+'")';
-  var perfil=[['idade',a.idade],['na semana',a.frequenciaSemana?a.frequenciaSemana+' treinos':''],
-    ['nível',a.nivel],['altura',a.altura],['peso',a.peso],['TEAM MAGO','Sem fofismo']]
-    .filter(function(p){return p[1];}).slice(0,4);
+  var fundo=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches&&a.fundoEscuroUrl)?a.fundoEscuroUrl:a.fundoUrl;
+  if(fundo){document.body.style.backgroundImage='url("'+urlAsset(fundo)+'")';document.body.style.backgroundRepeat='repeat';document.body.style.backgroundPosition='center top';document.body.style.backgroundSize='520px auto';}
+  var perfil=[['idade',a.idade||'—'],['na semana',a.frequenciaSemana?a.frequenciaSemana+' treinos':'—'],['nível',a.nivel||'—'],['TEAM MAGO','Sem fofismo']];
   var regras=a.regras&&a.regras.length?a.regras:regrasPadrao();
   var cuidados=a.cuidados&&a.cuidados.length?a.cuidados:cuidadosPadrao();
   var fin=a.financeiro||{};
@@ -497,7 +997,7 @@ function desenharPagina(){
 
   $('#app').innerHTML=
   '<div class="capa-wrap">'+
-    '<img class="capa-aluna" id="capaImg" alt="'+esc(a.nome)+'" width="1920" height="900">'+
+    '<div class="capa-3fotos" id="capa3" style="display:none"></div><img class="capa-aluna" id="capaImg" alt="'+esc(a.nome)+'" width="1920" height="900">'+(a.capaFrase?'<div class="capa-frase">'+esc(a.capaFrase)+'</div>':'')+
     '<img class="logo-mago" id="logoImg" alt="Logo MAGO" width="52" height="52">'+
     '<span class="logo-texto hidden" id="logoTexto">MAGO</span>'+
     '<div class="capa-acoes">'+
@@ -507,7 +1007,6 @@ function desenharPagina(){
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</a>'+
     '</div></div>'+
   '<header class="topo"><p class="topo-ola">Olá, '+esc(a.primeiroNome)+'</p>'+
-    (a.mesAtual?'<p class="topo-validade">'+esc(a.mesAtual)+'</p>':'')+
     '<div class="freq" aria-label="Frequência de treinos da semana">'+
       '<div class="freq-rotulo"><strong>Frequência</strong><span id="freqResumo">esta semana</span></div>'+
       '<div class="freq-dias" id="freqDias"></div></div></header>'+
@@ -523,7 +1022,7 @@ function desenharPagina(){
   '<main class="wrap">'+
 
   '<div class="guia-panel" data-panel="inicio"><section>'+
-    '<div class="card-base hero-card"><div class="avatar">'+esc(iniciais(a.nome))+'</div>'+
+    '<div class="hero-card">'+
     '<h1>Seu treino deste mês</h1><p class="hero-sub">'+esc(a.nome)+'</p>'+
     '<p class="lead">'+esc(a.heroTexto||('Objetivo: '+a.objetivo+'. Você está em '+
       a.mesAtual.toLowerCase()+', no meu método: séries válidas pesadas, progressão de carga '+
@@ -532,16 +1031,11 @@ function desenharPagina(){
       return '<div class="profile-item"><strong>'+esc(p[1])+'</strong><span>'+esc(p[0])+'</span></div>';
     }).join('')+'</div>'+
     '<div class="btn-stack"><button type="button" class="btn btn-primary" data-goto="treino">Ver o treino de hoje</button>'+
-    '<button type="button" class="btn btn-ghost" data-goto="meses">Ver os meses do treino</button></div></div></section>'+
+    '<button type="button" class="btn btn-ghost" data-goto="inicio" data-ancora="regras-titulo">Ler as regras do método</button></div></div></section>'+
 
-    '<section><div class="card-base" style="text-align:center"><h2>🔔 Ative as notificações do MAGO</h2>'+
-    '<p class="sec-intro">Ative para eu te avisar neste aparelho se um treino ficar aberto '+
-    'por mais de 4 horas e quando eu liberar o seu próximo mês.</p>'+
-    '<button type="button" class="btn btn-ouro" id="btnNotificacoes">🔔 Ativar notificações</button>'+
-    '<div class="aviso" id="notifAviso" role="status" aria-live="polite"></div></div></section>'+
 
     '<section><h2>Minha frequência</h2>'+
-    '<p class="sec-intro">Seus dias treinados ficam guardados aqui. '+
+    '<p class="sec-intro">Seus dias treinados ficam guardados aqui, incluindo os dias que você já tinha treinado antes desta página. '+
     '<strong id="freqAnoTotal">Carregando seus dias...</strong></p>'+
     '<div class="freq-share-acoes">'+
     '<button type="button" class="freq-share-btn" data-freq-share="mes">Compartilhar o mês</button>'+
@@ -549,11 +1043,13 @@ function desenharPagina(){
     '<div class="aviso" id="freqShareAviso" role="status" aria-live="polite"></div>'+
     '<div class="freq-ano" id="freqAno"></div></section>'+
 
-    '<section><h2>Regras do método</h2>'+
+    '<section aria-labelledby="regras-titulo"><h2 id="regras-titulo">Regras do método</h2>'+
     '<p class="sec-intro">É assim que eu monto o seu esforço. Leia antes do primeiro treino.</p>'+
     '<div class="rules">'+regras.map(function(r){
       return '<article class="rule"><strong>'+esc(r.titulo||r)+'</strong><p>'+
-        esc(r.texto||'')+'</p></article>';}).join('')+'</div></section></div>'+
+        esc(r.texto||'')+'</p></article>';}).join('')+'</div>'+
+    (a.organizacaoSemana?'<div class="effort"><strong>Organização da semana</strong><p>'+esc(a.organizacaoSemana)+'</p></div>':'')+
+    '<div class="effort"><strong>Para reduzir gordura sem perder músculo</strong><p>Treine pesado do jeito que está escrito e feche o treino com 15 a 20 minutos de caminhada inclinada ou bicicleta em ritmo firme, conseguindo falar frases curtas. Nos dias sem treino, caminhe 30 minutos. Cardápio e ajustes você resolve comigo.</p></div></section></div>'+
 
   '<div class="guia-panel hidden" data-panel="treino"><section aria-label="Treino">'+
     '<div class="tabs" role="tablist" aria-label="Escolher o treino do dia" '+
@@ -568,8 +1064,9 @@ function desenharPagina(){
     '<div class="marcador-tempo hidden" id="marcadorTempo">00:00:00</div>'+
     '<div class="marcador-info hidden" id="marcadorInfo"></div>'+
     '<button type="button" class="marcador-btn" id="marcadorBtn">Iniciar treino</button>'+
-    '<div class="aviso" id="marcadorAviso" role="status" aria-live="polite"></div></div>'+
-    '<div id="exercicios"></div>'+
+    '<div class="aviso" id="marcadorAviso" role="status" aria-live="polite"></div>'+
+    '<div class="story-box hidden" id="storyBox"><h4>Treino concluído</h4><p id="storyResumoTreino">Tire uma foto e poste no seu story me marcando.</p><p class="story-frase" id="storyFraseMotivacional"></p><button type="button" class="story-btn" data-goto="story">Tirar foto para o story</button><p class="story-lembrete">Ao postar, me marque: <strong>@felipecruzoficial</strong></p></div></div>'+
+    '<div class="carrossel" id="exercicios" aria-label="Exercícios do treino"></div>'+'<div class="carrossel-nav"><button type="button" class="carrossel-btn anterior" id="carAnterior">← Anterior</button><div class="carrossel-pos" id="carPosicao" aria-live="polite"></div><button type="button" class="carrossel-btn" id="carProximo">Próximo →</button></div><div class="carrossel-dots" id="carDots" aria-label="Ir para um exercício"></div><p class="carrossel-dica">Toque em Próximo para passar de exercício.</p>'+
     '<div class="obs-card"><h3>Deixe uma mensagem para o MAGO</h3>'+
     '<p>Conte se sentiu dor, cansaço ou facilidade. Sua mensagem aparece na notificação '+
     'do Felipe e fica guardada aqui, com a data.</p>'+
@@ -600,10 +1097,10 @@ function desenharPagina(){
     '<p class="sec-intro">Um mês de cada vez. Eu libero o próximo quando chegar a hora dele, '+
     'e cada mês fica mais desafiador que o anterior.</p><div class="month-grid">'+
     a.meses.map(function(m){
-      return '<article class="month-card'+(m.liberado?'':' locked')+'"><h3>'+esc(m.titulo)+'</h3>'+
+      return '<article class="month-card'+(m.liberado?' open':' locked')+'"><h3>'+esc(m.liberado?'Treino atual':'Próximo treino')+'</h3>'+
         '<span class="month-badge'+(m.liberado?'':' locked-badge')+'">'+
         (m.liberado?'Liberado':'Bloqueado')+'</span>'+
-        (m.descricao?'<p>'+esc(m.descricao)+'</p>':'')+
+        ('<p>'+esc((m.titulo?m.titulo+'. ':'')+(m.descricao||(m.liberado?'Na guia Treino.':'Eu libero quando chegar a hora. Cada treino novo fica mais difícil que o anterior.')))+'</p>')+
         (m.liberado?'<button type="button" class="btn btn-primary" data-goto="treino" '+
           'style="margin-top:12px">Ver o treino de agora</button>':'')+'</article>';}).join('')+
     '</div></section></div>'+
@@ -636,7 +1133,7 @@ function desenharPagina(){
     '<div class="profile-item"><strong>'+esc(fin.vencimento||'A definir')+'</strong><span>vencimento</span></div>'+
     '<div class="profile-item"><strong>'+esc(fin.diasRestantes||'—')+'</strong><span>dias restantes</span></div>'+
     '<div class="profile-item"><strong>'+esc(fin.rotina||a.mesAtual)+'</strong><span>sua rotina atual</span></div>'+
-    '<div class="profile-item"><strong>TEAM MAGO</strong><span>consultoria</span></div></div>'+
+    (fin.valor?'<div class="profile-item"><strong>'+esc(fin.valor)+'</strong><span>valor</span></div>':'')+(fin.inicio?'<div class="profile-item"><strong>'+esc(fin.inicio)+'</strong><span>contrato desde</span></div>':'')+'</div>'+
     '<p class="lead">'+esc(fin.aviso||'Qualquer dúvida sobre pagamento, fale comigo no WhatsApp.')+'</p>'+
     (a.whatsapp?'<a class="btn btn-primary" style="margin-top:14px" target="_blank" rel="noopener" '+
       'href="https://wa.me/'+esc(String(a.whatsapp).replace(/\D/g,''))+
@@ -728,7 +1225,7 @@ function painelAlim(tipo,titulo,intro,texto,adicionar,campos){
   '<div class="acoes"><button type="submit" class="btn btn-primary">Salvar cartão</button>'+
   '<button type="button" class="btn btn-ghost" data-alim-cancelar="'+tipo+'">Cancelar</button>'+
   '<button type="button" class="btn btn-ghost hidden" data-alim-excluir="'+tipo+'">Excluir cartão</button></div>'+
-  '</form><div class="aviso" id="'+tipo+'Aviso" role="status" aria-live="polite"></div>'+
+  '</form><div class="aviso" id="'+tipo+'Aviso" role="status" aria-live="polite"></div><details class="alim-historico" id="'+tipo+'Historico" hidden><summary>Histórico de alterações</summary><div id="'+tipo+'Versoes"></div></details>'+
   '</div></section></div>';
 }
 
@@ -737,15 +1234,18 @@ function painelAlim(tipo,titulo,intro,texto,adicionar,campos){
    aluno, logo pública, ou selo MAGO desenhado. Nunca some. */
 function aplicarCapaELogo(){
   var capa=$('#capaImg'),logo=$('#logoImg');
+  var fotos=(DADOS.capaFotos||[]).map(function(f){return urlAsset(f);}).filter(Boolean);
+  var grade=$('#capa3');
+  if(grade&&fotos.length>=3){grade.innerHTML=fotos.slice(0,3).map(function(f){return '<img src="'+esc(f)+'" alt="">';}).join('');grade.style.display='grid';capa.style.display='none';}
   var capas=[urlAsset(DADOS.capaUrl),
     '/'+login+'/assets/capa-3-fotos-v2.jpg','/'+login+'/assets/capa-3-fotos.jpg',
     '/'+login+'/assets/capa-vitoria-3-fotos.jpg',
     '/'+login+'/assets/capa-leandro-barriga-v2.jpg',
-    '/'+login+'/assets/capa-padrao-logo-circulo-dourado.jpg'].filter(Boolean);
+    '/assets/capa-padrao-logo-circulo-dourado.jpg'].filter(Boolean);
   var i=0;
   capa.onerror=function(){i++;if(i<capas.length)capa.src=capas[i];else capa.remove();};
   capa.src=capas[0];
-  var logos=[urlAsset(DADOS.logoUrl),'/'+login+'/assets/logo-mago.png','/assets/logo-mago.png']
+  var logos=[urlAsset(DADOS.logoUrl),'/assets/logo-mago.png','/'+login+'/assets/logo-mago.png']
     .filter(Boolean);
   var j=0;
   logo.onerror=function(){j++;if(j<logos.length)logo.src=logos[j];
@@ -839,7 +1339,7 @@ function cartaoExercicio(e,i,letra){
     (e.care?'<div><strong>Cuidado principal:</strong> '+esc(e.care)+'</div>':'')+
     (e.adapt?'<div><strong>Se estiver difícil:</strong> '+esc(e.adapt)+'</div>':'')+
     '</div></div>':'';
-  return '<article class="card" data-exercicio="'+esc(e.nome)+'">'+
+  return '<div class="slide"><article class="card" data-exercicio="'+esc(e.nome)+'">'+
     '<div class="ex-head"><span class="num">'+(i+1)+'</span><div><h3>'+esc(e.nome)+'</h3>'+
     (e.alias?'<p class="alias">'+esc(e.alias)+'</p>':'')+'</div></div>'+
     '<div class="gifbox"><span class="gif-tag">GIF animado</span>'+
@@ -855,7 +1355,7 @@ function cartaoExercicio(e,i,letra){
     'value="'+esc(reg?reg.peso:'')+'">'+
     '<button type="button" class="peso-salvar">Salvar</button></div>'+
     '<p class="peso-info">'+(reg?'Último peso: <b>'+esc(reg.peso)+'</b>':'Anote o peso para eu acompanhar a sua progressão.')+'</p></div>'+
-    detalhes+'</article>';
+    detalhes+'</article></div>';
 }
 function abrirTreino(letra){
   var t=DADOS.treinos.filter(function(x){return x.letra===letra;})[0]||DADOS.treinos[0];
@@ -895,6 +1395,29 @@ function abrirTreino(letra){
     input.addEventListener('keydown',function(ev){
       if(ev.key==='Enter'){ev.preventDefault();
         salvarPeso(input.closest('.peso-box').querySelector('.peso-salvar'));}});});
+  ligarCarrossel();
+}
+
+var carIndice=0;
+function mostrarSlide(i){
+  var slides=$$('#exercicios .slide');if(!slides.length)return;
+  carIndice=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach(function(sl,j){sl.classList.toggle('ativo',j===carIndice);sl.style.display=j===carIndice?'block':'none';});
+  var pos=$('#carPosicao');if(pos)pos.textContent='Exercício '+(carIndice+1)+' de '+slides.length;
+  var ant=$('#carAnterior'),prox=$('#carProximo');
+  if(ant)ant.disabled=carIndice===0;
+  if(prox){prox.disabled=carIndice===slides.length-1;prox.textContent=carIndice===slides.length-1?'Último exercício':'Próximo →';}
+  $$('#carDots .carrossel-dot').forEach(function(d,j){d.classList.toggle('ativo',j===carIndice);});
+}
+function ligarCarrossel(){
+  var slides=$$('#exercicios .slide');
+  var dots=$('#carDots');
+  if(dots){dots.innerHTML=slides.map(function(_,i){return '<button type="button" class="carrossel-dot" data-indice="'+i+'" aria-label="Ir para o exercício '+(i+1)+' de '+slides.length+'"></button>';}).join('');
+    $$('.carrossel-dot',dots).forEach(function(d){d.addEventListener('click',function(){mostrarSlide(Number(d.dataset.indice));});});}
+  var ant=$('#carAnterior'),prox=$('#carProximo');
+  if(ant)ant.onclick=function(){mostrarSlide(carIndice-1);};
+  if(prox)prox.onclick=function(){mostrarSlide(carIndice+1);};
+  mostrarSlide(0);
 }
 function sincronizarFeito(card){
   if(!card)return;
@@ -1257,9 +1780,15 @@ function prepararStory(dados){
     resumo.textContent='Treino '+(storyUltimo.treino||'')+' concluído'+
       (storyUltimo.duracaoSegundos?' em '+fmtDur(storyUltimo.duracaoSegundos):'')+
       '. Tire uma foto e poste no seu story me marcando.';
+  var box=$('#storyBox');if(box&&storyUltimo){box.classList.remove('hidden');
+    var r=$('#storyResumoTreino');if(r)r.textContent='Treino '+(storyUltimo.treino||'')+' concluído'+(storyUltimo.duracaoSegundos?' em '+fmtDur(storyUltimo.duracaoSegundos):'')+'. Tire uma foto e poste no seu story me marcando.';
+    var fm=$('#storyFraseMotivacional');if(fm)fm.textContent='Você fez o que precisava ser feito hoje. Orgulho de você.';}
   gerarStory();
 }
 function ligarStory(){
+  var frasesMarca=DADOS.marca&&(DADOS.marca.frasesStory||DADOS.marca.frases);
+  if(Array.isArray(frasesMarca)&&frasesMarca.length)
+    FRASES_PACK=frasesMarca.map(function(f){return String(f).split('|').map(function(v){return v.trim();}).filter(Boolean);}).filter(function(f){return f.length;});
   var select=$('#storyFrasePack');
   try{var salvo=parseInt(localStorage.getItem('magoFrasePack:'+login)||'0',10);
     if(salvo>=-1&&salvo<FRASES_PACK.length)fraseAtual=salvo;}catch(e){}
@@ -1406,6 +1935,9 @@ function pintarAlimentacao(){
     }).join(''):'<div class="alim-vazia">'+(tipo==='alimentacao'?
       'Nenhuma refeição anotada ainda. Toque em Adicionar refeição para começar.':
       'Nenhum suplemento ou remédio anotado ainda. Toque em Adicionar para começar.')+'</div>';
+    var hist=$('#'+tipo+'Historico'),vers=$('#'+tipo+'Versoes');
+    var regs=ALIM.filter(function(r){return r.tipo===tipo;});
+    if(hist&&vers){hist.hidden=regs.length<2;vers.innerHTML=regs.map(function(r){return '<div class="alim-versao"><strong>'+esc(new Date(r.criadoEm).toLocaleString('pt-BR'))+'</strong> · '+esc(r.autor==='felipe'?'Felipe':'Você')+'<p>'+esc(r.texto||'')+'</p></div>';}).join('');}
     $$('.alim-item',lista).forEach(function(b){
       b.addEventListener('click',function(){abrirEditorAlim(tipo,b.dataset.id);});});
   });
@@ -1498,7 +2030,7 @@ function ligarAjustes(){
     pedir('/api/ajustes',{acao:'voltar-padrao'}).then(function(res){
       if(!res.ok){$('#padraoAviso').textContent=res.d.message||'Não consegui voltar ao padrão.';
         return;}
-      AJUSTES={tema:'padrao',capa:'propria'};aplicarTema('padrao');
+      AJUSTES={tema:null,capa:'propria'};aplicarTema('padrao');
       $('#padraoAviso').textContent='Padrão restaurado. Atualizando a página...';
       setTimeout(function(){location.reload();},700);
     });});
@@ -1543,21 +2075,21 @@ function chaveVapid(base64){
   return saida;
 }
 function ligarNotificacoes(){
-  var btn=$('#btnNotificacoes'),aviso=$('#notifAviso');
+  var btn=$('#btnNotificacoes'),aviso=$('#notifAviso'),card=$('#notifAlunoTopo');function mostrar(){if(card)card.style.display='block';}function esconder(){if(card)card.style.display='none';}
   var suportado='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-  if(!suportado){btn.disabled=true;
-    aviso.textContent='Este navegador não aceita notificações. Instale o aplicativo e tente de novo.';
+  if(!suportado){mostrar();btn.textContent='Ver como instalar o aplicativo';btn.addEventListener('click',function(){abrirGuia('instalar');});
+    aviso.textContent='No iPhone, primeiro instale o MAGO na tela inicial. Depois abra pelo ícone e ative aqui.';
     return;}
   function registro(){return navigator.serviceWorker.register('/mago-sw.js',{scope:'/'});}
   registro().then(function(reg){return reg.pushManager.getSubscription();})
     .then(function(sub){
-      if(sub&&Notification.permission==='granted'){
-        btn.textContent='Notificações ativadas neste aparelho';
+      if(sub&&Notification.permission==='granted'){esconder();
+        btn.textContent='🔔 Notificações ativadas';
         pedir('/api/aluno/notificacoes',{acao:'assinar',subscription:sub.toJSON()})
           .catch(function(){});
-      }else if(Notification.permission==='denied')
-        aviso.textContent='As notificações estão bloqueadas neste aparelho. Libere nas configurações e volte aqui.';
-    }).catch(function(){});
+      }else{mostrar();if(Notification.permission==='denied')
+        aviso.textContent='As notificações estão bloqueadas neste aparelho. Libere nas configurações e volte aqui.';}
+    }).catch(function(){mostrar();});
   btn.addEventListener('click',function(){
     btn.disabled=true;aviso.textContent='Ativando...';
     Notification.requestPermission().then(function(permissao){
@@ -1576,7 +2108,7 @@ function ligarNotificacoes(){
       return pedir('/api/aluno/notificacoes',{acao:'assinar',subscription:sub.toJSON()});
     }).then(function(res){
       if(!res.ok)throw new Error(res.d.message||'Não consegui ativar agora.');
-      btn.textContent='Notificações ativadas neste aparelho';
+      btn.textContent='🔔 Notificações ativadas';setTimeout(esconder,1800);
       aviso.textContent=res.d.testeEnviado?
         'Pronto! Mandei uma notificação de teste para este aparelho.':
         'Pronto! Notificações ativadas neste aparelho.';
@@ -1669,7 +2201,7 @@ function carregar(){
       var capaAjustada=AJUSTES.capa==='foto'?
         '/api/ajustes/capa-foto?v='+encodeURIComponent(AJUSTES.atualizadoEm||'1'):
         AJUSTES.capa==='padrao'?
-        '/'+login+'/assets/capa-padrao-logo-circulo-dourado.jpg':'';
+        '/assets/capa-padrao-logo-circulo-dourado.jpg':'';
       if(capaAjustada){
         if($('#capaImg'))$('#capaImg').src=capaAjustada;
         if($('#ajustesPrevia'))$('#ajustesPrevia').src=capaAjustada;

@@ -328,11 +328,11 @@ describe("servidor completo (subprocesso, DATA_DIR temporário)", () => {
         } catch {}
         await Bun.sleep(200);
       }
-      expect(health.versao).toBe("mago-dashboard-studio-20261230");
+      expect(health.versao).toBe("mago-aluno-igual-reais-20261230");
 
       // Seed na subida: studio.json com os 11 alunos.
       const studio = JSON.parse(readFileSync(join(dataDir, "studio.json"), "utf8"));
-      expect(studio.alunos).toHaveLength(11);
+      expect(studio.alunos).toHaveLength(12); // 11 reais + aluno demo
 
       // Sem login: painel redireciona, Studio é 401, página não vaza.
       const painelSemLogin = await req("/painel/");
@@ -388,7 +388,7 @@ describe("servidor completo (subprocesso, DATA_DIR temporário)", () => {
       const cookieNovo = cookieDe(primeiroAcesso.res);
 
       const paginaNova = await (await req(`/${loginNovo}/`, { headers: { Cookie: cookieNovo } })).text();
-      expect(paginaNova).toContain("studio-aluno-template-20261230");
+      expect(paginaNova).toContain("studio-aluno-igual-reais-20261230");
       const publico = await req(`/api/studio/aluno/${loginNovo}/publico`, { headers: { Cookie: cookieNovo } });
       expect(publico.status).toBe(200);
       const publicoDados = await publico.json() as Record<string, any>;
@@ -411,7 +411,7 @@ describe("servidor completo (subprocesso, DATA_DIR temporário)", () => {
       const cookieVitoria = cookieDe(loginVitoria.res);
       const paginaVitoria = await (await req("/vitoriagomes/", { headers: { Cookie: cookieVitoria } })).text();
       expect(paginaVitoria).toContain("Treino da Vitória");
-      expect(paginaVitoria).not.toContain("studio-aluno-template-20261230");
+      expect(paginaVitoria).not.toContain("studio-aluno-igual-reais-20261230");
       expect((await req("/api/treinos", { headers: { Cookie: cookieVitoria } })).status).toBe(200);
       // Outra aluna não lê a página pública do aluno novo.
       expect((await req(`/api/studio/aluno/${loginNovo}/publico`, { headers: { Cookie: cookieVitoria } })).status).toBe(403);

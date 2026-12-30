@@ -1153,7 +1153,13 @@ function renderExercicioTreino(letra,ex,idx){
   '<div><label>Descanso</label><input data-ex-campo="descanso" maxlength="40" value="'+esc(ex.descanso||'')+'" placeholder="Ex.: 60 a 90 segundos"></div>'+
   '<div><label>Técnica</label><select data-ex-campo="tecnica">'+TECNICAS.map(function(t){
     return '<option value="'+esc(t)+'"'+(ex.tecnica===t?' selected':'')+'>'+(t||'Sem técnica especial')+'</option>';}).join('')+'</select></div>'+
-  '<div><label>Observações</label><input data-ex-campo="observacoes" maxlength="240" value="'+esc(ex.observacoes||'')+'"></div></div>'+
+  '<div><label>Observações</label><input data-ex-campo="observacoes" maxlength="240" value="'+esc(ex.observacoes||'')+'"></div>'+
+  '<div><label>Para que serve</label><textarea data-ex-campo="paraQueServe" maxlength="1000">'+esc(ex.paraQueServe||'')+'</textarea></div>'+
+  '<div><label>Passo a passo (um por linha)</label><textarea data-ex-lista="passos" maxlength="3000">'+esc((ex.passos||[]).join('\n'))+'</textarea></div>'+
+  '<div><label>Dose completa (uma linha por item)</label><textarea data-ex-lista="doseLinhas" maxlength="1200">'+esc((ex.doseLinhas||[]).join('\n'))+'</textarea></div>'+
+  '<div><label>Respiração</label><input data-ex-campo="respiracao" maxlength="500" value="'+esc(ex.respiracao||'')+'"></div>'+
+  '<div><label>Cuidado principal</label><input data-ex-campo="cuidado" maxlength="500" value="'+esc(ex.cuidado||'')+'"></div>'+
+  '<div><label>Se estiver difícil</label><input data-ex-campo="adaptacao" maxlength="500" value="'+esc(ex.adaptacao||'')+'"></div></div>'+
   '<button type="button" class="btn btn-perigo" data-remover-exercicio="'+letra+'" data-idx="'+idx+'">Remover este exercício</button></div>';
 }
 function coletarTreinosDaTela(){
@@ -1167,7 +1173,7 @@ function coletarTreinosDaTela(){
     caixa.querySelectorAll('[data-cardio-campo]').forEach(function(c){t.cardio[c.dataset.cardioCampo]=c.value.trim();});
     caixa.querySelectorAll('[data-exercicio-idx]').forEach(function(cx){
       var ex=t.exercicios[Number(cx.dataset.exercicioIdx)];if(!ex)return;
-      cx.querySelectorAll('[data-ex-campo]').forEach(function(c){ex[c.dataset.exCampo]=c.value.trim();});
+      cx.querySelectorAll('[data-ex-campo]').forEach(function(c){ex[c.dataset.exCampo]=c.value.trim();});cx.querySelectorAll('[data-ex-lista]').forEach(function(c){ex[c.dataset.exLista]=c.value.split('\n').map(function(v){return v.trim();}).filter(Boolean);});
     });
   });
   estado.treinos.organizacaoSemana=$('treinos-organizacao').value.trim();

@@ -455,7 +455,7 @@ function saveAjustes(ajustes: AjustesTodos) {
 function ajustesDoAluno(usuario: string): AjustesPagina {
   const salvo = loadAjustes()[usuario];
   return {
-    tema: salvo?.tema === "azul" ? "padrao" : TEMAS_PAGINA.includes(salvo?.tema as TemaPagina) ? (salvo.tema as TemaPagina) : "padrao",
+    tema: salvo?.tema === "azul" ? "padrao" : TEMAS_PAGINA.includes(salvo?.tema as TemaPagina) ? (salvo.tema as TemaPagina) : (null as unknown as TemaPagina),
     capa: salvo?.capa === "padrao" || salvo?.capa === "foto" ? salvo.capa : "propria",
     atualizadoEm: salvo?.atualizadoEm,
   };
@@ -1950,6 +1950,8 @@ function studioCtx(): StudioContext {
         loadPush().alunoSubs[usuario] ?? [],
       ),
     aoAlterarAcesso: aplicarAcessoAlunoAtual,
+    lerAlim: (login) => registrosAlimPublicos(login) as any,
+    salvarAlim: (login, tipo, itens) => { salvarAlim(login, tipo, "", "felipe", itens as any); },
   };
 }
 // Leitura do studio.json com cache por mtime/tamanho: login, sessão e
@@ -2997,7 +2999,24 @@ async function garantirAlunoDemo(): Promise<void> {
     if (!r.ok || d.ok === false) throw new Error(`${metodo} ${caminho}: ${d.message ?? r.status}`);
     return d;
   };
-  if (buscarAlunoStudio(ctx, "alunodemo")) return;
+  if (buscarAlunoStudio(ctx, "alunodemo")) {
+    if (!registrosAlimPublicos("alunodemo").length) {
+      salvarAlim("alunodemo", "alimentacao", "", "felipe", [
+        { id: "demo-ref-1", horario: "Café da manhã", descricao: "4 ovos mexidos, 2 fatias de pão integral, 1 banana e café sem açúcar." },
+        { id: "demo-ref-2", horario: "Almoço", descricao: "180 g de frango grelhado, 200 g de arroz cozido, feijão, salada à vontade e 1 fio de azeite." },
+        { id: "demo-ref-3", horario: "Lanche da tarde", descricao: "Iogurte natural com 30 g de whey, aveia e morangos." },
+        { id: "demo-ref-4", horario: "Jantar", descricao: "180 g de carne moída magra ou peixe, 250 g de batata-doce e legumes." },
+        { id: "demo-ref-5", horario: "Ceia", descricao: "200 g de cottage ou 3 claras com 1 gema, quando sentir fome." },
+      ] as any);
+      salvarAlim("alunodemo", "suplementos", "", "felipe", [
+        { id: "demo-sup-1", nome: "Whey protein", dose: "30 g", quando: "no lanche da tarde, todos os dias" },
+        { id: "demo-sup-2", nome: "Creatina", dose: "5 g", quando: "por dia, no horário que lembrar, com água" },
+        { id: "demo-sup-3", nome: "Ômega 3", dose: "2 cápsulas", quando: "no almoço" },
+        { id: "demo-sup-4", nome: "Vitamina D", dose: "1 cápsula", quando: "pela manhã, conforme exame" },
+      ] as any);
+    }
+    return;
+  }
   await chamar("POST", "/api/studio/alunos", {
     nome: "Aluno Demonstração", nomeExibicao: "Aluno Demonstração", login: "alunodemo",
     email: "demo@mago.tirofacil.com.br", objetivo: "Hipertrofia e redução de gordura",
@@ -3048,18 +3067,18 @@ async function garantirAlunoDemo(): Promise<void> {
     objetivo: "Hipertrofia com redução de gordura: proteína alta em todas as refeições.",
     macros: { kcal: 2600, proteina: 200, carboidrato: 280, gordura: 75 },
     refeicoes: [
-      { titulo: "Café da manhã", texto: "4 ovos mexidos, 2 fatias de pão integral, 1 banana e café sem açúcar." },
-      { titulo: "Almoço", texto: "180 g de frango grelhado, 200 g de arroz cozido, feijão, salada à vontade e 1 fio de azeite." },
-      { titulo: "Lanche da tarde", texto: "Iogurte natural com 30 g de whey, aveia e morangos." },
-      { titulo: "Jantar", texto: "180 g de carne moída magra ou peixe, 250 g de batata-doce e legumes." },
-      { titulo: "Ceia", texto: "200 g de cottage ou 3 claras com 1 gema, quando sentir fome." },
+      { horario: "Café da manhã", descricao: "4 ovos mexidos, 2 fatias de pão integral, 1 banana e café sem açúcar." },
+      { horario: "Almoço", descricao: "180 g de frango grelhado, 200 g de arroz cozido, feijão, salada à vontade e 1 fio de azeite." },
+      { horario: "Lanche da tarde", descricao: "Iogurte natural com 30 g de whey, aveia e morangos." },
+      { horario: "Jantar", descricao: "180 g de carne moída magra ou peixe, 250 g de batata-doce e legumes." },
+      { horario: "Ceia", descricao: "200 g de cottage ou 3 claras com 1 gema, quando sentir fome." },
     ],
     observacoes: "Beba 3 litros de água por dia. Pese os alimentos crus quando possível e me mande foto das refeições na primeira semana.",
     suplementos: [
-      { titulo: "Whey protein", texto: "30 g no lanche da tarde, todos os dias." },
-      { titulo: "Creatina", texto: "5 g por dia, no horário que lembrar, com água." },
-      { titulo: "Ômega 3", texto: "2 cápsulas no almoço." },
-      { titulo: "Vitamina D", texto: "1 cápsula pela manhã, conforme exame." },
+      { nome: "Whey protein", dose: "30 g", quando: "no lanche da tarde, todos os dias" },
+      { nome: "Creatina", dose: "5 g", quando: "por dia, no horário que lembrar, com água" },
+      { nome: "Ômega 3", dose: "2 cápsulas", quando: "no almoço" },
+      { nome: "Vitamina D", dose: "1 cápsula", quando: "pela manhã, conforme exame" },
     ],
   });
   // Código fixo de demonstração para Felipe entrar e verificar.
@@ -3078,7 +3097,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-aluno-demo-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-aluno-igual-reais-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
