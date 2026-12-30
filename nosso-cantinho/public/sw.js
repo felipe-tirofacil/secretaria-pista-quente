@@ -1,4 +1,4 @@
-/* Nosso Cantinho nosso-cantinho-notificacoes-desativar-20261230
+/* Nosso Cantinho nosso-cantinho-notificacoes-icone-proprio-20261230
    Service worker sem cache: nunca guarda pagina nem API, para o
    iPhone/PWA nao prender uma versao velha. Tudo vem da rede. */
 self.addEventListener("install", function (e) { self.skipWaiting(); });
@@ -29,7 +29,7 @@ self.addEventListener("fetch", function (e) {
 self.addEventListener("push", function (e) {
   var data = {};
   try { data = e.data ? e.data.json() : {}; } catch (err) { data = { body: e.data ? e.data.text() : "" }; }
-  var title = data.title || "💕 Nosso Cantinho";
+  var title = data.title || "Nosso Cantinho";
   e.waitUntil(self.registration.showNotification(title, {
     body: data.body || "Tem novidade esperando por você.",
     icon: data.icon || "/icon-192.png",

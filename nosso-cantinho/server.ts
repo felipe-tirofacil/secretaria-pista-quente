@@ -531,7 +531,7 @@ async function finishVideoUpload(meta: any) {
       state.album.unshift(item);
       markAlbumSeen(meta.profile, item.id);
       saveState();
-      notifyOther(meta.profile,"🎬 Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum. Toque para ver.`,albumDeepLink(item.id),"album-"+item.id);
+      notifyOther(meta.profile,"Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum. Toque para ver.`,albumDeepLink(item.id),"album-"+item.id);
     }
     meta.status = "done"; meta.itemId = processed.id; meta.posterId = processed.posterId;
     meta.duration = processed.duration; meta.converted = processed.converted; meta.finalSize = processed.size; meta.error = "";
@@ -1052,7 +1052,7 @@ const server = Bun.serve({
         savePush(); return json({ok:true,subscribed:false});
       }
       if (path === "/api/push/test" && req.method === "POST") {
-        await notifyProfile(me,"💕 Nosso Cantinho","Notificações ativadas neste aparelho. Recadinhos e fotos novas vão avisar aqui.","/");
+        await notifyProfile(me,"Nosso Cantinho","Notificações ativadas neste aparelho. Recadinhos e fotos novas vão avisar aqui.","/");
         return json({ok:true});
       }
 
@@ -1076,11 +1076,11 @@ const server = Bun.serve({
         if (settings) state.settings = { ...state.settings, ...settings };
         saveState();
         const newNotes=(Array.isArray(state.notes)?state.notes:[]).filter((n:any)=>n.from===me&&!oldNotes.has(`${n.from}|${n.createdAt||n.when}|${n.text}`));
-        if(newNotes.length) notifyOther(me,"💌 Recadinho novo no Nosso Cantinho",`${state.settings?.names?.[me]||me} deixou um recadinho para você.`,"/");
+        if(newNotes.length) notifyOther(me,"Recadinho novo no Nosso Cantinho",`${state.settings?.names?.[me]||me} deixou um recadinho para você.`,"/");
         const newAlbum=(Array.isArray(state.album)?state.album:[]).filter((a:any)=>!oldAlbum.has(a.id));
         for (const item of newAlbum) markAlbumSeen(me, item.id);
         if (newAlbum.length) saveState();
-        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"🎬 Vídeo novo no Nosso Cantinho":"📸 Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum. Toque para ver.`,albumDeepLink(newAlbum[0].id),"album-"+newAlbum[0].id);
+        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"Vídeo novo no Nosso Cantinho":"Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum. Toque para ver.`,albumDeepLink(newAlbum[0].id),"album-"+newAlbum[0].id);
         return json({ ok: true, state: publicState(me) });
       }
 
