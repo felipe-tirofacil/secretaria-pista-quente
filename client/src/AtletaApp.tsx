@@ -1889,7 +1889,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
         <div className={cardCls}>
           <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
-          {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
+          {[...competitions].filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`) || b.id - a.id).slice(0, 3).map((c: any) => (
             <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
               <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
               <span className="min-w-0 flex-1"><strong className="block truncate">{c.nome}</strong>
@@ -2224,8 +2224,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             </article>
           );
         };
-        const ativas = competitions.filter((c: any) => c.status !== "encerrada");
-        const encerradas = competitions.filter((c: any) => c.status === "encerrada");
+        // Ordem (30/12/2026): próximas da mais perto para a mais longe;
+        // encerradas da mais recente para a mais antiga (a última prova no topo).
+        const chaveProva = (c: any) => `${c.data}T${c.hora || "00:00"}`;
+        const ativas = competitions.filter((c: any) => c.status !== "encerrada")
+          .sort((a: any, b: any) => chaveProva(a).localeCompare(chaveProva(b)) || b.id - a.id);
+        const encerradas = competitions.filter((c: any) => c.status === "encerrada")
+          .sort((a: any, b: any) => chaveProva(b).localeCompare(chaveProva(a)) || b.id - a.id);
         return <>{ativas.map(renderProva)}
           {encerradas.length > 0 && <button type="button" aria-expanded={encerradasAbertas} onClick={() => setEncerradasAbertas(!encerradasAbertas)} className="flex w-full items-center gap-2 rounded-2xl border border-amber-400/70 bg-gradient-to-r from-[#0b2239] to-[#12365c] px-4 py-2.5 text-left text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(11,34,57,0.28)]"><Trophy aria-hidden className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.2} /><span className="min-w-0 flex-1">Competições encerradas ({encerradas.length})</span><span aria-hidden className="shrink-0 text-amber-300">{encerradasAbertas ? "▾" : "▸"}</span></button>}
           {encerradasAbertas && encerradas.map(renderProva)}</>;
