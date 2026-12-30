@@ -421,6 +421,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           const draft = resultados[r.id] ?? { tempo: r.tempo || "", pontuacao: r.pontuacao ?? "", penalidade: r.penalidade ?? 0 };
           const armaDraft = armaDrafts[r.id] ?? { armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "" };
           const faltaArmaCedida = r.origemArma === "clube" && (!armaDraft.armaModelo.trim() || !armaDraft.armaCalibre.trim());
+          const pagamentoPendente = r.valorCentavos > 0 && r.pagamentoStatus !== "confirmado";
           return <div key={r.id} className="rounded-2xl bg-[var(--bg)] p-3">
             <p className="font-bold">{r.nome}</p>
             <p className="mt-1 text-sm text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma cedida pelo clube"}{descricaoArma(r) && descricaoArma(r) !== "Arma cedida pelo clube" ? ` · ${descricaoArma(r)}` : ""}</p>
@@ -448,6 +449,11 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
                 <button type="button" className={btnSecCls} disabled={acaoReg.isPending} onClick={() => { if (window.confirm(`Registrar falta de ${r.nome} sem crédito? O valor pago fica com o clube.`)) acaoReg.mutate({ id: r.id, acao: "registrar-falta", body: {} }); }}>Registrar falta</button>
               </div>}
             </div>}
+            {pagamentoPendente ? <div className="mt-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-3 text-center">
+              <p className="text-sm font-extrabold">🔒 Check-in e resultado travados</p>
+              <p className="mt-1 text-xs text-[var(--dim)]">Tempo, pontos e penalidade só liberam depois que você conferir o comprovante e aprovar o pagamento.</p>
+              <button className={`${btnSecCls} mt-3`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => { if (window.confirm(`Cancelar a inscrição de ${r.nome}?`)) acaoReg.mutate({ id: r.id, acao: "cancelar", body: {} }); }}>Cancelar inscrição</button>
+            </div> : <>
             <div className="mt-3 grid grid-cols-3 gap-2">
               <label className="min-w-0 text-xs font-bold">Tempo<input aria-label="Tempo" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0:00" value={draft.tempo} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, tempo: e.target.value } })} /></label>
               <label className="min-w-0 text-xs font-bold">Pontos<input aria-label="Pontuação" inputMode="decimal" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0" value={draft.pontuacao} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, pontuacao: e.target.value } })} /></label>
@@ -469,6 +475,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
                 setErro(""); acaoReg.mutate({ id: r.id, acao: "resultado", body: { ...draft, ...(r.origemArma === "clube" ? armaDraft : {}) } });
               }}>{comp.escopo === "interclubes" ? "Finalizar resultado" : r.pontuacaoFinal !== null ? "Atualizar resultado" : "Lançar resultado"}</button>
             </div>
+            </>}
           </div>;
         })}</div>
         <div className="mt-6 flex flex-wrap items-center gap-2"><h4 className="font-bold">Ranking</h4><SeloProva status={comp.status} /></div>

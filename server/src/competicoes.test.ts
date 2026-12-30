@@ -211,12 +211,18 @@ describe("competição do clube — fluxo completo", () => {
     const minha = reserva.data.registrations.find((r: any) => r.competitionId === pagaId);
     expect(minha.pagamentoStatus).toBe("aguardando_pagamento");
     expect(minha.pix.payload).toContain("540590.00");
+    // Pagamento pendente: check-in e resultado travados no servidor.
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/checkin`, cookieClube, {})).status).toBe(409);
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/resultado`, cookieClube, { tempo: "1:00,00", pontuacao: 90, penalidade: 0 })).status).toBe(409);
     expect(reserva.data.competitions.find((c: any) => c.id === pagaId).parteTiroFacilCentavos).toBeUndefined();
     // Comprovante privado: PDF mínimo, clube aprova e só aí gera dívida.
     const pdf = Buffer.from("%PDF-1.4 comprovante-teste").toString("base64");
     const envio = await call(`/api/atleta/competicoes/inscricoes/${minha.id}/comprovante`, cookieAtleta, { dataBase64: pdf, nome: "comprovante.pdf" });
     expect(envio.status).toBe(200);
     expect(envio.data.registrations.find((r: any) => r.id === minha.id).pagamentoStatus).toBe("aguardando_confirmacao");
+    // Comprovante aguardando confirmação: continua travado até aprovar.
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/checkin`, cookieClube, {})).status).toBe(409);
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/resultado`, cookieClube, { tempo: "1:00,00", pontuacao: 90, penalidade: 0 })).status).toBe(409);
     expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/aprovar-pagamento`, cookieClube, {})).status).toBe(200);
     expect((await call(`/api/clube/competicoes/${pagaId}/inscrever-na-hora`, cookieClube, {
       nome: "Walkin Pago", categoria: "pistola", origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
