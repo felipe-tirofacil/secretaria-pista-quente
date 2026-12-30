@@ -185,9 +185,9 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   }
   if (!open) return null;
   const cabecalho = {
-    lancamentos: { titulo: "Competições e aplicativo do atleta", descricao: "Só lançamentos: inscritos, check-in, resultados e ranking.", Icone: Trophy },
+    lancamentos: { titulo: "Competições em Andamento", descricao: "Só lançamentos: inscritos, check-in, resultados e ranking.", Icone: Trophy },
     nova: { titulo: "Cadastrar competição nova", descricao: "Crie a prova e publique para os atletas.", Icone: ClipboardList },
-    pedidos: { titulo: "Pedidos de cadastro", descricao: "Link de cadastro dos atletas e pedidos de alteração para aprovar.", Icone: UserCheck },
+    pedidos: { titulo: "Aplicativo do Atleta", descricao: "Link de cadastro dos atletas e pedidos de alteração para aprovar.", Icone: UserCheck },
     financeiro: { titulo: "Financeiro", descricao: "Comprovantes para liberar, Pix do clube, saldo e histórico.", Icone: DollarSign },
   }[modo];
   const IconeCabecalho = cabecalho.Icone;
