@@ -18,6 +18,7 @@ import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
 import { IconeArma, tipoIconeArma } from "./IconesArmas";
 import { compartilharStory, storyColocacao, storyEvolucao } from "./compartilharStory";
+import { TreinosView } from "./TreinosView";
 import QRCode from "qrcode";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
@@ -1323,7 +1324,7 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir, aoProtocolar }: {
   );
 }
 
-type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "ajustes";
+type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "treinos" | "historico" | "instalar" | "ajustes";
 
 function PagamentoInscricao({ r, onEnviarComprovante, onAvisarFalta }: { r: any; onEnviarComprovante: (r: any, file: File) => void; onAvisarFalta: (r: any) => void }) {
   const [qr, setQr] = useState("");
@@ -1702,8 +1703,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     { guia: "documentos", rotulo: "Documentos", icone: <FileText className="h-5 w-5" /> },
     { guia: "armas", rotulo: "Armas", icone: <Crosshair className="h-5 w-5" /> },
     { guia: "competicoes", rotulo: "Provas", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "treinos", rotulo: "Treinos", icone: <Target className="h-5 w-5" /> },
     { guia: "historico", rotulo: "Histórico", icone: <History className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Aplicativo", icone: <Smartphone className="h-5 w-5" /> },
   ];
 
   return molde(
@@ -2100,6 +2101,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         })()}
         {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto={`Quando ${clubeAtual?.nome ?? "o clube"} publicar uma prova, ela aparece aqui para inscrição.`} /></div>}
       </section>}
+
+      {tab === "treinos" && <TreinosView />}
 
       {tab === "historico" && (() => {
         const chaveData = (r: any) => `${r.competicaoData || compById.get(r.competitionId)?.data || ""}T${r.competicaoHora || compById.get(r.competitionId)?.hora || "00:00"}|${r.createdAt ?? ""}`;
