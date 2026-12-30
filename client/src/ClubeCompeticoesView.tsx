@@ -274,7 +274,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="font-extrabold">Financeiro das competições</h3>
-            <p className="mt-1 text-sm text-white/80">Cada inscrição paga registra automaticamente a parte do clube e a parte da Tiro Fácil pela tabela fixa. A parte da Tiro Fácil fica como saldo devido para cobrança mensal posterior.</p>
+            <p className="mt-1 text-sm text-white/80">Cada inscrição paga registra automaticamente a parte do clube e a taxa do aplicativo pela tabela fixa. A taxa do aplicativo fica como saldo devido para cobrança mensal posterior.</p>
           </div>
           <div className="rounded-2xl bg-white/10 px-4 py-3 text-right">
             <span className="block text-[11px] font-extrabold uppercase tracking-wide text-amber-300">Saldo devido</span>
@@ -284,14 +284,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{financeiro?.inscricoesPagas ?? 0}</strong><span className="text-xs text-white/75">inscrições pagas</span></div>
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteClubeCentavos)}</strong><span className="text-xs text-white/75">parte do clube</span></div>
-          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">parte Tiro Fácil</span></div>
+          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">taxa do aplicativo</span></div>
         </div>
-        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">O atleta paga direto no Pix do clube pelo aplicativo e envia o comprovante; a inscrição só confirma depois que você aprovar aqui. A parte da Tiro Fácil fica como saldo devido para cobrança mensal posterior.{pagamentosPendentes > 0 ? ` Há ${pagamentosPendentes} comprovante(s) aguardando você.` : ""}</p>
+        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">O atleta paga direto no Pix do clube pelo aplicativo e envia o comprovante; a inscrição só confirma depois que você aprovar aqui. A taxa do aplicativo fica como saldo devido para cobrança mensal posterior.{pagamentosPendentes > 0 ? ` Há ${pagamentosPendentes} comprovante(s) aguardando você.` : ""}</p>
         <div className="mt-3 space-y-2">
           {(financeiro?.lancamentos ?? []).slice(0, 30).map((l: any) => (
             <div key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
               <span className="min-w-0 flex-1"><strong className="block truncate">{l.nome}</strong><span className="block truncate text-xs text-white/75">{l.competicaoNome} · {l.categoriaLabel} · {fmtQuando(l.createdAt)}</span></span>
-              <span className="text-right"><strong className="block">{fmtBRL(l.valorCentavos)}</strong><span className="block text-xs text-white/75">clube {fmtBRL(l.parteClubeCentavos)} · Tiro Fácil {fmtBRL(l.parteTiroFacilCentavos)}</span></span>
+              <span className="text-right"><strong className="block">{fmtBRL(l.valorCentavos)}</strong><span className="block text-xs text-white/75">clube {fmtBRL(l.parteClubeCentavos)} · taxa do aplicativo {fmtBRL(l.parteTiroFacilCentavos)}</span></span>
               <span className={`rounded-full px-2 py-1 text-[11px] font-extrabold uppercase ${l.status === "estornado" ? "bg-red-200 text-red-800" : l.status === "pago" ? "bg-emerald-200 text-emerald-800" : "bg-amber-200 text-amber-900"}`}>{l.status === "estornado" ? "Estornado" : l.status === "pago" ? "Pago" : "A cobrar"}</span>
             </div>
           ))}
@@ -319,7 +319,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           </label>
           <label className="text-sm font-semibold">Vagas<input inputMode="numeric" className={inputCls} value={vagas} onChange={(e) => setVagas(e.target.value)} placeholder="Sem limite" /></label>
         </div>
-        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Tiro Fácil {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-center text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
+        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Taxa do aplicativo {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-center text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={interclubes} onChange={(e) => setInterclubes(e.target.checked)} /> Competição entre clubes</label>
         {interclubes && <div className="space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
           <p className="text-sm font-extrabold">Competição entre clubes</p>
@@ -357,7 +357,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
 
       {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{comp.nome}</h3><SeloProva status={comp.status} /></div>
-        <p className="mt-2 text-sm font-semibold text-[var(--dim)]">{comp.valorCentavos ? <>Inscrição {fmtBRL(comp.valorCentavos)} por atleta · clube {fmtBRL(comp.parteClubeCentavos)} · Tiro Fácil {fmtBRL(comp.parteTiroFacilCentavos)}</> : "Inscrição gratuita"}</p>
+        <p className="mt-2 text-sm font-semibold text-[var(--dim)]">{comp.valorCentavos ? <>Inscrição {fmtBRL(comp.valorCentavos)} por atleta · clube {fmtBRL(comp.parteClubeCentavos)} · taxa do aplicativo {fmtBRL(comp.parteTiroFacilCentavos)}</> : "Inscrição gratuita"}</p>
         {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatPortaria: comp.iatResponsavelPortaria ?? "", file: null };
           const setD = (patch: any) => setEditInter({ ...editInter, [comp.id]: { ...d, ...patch } });
           return <div className="mt-3 space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
