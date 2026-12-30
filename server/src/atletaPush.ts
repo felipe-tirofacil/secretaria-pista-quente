@@ -305,16 +305,22 @@ const ORDINAL = ["1º", "2º", "3º"];
 
 // Ranking publicado ao encerrar: 1º, 2º e 3º de cada categoria
 // recebem a própria posição e pontos; os demais inscritos com
-// resultado recebem que o ranking saiu. A chave inclui a impressão
-// digital dos resultados: encerrar de novo sem mudar nada não
-// duplica; corrigir resultado e encerrar de novo avisa outra vez.
-export async function notificarRankingPublicado(comp: typeof schema.clubCompetitions.$inferSelect) {
+// resultado recebem que a prova encerrou e o ranking saiu. A chave
+// automática inclui a impressão digital dos resultados: encerrar de
+// novo sem mudar nada não duplica; corrigir resultado e encerrar de
+// novo avisa outra vez. O aviso manual do clube (botão Avisar prova
+// encerrada na Secretaria) pode repetir, no máximo uma vez a cada
+// 10 minutos, para alcançar quem ativou as notificações depois.
+export async function notificarRankingPublicado(
+  comp: typeof schema.clubCompetitions.$inferSelect,
+  manual = false,
+) {
   try {
     const db = getDb();
     const regs = await db.select().from(schema.clubCompetitionRegistrations)
       .where(eq(schema.clubCompetitionRegistrations.competitionId, comp.id));
     const comResultado = regs.filter((r) => r.status !== "cancelado" && r.pontuacao !== null && r.athleteId);
-    if (!comResultado.length) return;
+    if (!comResultado.length) return { atletasComResultado: 0, comNotificacoes: 0, enviados: 0, duplicado: false };
     const fingerprint = createHash("sha256")
       .update(comResultado.map((r) => `${r.id}:${r.categoria}:${r.pontuacao}:${r.penalidade}:${r.tempoMs}`).sort().join("|"))
       .digest("hex").slice(0, 16);
@@ -337,8 +343,8 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
               tag: `ranking-${comp.id}`,
             }
           : {
-              title: "🏆 Ranking publicado",
-              body: `${comp.nome} · ${rotulo}: você fez ${pontos}. Toque para ver sua posição.`,
+              title: "🏆 Prova encerrada",
+              body: `${comp.nome} · ${rotulo}: ranking publicado, você fez ${pontos}. Toque para ver sua posição.`,
               url: `/atleta?guia=competicoes&competicao=${comp.id}`,
               tag: `ranking-${comp.id}`,
             };
@@ -350,8 +356,24 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
         }
       });
     }
-    await notificarAtletas(`ranking:${comp.id}:${fingerprint}`, mensagens);
-  } catch { /* aviso nunca derruba o encerramento da prova */ }
+    const chave = manual
+      ? `ranking-manual:${comp.id}:${Math.floor(Date.now() / 600000)}`
+      : `ranking:${comp.id}:${fingerprint}`;
+    const r = await notificarAtletas(chave, mensagens);
+    console.log("[atleta-push] ranking", comp.id, manual ? "manual" : "automatico",
+      "comResultado", mensagens.size, "comPush", r.atletasComPush,
+      "aparelhos", r.aparelhos, "enviados", r.enviados, "duplicado", r.duplicado);
+    return {
+      atletasComResultado: mensagens.size,
+      comNotificacoes: r.atletasComPush,
+      enviados: r.enviados,
+      duplicado: r.duplicado,
+    };
+  } catch (e) {
+    /* aviso nunca derruba o encerramento da prova */
+    console.error("[atleta-push] ranking falhou", e instanceof Error ? e.message : e);
+    return { atletasComResultado: 0, comNotificacoes: 0, enviados: 0, duplicado: false, erro: true };
+  }
 }
 
 

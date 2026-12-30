@@ -86,6 +86,9 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   const textoAviso = (aviso: any) => !aviso ? "" : aviso.comNotificacoes > 0
     ? ` Aviso de competição nova enviado para ${aviso.comNotificacoes} atleta(s) com notificações ativadas.`
     : ` Nenhum dos ${aviso.atletasVinculados} atleta(s) vinculado(s) ativou as notificações no aplicativo ainda, então ninguém recebeu o aviso: peça para tocarem em Ativar notificações no aplicativo do atleta e depois toque em Avisar atletas.`;
+  const textoAvisoEncerrada = (aviso: any) => !aviso ? "" : aviso.comNotificacoes > 0
+    ? ` Notificação de prova encerrada enviada para ${aviso.comNotificacoes} atleta(s) com resultado e notificações ativadas; quem ficou em 1º, 2º ou 3º recebeu a própria posição.`
+    : ` Nenhum dos ${aviso.atletasComResultado} atleta(s) com resultado ativou as notificações no aplicativo ainda, então ninguém recebeu o aviso: peça para tocarem em Ativar notificações no aplicativo do atleta e depois toque em Avisar prova encerrada.`;
 
   const ativas = competicoes.filter((c) => c.status !== "encerrada");
   const executadas = competicoes.filter((c) => c.status === "encerrada");
@@ -128,8 +131,8 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   const salvarPix = useMutation({ mutationFn: () => api.salvarPixClube({ chave: pixChave, nome: pixNome, cidade: pixCidade }), onSuccess: (r: any) => { if (r?.ok && r?.pix) { setPixSalvo({ chave: r.pix.chave, nome: r.pix.nome, cidade: r.pix.cidade, atualizadoEm: r.pix.atualizadoEm ?? null }); setPixMsg(r.message || "✓ Pix salvo."); } tratar(r, r?.message || "✓ Pix salvo."); } });
   const decidirPedido = useMutation({ mutationFn: ({ id, acao }: any) => api.decidirPedidoCadastroAtleta(id, acao), onSuccess: (r: any) => tratar(r, r?.message || "Pedido respondido.") });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
-    (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
-    + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : textoAviso(r?.aviso))) });
+    (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "avisar-encerrada" ? "Prova encerrada:" : v.acao === "publicar" ? "Competição publicada." : v.acao === "encerrar" ? "Prova encerrada e ranking publicado; os inscritos com resultado foram avisados." : "Competição atualizada.")
+    + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : v.acao === "avisar-encerrada" ? textoAvisoEncerrada(r?.aviso) : textoAviso(r?.aviso))) });
   const inscreverHora = useMutation({
     mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaModelo: walkArmaModelo, armaCalibre: walkArmaCalibre }),
     onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArmaModelo(""); setWalkArmaCalibre(""); } },
@@ -401,6 +404,11 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
           <p className="text-sm font-semibold">🔔 Notificações: {notif ? `${notif.comNotificacoes} de ${notif.atletasVinculados} atleta(s) vinculado(s) ativaram no aplicativo` : "conferindo…"}</p>
           <p className="mt-1 text-xs text-[var(--dim)]">Só recebe quem tocou em Ativar notificações no aplicativo do atleta (no iPhone, aberto pelo ícone instalado). Publicar avisa na hora; use o botão para avisar de novo quem ativou depois.</p>
           <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-atletas" })}>Avisar atletas</button>
+        </div>}
+        {comp.status === "encerrada" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
+          <p className="text-sm font-semibold">🏆 Prova encerrada — ranking publicado</p>
+          <p className="mt-1 text-xs text-[var(--dim)]">Encerrar já avisa os inscritos com resultado. Use o botão para enviar de novo a notificação de prova encerrada, por exemplo para quem ativou as notificações depois; 1º, 2º e 3º de cada categoria recebem a própria posição. No máximo um aviso a cada 10 minutos.</p>
+          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-encerrada" })}>{acaoComp.isPending ? "Enviando…" : "Avisar prova encerrada"}</button>
         </div>}
         <h4 className="mt-5 font-bold">Inscrever na hora</h4>
         <label className="mt-2 block text-sm font-semibold">Atleta já cadastrado

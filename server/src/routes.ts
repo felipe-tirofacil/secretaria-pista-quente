@@ -3903,7 +3903,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (novoVideoPath && comp.regrasVideoPath && comp.regrasVideoPath !== novoVideoPath) { try { unlinkSync(uploadPath(comp.regrasVideoPath)); } catch {} }
       return json({ ok: true });
     }
-    const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|avisar-atletas|inscrever-na-hora)$/);
+    const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|avisar-atletas|avisar-encerrada|inscrever-na-hora)$/);
     if (compAction && req.method === "POST") {
       const id = Number(compAction[1]); const action = compAction[2];
       const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.id, id), eq(schema.clubCompetitions.subscriberEmail, auth.email))).limit(1);
@@ -3916,6 +3916,12 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         if (action === "avisar-atletas") {
           if (comp.status !== "publicada") return json({ ok: false, message: "Publique a competição antes de avisar os atletas." }, 409);
           const aviso = await notificarNovaCompeticao(comp, true);
+          return json({ ok: true, aviso });
+        }
+        if (action === "avisar-encerrada") {
+          if (comp.status !== "encerrada") return json({ ok: false, message: "Encerre a prova antes de avisar que ela encerrou." }, 409);
+          const aviso = await notificarRankingPublicado(comp, true);
+          if (!aviso.atletasComResultado) return json({ ok: false, message: "Nenhum inscrito com resultado lançado para avisar. Lance os resultados antes de enviar a notificação de prova encerrada." }, 409);
           return json({ ok: true, aviso });
         }
         await db.update(schema.clubCompetitions).set({ status: action === "publicar" ? "publicada" : "encerrada", updatedAt: new Date() }).where(eq(schema.clubCompetitions.id, id));
