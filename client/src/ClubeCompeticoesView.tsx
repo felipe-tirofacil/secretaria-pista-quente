@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { api } from "./api";
 import { gerarPdfRankingChaFraldas, nomeArquivoRankingCompeticao } from "./rankingChaFraldasPdf";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
+import { MODALIDADES_PROVA } from "./modelosProvas";
 
 const cardCls = "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
 const inputCls = "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-base outline-none focus:border-[var(--brand-orange)]";
@@ -45,7 +46,7 @@ export type ClubeCompeticoesModo = "lancamentos" | "nova" | "pedidos" | "finance
 export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onAbrirFinanceiro, onCriada }: { open?: boolean; onToggle?: () => void; modo?: ClubeCompeticoesModo; onAbrirFinanceiro?: () => void; onCriada?: () => void }) {
   const qc = useQueryClient();
   const [msg, setMsg] = useState(""); const [erro, setErro] = useState("");
-  const [nome, setNome] = useState(""); const [data, setData] = useState(""); const [hora, setHora] = useState("");
+  const [nome, setNome] = useState(""); const [modeloId, setModeloId] = useState(""); const [data, setData] = useState(""); const [hora, setHora] = useState("");
   const [local, setLocal] = useState(""); const [descricao, setDescricao] = useState("");
   const [cats, setCats] = useState<string[]>(["pistola"]); const [publicar, setPublicar] = useState(true);
   const [interclubes, setInterclubes] = useState(false); const [grupo, setGrupo] = useState("");
@@ -336,6 +337,7 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
 
       {modo === "nova" && <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>
         <h3 className="font-extrabold">Cadastrar competição nova</h3>
+        <label className="block text-sm font-semibold">Modelo de prova (opcional)<select className={inputCls} value={modeloId} onChange={(e) => { const m = MODALIDADES_PROVA.find((x) => x.id === e.target.value); setModeloId(e.target.value); if (m) { setNome(m.nome); setDescricao([m.resumo, ...m.passos.map((passo, i) => `${i + 1}. ${passo}`), `Pontuação: ${m.pontuacao}`, `Alvo: ${m.alvoNome}.`].join("\n")); if (m.categorias?.length) setCats(m.categorias); } }}><option value="">Sem modelo — preencher manualmente</option>{MODALIDADES_PROVA.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select><span className="text-xs font-normal text-[var(--dim)]">Escolhendo um modelo de Modelos de Provas, o nome, a descrição com as regras e as categorias já vêm preenchidos.</span></label>
         <label className="block text-sm font-semibold">Nome<input className={inputCls} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Prova de Pistola — Janeiro" /></label>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm font-semibold">Data<input type="date" className={inputCls} value={data} onChange={(e) => setData(e.target.value)} /></label>

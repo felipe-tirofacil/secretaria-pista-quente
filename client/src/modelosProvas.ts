@@ -24,6 +24,7 @@ export type ModalidadeProva = {
   alvoNome: string;
   alvoA4: boolean;
   alvoOficial?: string;
+  categorias?: string[];
 };
 
 export const MODALIDADES_PROVA: ModalidadeProva[] = [
@@ -181,6 +182,35 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     alvoNome: "Alvo com 10 círculos de valores (1 a 10)",
     alvoA4: true,
   },
+  {
+    id: "reacao-no-boteco",
+    nome: "Reação no Boteco",
+    arma: "Pistola, revólver ou carabina/fuzil",
+    tiros: "10 tiros",
+    tempo: "Tempo total cronometrado, sem limite",
+    tempoSegundos: 0,
+    series: 1,
+    resumo:
+      "A antiga Prova Interna Chá de Fraldas: começa sentado, reage ao bipe, alimenta a arma, atira sentado no primeiro alvo e termina de pé no segundo.",
+    passos: [
+      "Monte dois alvos humanoides padrão SAT a 7 metros: alvo 1 e alvo 2, um ao lado do outro, bem presos para não balançar.",
+      "O atirador começa sentado, com a arma descarregada sobre a mesa e um carregador com 10 munições ao lado. No revólver, as 10 munições ficam soltas sobre a mesa.",
+      "Ao bipe do cronômetro, o tempo começa: ele insere o carregador e alimenta a arma — no revólver, carrega as munições.",
+      "Ainda sentado, dispara 4 tiros no alvo 1.",
+      "Levanta e dispara os 6 tiros restantes, de pé, no alvo 2. O cronômetro para no último disparo.",
+      "Arma descarregada e aberta sobre a mesa. Some os pontos dos dois alvos e desconte a penalidade, se houver.",
+    ],
+    pontuacao:
+      "Soma dos pontos dos 10 tiros nos dois alvos, menos a penalidade em pontos. Vence a maior pontuação final; no empate, ganha o menor tempo. Categorias separadas: Pistola, Revólver e Carabina/Fuzil, cada uma com seu ranking.",
+    pontuacaoMaxima: 100,
+    alvo: "silhueta",
+    alvoNome: "Dois alvos humanoides padrão SAT — alvo 1 sentado, alvo 2 de pé (não cabe em A4)",
+    alvoA4: false,
+    alvoOficial:
+      "Alvo humanoide padrão SAT/ANP/PF, tamanho padrão de prova de laudo de tiro, um para cada etapa: alvo 1 sentado e alvo 2 de pé. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
+    categorias: ["pistola", "revolver", "carabina-fuzil"],
+  },
+
 ];
 
 // Desenho do alvo (string SVG) em folha A4 de 1240×1754 px (150 dpi):
@@ -315,4 +345,3 @@ ${logo}
 <text x="1170" y="1658" text-anchor="end" font-family="Archivo, Arial, sans-serif" font-size="27" fill="#54687c">Imprima em folha A4</text>
 </svg>`;
 }
-
