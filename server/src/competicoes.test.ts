@@ -81,13 +81,20 @@ describe("competição do clube — fluxo completo", () => {
     expect(minha.whatsapp).toContain("98888");
     expect(minha.createdAt).toBeTruthy();
 
+    // Inscrições múltiplas: segunda inscrição, mesma arma/categoria, é aceita.
     const duplicada = await call(`/api/atleta/competicoes/${compId}/inscrever`, cookieAtleta, {
       origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
-    expect(duplicada.status).toBe(409);
+    expect(duplicada.status).toBe(200);
+    const segunda = duplicada.data.registrations.filter((r: any) => r.competitionId === compId);
+    expect(segunda).toHaveLength(2);
+    expect(new Set(segunda.map((r: any) => r.id)).size).toBe(2);
+    // Cancela a segunda para o restante do fluxo seguir com 3 ativos.
+    const extra = segunda.find((r: any) => r.id !== minha.id);
+    expect((await call(`/api/clube/competicoes/inscricoes/${extra.id}/cancelar`, cookieClube, {})).status).toBe(200);
   });
 
-  test("clube insere competidores novos, recusa duplicado e arma própria sem especificação", async () => {
+  test("clube insere competidores novos, aceita inscrição múltipla e recusa arma própria sem especificação", async () => {
     const ana = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
       nome: "Ana Teste", whatsapp: "(22) 97777-0002", categoria: "pistola",
       origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
@@ -106,7 +113,11 @@ describe("competição do clube — fluxo completo", () => {
     const duplicado = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
       nome: "Ana Teste", categoria: "pistola", origemArma: "clube", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
-    expect(duplicado.status).toBe(409);
+    expect(duplicado.status).toBe(200);
+    const listaDup = await call("/api/clube/competicoes", cookieClube);
+    const anas = listaDup.data.competicoes.find((c: any) => c.id === compId).inscricoes.filter((r: any) => r.nome === "Ana Teste" && r.status !== "cancelado");
+    expect(anas).toHaveLength(2);
+    expect((await call(`/api/clube/competicoes/inscricoes/${anas[1].id}/cancelar`, cookieClube, {})).status).toBe(200);
     const semSpec = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
       nome: "Caio Teste", categoria: "pistola", origemArma: "propria", armaModelo: "", armaCalibre: "",
     });
@@ -116,7 +127,7 @@ describe("competição do clube — fluxo completo", () => {
   test("check-in, resultado, ranking e histórico", async () => {
     const lista = await call("/api/clube/competicoes", cookieClube);
     const comp = lista.data.competicoes.find((c: any) => c.id === compId);
-    expect(comp.inscricoes).toHaveLength(3);
+    expect(comp.inscricoes.filter((r: any) => r.status !== "cancelado")).toHaveLength(3);
     const felipe = comp.inscricoes.find((r: any) => r.nome === "Felipe Teste");
     const ana = comp.inscricoes.find((r: any) => r.nome === "Ana Teste");
     const bruno = comp.inscricoes.find((r: any) => r.nome === "Bruno Teste");
@@ -143,7 +154,7 @@ describe("competição do clube — fluxo completo", () => {
     expect(ranking.find((r: any) => r.nome === "Ana Teste").armaDescricao).toBe("Taurus PT92 · 9mm");
 
     const me = await call("/api/atleta/me", cookieAtleta);
-    const historico = me.data.registrations.find((r: any) => r.competitionId === compId);
+    const historico = me.data.registrations.find((r: any) => r.competitionId === compId && r.pontuacaoFinal !== null);
     expect(historico.competicaoNome).toBe("Prova Teste Fluxo");
     expect(historico.pontuacaoFinal).toBe(90);
     expect(historico.colocacao).toBe(2);
@@ -211,13 +222,13 @@ describe("competição do clube — fluxo completo", () => {
       nome: "Walkin Pago", categoria: "pistola", origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     })).status).toBe(200);
     let lista = await call("/api/clube/competicoes", cookieClube);
-    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(6000); // 2x R$25 da prova paga + R$10 da inscrição gratuita anterior
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(7000); // 2x R$25 da prova paga + 2x R$10 de inscrições gratuitas confirmadas
     expect(lista.data.financeiro.inscricoesPagas).toBe(4);
     expect(lista.data.financeiro.totalParteClubeCentavos).toBe(13000);
     const walkin = lista.data.competicoes.find((c: any) => c.id === pagaId).inscricoes.find((r: any) => r.nome === "Walkin Pago");
     expect((await call(`/api/clube/competicoes/inscricoes/${walkin.id}/cancelar`, cookieClube, {})).status).toBe(200);
     lista = await call("/api/clube/competicoes", cookieClube);
-    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(3500);
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(4500);
     expect(lista.data.financeiro.lancamentos.find((l: any) => l.registrationId === walkin.id).status).toBe("estornado");
   });
 
@@ -249,6 +260,69 @@ describe("competição do clube — fluxo completo", () => {
     expect((await call(`/api/clube/competicoes/inscricoes/${reg.id}/negar-pagamento`, cookieClube, {})).status).toBe(200);
     const me2 = await call("/api/atleta/me", cookieAtleta);
     expect(me2.data.clubs[0].creditoCentavos).toBe(9000);
+  });
+
+  test("inscrições múltiplas pagas: Pix pendente trava, comprovante libera a próxima", async () => {
+    const criada = await call("/api/clube/competicoes", cookieClube, {
+      nome: "Prova Multipla", data: "2027-04-10", hora: "10:30", categorias: ["pistola", "revolver"], publicar: true, valorCentavos: 3000, vagas: 10,
+    });
+    const multiId = criada.data.competicao.id;
+    const cadastro = await call("/api/atleta/cadastro", "", {
+      inviteToken, nome: "Multi Teste", whatsapp: "(22) 95555-0004",
+      email: "multi-teste@exemplo.com", password: "senha-teste-123", deviceId: "aparelho-multi-123456",
+    });
+    const cookieMulti = cadastro.setCookie.split(";")[0];
+    const antes = await call("/api/clube/competicoes", cookieClube);
+    const saldoAntes = antes.data.financeiro.saldoDevidoCentavos;
+    const primeira = await call(`/api/atleta/competicoes/${multiId}/inscrever`, cookieMulti, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Ts9", armaCalibre: "9mm",
+    });
+    expect(primeira.status).toBe(200);
+    expect(primeira.data.pagamentoStatus).toBe("aguardando_pagamento");
+    const reg1 = primeira.data.registrations.find((r: any) => r.id === primeira.data.inscricaoId);
+    // Com Pix pendente, outra inscrição é recusada apontando a pendente.
+    const travada = await call(`/api/atleta/competicoes/${multiId}/inscrever`, cookieMulti, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Ts9", armaCalibre: "9mm",
+    });
+    expect(travada.status).toBe(409);
+    expect(travada.data.inscricaoPendenteId).toBe(reg1.id);
+    // Comprovante enviado libera a próxima, mesma arma e categoria.
+    const pdf = Buffer.from("%PDF-1.4 comprovante-multi-1").toString("base64");
+    expect((await call(`/api/atleta/competicoes/inscricoes/${reg1.id}/comprovante`, cookieMulti, { dataBase64: pdf, nome: "c1.pdf" })).status).toBe(200);
+    const segunda = await call(`/api/atleta/competicoes/${multiId}/inscrever`, cookieMulti, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Ts9", armaCalibre: "9mm",
+    });
+    expect(segunda.status).toBe(200);
+    const reg2 = segunda.data.registrations.find((r: any) => r.id === segunda.data.inscricaoId);
+    expect(reg2.id).not.toBe(reg1.id);
+    const pdf2 = Buffer.from("%PDF-1.4 comprovante-multi-2").toString("base64");
+    expect((await call(`/api/atleta/competicoes/inscricoes/${reg2.id}/comprovante`, cookieMulti, { dataBase64: pdf2, nome: "c2.pdf" })).status).toBe(200);
+    // Aprovar as duas gera taxa por inscrição; aprovar de novo não duplica.
+    expect((await call(`/api/clube/competicoes/inscricoes/${reg1.id}/aprovar-pagamento`, cookieClube, {})).status).toBe(200);
+    expect((await call(`/api/clube/competicoes/inscricoes/${reg1.id}/aprovar-pagamento`, cookieClube, {})).status).toBe(409);
+    expect((await call(`/api/clube/competicoes/inscricoes/${reg2.id}/aprovar-pagamento`, cookieClube, {})).status).toBe(200);
+    const depois = await call("/api/clube/competicoes", cookieClube);
+    expect(depois.data.financeiro.saldoDevidoCentavos).toBe(saldoAntes + 2000);
+    const regs = depois.data.competicoes.find((c: any) => c.id === multiId).inscricoes.filter((r: any) => r.status !== "cancelado");
+    expect(regs).toHaveLength(2);
+    // Check-in e resultado separados por inscrição; ranking com as duas.
+    for (const [reg, pontos] of [[reg1, 90], [reg2, 95]] as const) {
+      expect((await call(`/api/clube/competicoes/inscricoes/${reg.id}/checkin`, cookieClube, {})).status).toBe(200);
+      expect((await call(`/api/clube/competicoes/inscricoes/${reg.id}/resultado`, cookieClube, { tempo: "1:00,00", pontuacao: pontos, penalidade: 0 })).status).toBe(200);
+    }
+    const ranking = (await call("/api/clube/competicoes", cookieClube)).data.competicoes.find((c: any) => c.id === multiId).ranking;
+    expect(ranking.map((r: any) => r.pontuacaoFinal)).toEqual([95, 90]);
+    // Desistir de reserva pendente libera e não cobra.
+    const terceira = await call(`/api/atleta/competicoes/${multiId}/inscrever`, cookieMulti, {
+      origemArma: "clube", categoria: "revolver", armaModelo: "Taurus RT66", armaCalibre: ".357 Magnum",
+    });
+    expect(terceira.status).toBe(200);
+    expect((await call(`/api/atleta/competicoes/inscricoes/${terceira.data.inscricaoId}/cancelar-reserva`, cookieMulti, {})).status).toBe(200);
+    const quarta = await call(`/api/atleta/competicoes/${multiId}/inscrever`, cookieMulti, {
+      origemArma: "clube", categoria: "revolver", armaModelo: "Taurus RT66", armaCalibre: ".357 Magnum",
+    });
+    expect(quarta.status).toBe(200);
+    expect((await call(`/api/atleta/competicoes/inscricoes/${quarta.data.inscricaoId}/cancelar-reserva`, cookieMulti, {})).status).toBe(200);
   });
 
   test("prova encerrada não aceita inscrição na hora", async () => {

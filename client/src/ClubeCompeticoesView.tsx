@@ -260,7 +260,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           {pixAlterado && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold uppercase text-amber-950">Alterações ainda não salvas</span>}
           {pixCarregado && !pixSalvo && <span className="rounded-full bg-[var(--bg)] px-2.5 py-1 text-[11px] font-extrabold uppercase text-[var(--dim)]">Pix ainda não cadastrado</span>}
         </div>
-        <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao se inscrever em prova paga, o atleta vê o QR Code e o copia e cola com o valor exato, paga direto para o clube e envia o comprovante no aplicativo. A vaga fica reservada por 24 horas e só confirma quando você aprovar o comprovante no cartão do inscrito. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
+        <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao tocar em Inscrever-se em prova paga, abre a página exclusiva do Pix no aplicativo do atleta: ele paga direto para o clube e só sai dela enviando o comprovante. Comprovante enviado libera a próxima inscrição — ele pode inscrever várias vezes, mesma arma ou outras, pagando cada uma, e cada inscrição aparece separada aqui, com check-in, resultado e taxa próprios. Só confirma quando você aprovar o comprovante de cada inscrição no cartão dela. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Chave Pix do clube<input className={inputCls} value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" /></label>
           <label className="block text-sm font-semibold">Nome do recebedor<input className={inputCls} value={pixNome} onChange={(e) => setPixNome(e.target.value)} placeholder="Igual ao que aparece no banco" /></label>
@@ -297,7 +297,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteClubeCentavos)}</strong><span className="text-xs text-white/75">parte do clube</span></div>
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">taxa do aplicativo</span></div>
         </div>
-        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">O atleta paga direto no Pix do clube pelo aplicativo e envia o comprovante; a inscrição só confirma depois que você aprovar aqui. A taxa do aplicativo fica como saldo devido para cobrança mensal posterior.{pagamentosPendentes > 0 ? ` Há ${pagamentosPendentes} comprovante(s) aguardando você.` : ""}</p>
+        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">Cada inscrição paga tem seu Pix e seu comprovante; a taxa do aplicativo é por inscrição e só entra no financeiro quando você aprovar o comprovante dela aqui. A taxa do aplicativo fica como saldo devido para cobrança mensal posterior.{pagamentosPendentes > 0 ? ` Há ${pagamentosPendentes} comprovante(s) aguardando você.` : ""}</p>
         <div className="mt-3 space-y-2">
           {(financeiro?.lancamentos ?? []).slice(0, 30).map((l: any) => (
             <div key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">

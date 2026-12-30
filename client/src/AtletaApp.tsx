@@ -1354,12 +1354,12 @@ function PagamentoInscricao({ r, onEnviarComprovante, onAvisarFalta }: { r: any;
     return () => { vivo = false; };
   }, [payload]);
   if (!r.valorCentavos) return null;
-  const rotulo = ({ aguardando_pagamento: "⏳ Vaga reservada — falta pagar e enviar o comprovante", aguardando_confirmacao: "⏳ Comprovante enviado — aguardando o clube confirmar", confirmado: "✅ Pagamento confirmado", negado: "❌ Pagamento não confirmado — vaga liberada", expirado: "⌛ Reserva expirada — vaga liberada", credito: "💳 Valor virou crédito neste clube", falta: "Falta registrada sem crédito" } as Record<string, string>)[r.pagamentoStatus] ?? r.pagamentoStatus;
+  const rotulo = ({ aguardando_pagamento: "⏳ Falta pagar o Pix e enviar o comprovante", aguardando_confirmacao: "✅ Comprovante enviado — inscrição liberada, aguardando o clube confirmar", confirmado: "✅ Pagamento confirmado", negado: "❌ Pagamento não confirmado — vaga liberada", expirado: "⌛ Reserva expirada — vaga liberada", credito: "💳 Valor virou crédito neste clube", falta: "Falta registrada sem crédito" } as Record<string, string>)[r.pagamentoStatus] ?? r.pagamentoStatus;
   return <div className="mt-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
     <p className="font-extrabold">{rotulo}</p>
     <p className="mt-1">Inscrição {fmtBRL(r.valorCentavos)}{r.creditoUsadoCentavos > 0 ? ` · crédito usado ${fmtBRL(r.creditoUsadoCentavos)}` : ""}{r.valorPixCentavos > 0 ? ` · Pix ${fmtBRL(r.valorPixCentavos)}` : ""}</p>
     {r.pagamentoStatus === "aguardando_pagamento" && r.pagamentoPrazoAt && <p className="mt-1 font-semibold">Reserve até {new Date(r.pagamentoPrazoAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}. Sem comprovante no prazo, a vaga libera.</p>}
-    {["aguardando_pagamento", "aguardando_confirmacao"].includes(r.pagamentoStatus) && r.pix && <div className="mt-3 text-center">
+    {r.pagamentoStatus === "aguardando_pagamento" && r.pix && <div className="mt-3 text-center">
       {qr ? <img src={qr} alt="QR Code Pix do clube" className="mx-auto h-52 w-52 max-w-[75vw] rounded-2xl bg-white p-2" /> : <p className="font-semibold">Gerando QR Code Pix…</p>}
       <p className="mt-2 font-semibold">Pague {fmtBRL(r.valorPixCentavos)} para {r.pix.nome}<span className="block break-all text-xs">Chave Pix: {r.pix.chave}</span></p>
       <button type="button" className={`${btnGhostCls} mt-2 w-full`} onClick={() => navigator.clipboard?.writeText(payload)}>Copiar Pix copia e cola</button>
@@ -1412,6 +1412,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     finally { setCompartilhando(null); }
   };
   const [provaAberta, setProvaAberta] = useState<number | null>(null);
+  // Página exclusiva do Pix: abre ao inscrever em prova paga e só
+  // fecha quando o comprovante é enviado (ou a reserva é cancelada).
+  const [pixInscricaoId, setPixInscricaoId] = useState<number | null>(null);
+  const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [encerradasAbertas, setEncerradasAbertas] = useState(false);
   const [mostrarFormDoc, setMostrarFormDoc] = useState(false);
   const [mostrarFormCraf, setMostrarFormCraf] = useState(false);
@@ -1511,10 +1515,18 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     setMsg(okMsg); return data;
   }
   async function enviarComprovante(r: any, file: File) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    await mutate(`/api/atleta/competicoes/inscricoes/${r.id}/comprovante`, { dataBase64: btoa(bin), nome: file.name }, "Comprovante enviado. Aguardando o clube confirmar.");
+    setEnviandoComprovante(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const data = await mutate(`/api/atleta/competicoes/inscricoes/${r.id}/comprovante`, { dataBase64: btoa(bin), nome: file.name }, "Comprovante enviado. Inscrição liberada aguardando o clube confirmar — você já pode fazer outra inscrição.");
+      if (data) { setPixInscricaoId(null); setTab("competicoes"); setProvaAberta(r.competitionId); }
+    } finally { setEnviandoComprovante(false); }
+  }
+  async function inscreverProva(c: any, choice: any) {
+    const data = await mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null, armaModelo: choice.armaModelo ?? "", armaCalibre: choice.armaCalibre ?? "" }, c.valorCentavos > 0 ? "Pague o Pix e envie o comprovante para concluir." : "Inscrição feita. Você pode fazer outra inscrição se quiser.");
+    if (data?.pagamentoStatus === "aguardando_pagamento" && data.inscricaoId) setPixInscricaoId(data.inscricaoId);
   }
   async function protocolarDocumento(d: any) {
     const novo = !d.protocolado;
@@ -1626,6 +1638,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       window.removeEventListener("pagehide", segundoPlano);
     };
   }, [security?.enabled, bloqueado]);
+  // Voltou ao aplicativo com Pix pendente: reabre direto na página
+  // do Pix. Só sai dela enviando o comprovante ou cancelando.
+  useEffect(() => {
+    if (!dash || pixInscricaoId) return;
+    const pendente = (dash.registrations ?? []).find((r: any) => r.pagamentoStatus === "aguardando_pagamento" && r.status !== "cancelado");
+    if (pendente) setPixInscricaoId(pendente.id);
+  }, [dash, pixInscricaoId]);
   const clubesConta: any[] = dash?.clubs ?? [];
   const clubeAtual = clubesConta.find((c: any) => c.subscriberEmail === clubeSelecionado) ?? clubesConta[0];
   const competitions = (dash?.competitions ?? []).filter((c: any) => !clubeAtual || c.subscriberEmail === clubeAtual.subscriberEmail);
@@ -1744,6 +1763,37 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     { guia: "treinos", rotulo: "Treinos", icone: <Target className="h-5 w-5" /> },
     { guia: "historico", rotulo: "Histórico", icone: <History className="h-5 w-5" /> },
   ];
+
+  const inscricaoPix = pixInscricaoId ? (dash.registrations ?? []).find((r: any) => r.id === pixInscricaoId && r.pagamentoStatus === "aguardando_pagamento") : null;
+  if (inscricaoPix) {
+    const compPix = compById.get(inscricaoPix.competitionId);
+    return (
+      <div className="fixed inset-0 z-[80] overflow-y-auto bg-[var(--bg)] px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+        <main className="mx-auto w-full max-w-xl">
+          <section className="overflow-hidden rounded-[24px] bg-[#0b2239] text-center text-white shadow-xl">
+            <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+            <div className="p-5">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-amber-300">Pagamento da inscrição</p>
+              <h1 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight">{compPix?.nome ?? "Competição"}</h1>
+              <p className="mt-1 text-sm font-semibold text-white/80">{inscricaoPix.categoriaLabel}{descricaoArma(inscricaoPix) ? ` · ${descricaoArma(inscricaoPix)}` : ""} · Check-in nº {inscricaoPix.id}</p>
+            </div>
+          </section>
+          <div className={`${cardCls} mt-4`}>
+            <p className="text-center font-extrabold">1. Pague o Pix abaixo</p>
+            <p className="mt-1 text-center text-sm font-semibold text-[var(--dim)]">2. Envie o comprovante para concluir esta inscrição e liberar a próxima.</p>
+            {erro && <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{erro}</p>}
+            <PagamentoInscricao r={inscricaoPix} onEnviarComprovante={(reg, file) => void enviarComprovante(reg, file)} onAvisarFalta={() => {}} />
+            {enviandoComprovante && <p className="mt-3 text-center text-sm font-extrabold">Enviando comprovante…</p>}
+            <button type="button" className="mt-4 w-full py-2 text-sm font-bold text-[var(--dim)] underline" onClick={async () => {
+              if (!window.confirm("Desistir desta inscrição? A vaga reservada será liberada e nenhum valor será cobrado.")) return;
+              const data = await mutate(`/api/atleta/competicoes/inscricoes/${inscricaoPix.id}/cancelar-reserva`, {}, "Reserva cancelada e vaga liberada.");
+              if (data) { setPixInscricaoId(null); setTab("competicoes"); setProvaAberta(inscricaoPix.competitionId); }
+            }}>Desistir e cancelar esta reserva</button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return molde(
     <>
@@ -2077,7 +2127,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                   <span className="min-w-0 break-words">{c.local || c.clubeNome}{c.escopo === "interclubes" ? <>{(c.local || c.clubeNome) ? " · " : ""}<span className="font-extrabold text-amber-700 dark:text-amber-300">entre clubes</span></> : ""}</span>
                 </span>}
                 <span className="mt-1.5 block text-xs font-extrabold leading-snug text-amber-700 dark:text-amber-300">{c.valorCentavos ? `Inscrição ${fmtBRL(c.valorCentavos)}` : "Inscrição gratuita"}</span>
-                {mine.length > 0 && <span className="mt-1.5 block break-words text-xs font-extrabold leading-snug text-emerald-700 dark:text-emerald-300">✓ Inscrito: {mine.map((r: any) => r.categoriaLabel).join(", ")}</span>}
+                {mine.length > 0 && <span className="mt-1.5 block break-words text-xs font-extrabold leading-snug text-emerald-700 dark:text-emerald-300">✓ {mine.length} inscrição(ões): {mine.map((r: any) => r.categoriaLabel).join(", ")}</span>}
               </button>
               {provaAberta === c.id && <>
               {c.descricao && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{c.descricao}</p>}
@@ -2086,10 +2136,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
                 <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
               </div>}
-              {mine.map((r: any) => <div key={r.id}><div className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">{r.pagamentoStatus === "confirmado" || !r.valorCentavos ? "Inscrito" : "Vaga reservada"} em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>
+              {mine.map((r: any, indiceInscricao: number) => <div key={r.id}><div className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">Inscrição {indiceInscricao + 1} · {r.pagamentoStatus === "confirmado" || !r.valorCentavos ? "inscrito" : r.pagamentoStatus === "aguardando_confirmacao" ? "comprovante enviado" : "aguardando Pix"} em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>
                 <PagamentoInscricao r={r} onEnviarComprovante={(reg, file) => void enviarComprovante(reg, file)} onAvisarFalta={(reg) => void mutate(`/api/atleta/competicoes/inscricoes/${reg.id}/avisar-falta`, {}, "Falta avisada ao clube.")} />
               </div>)}
-              {c.valorCentavos > 0 && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Inscrição de {fmtBRL(c.valorCentavos)} no Pix do clube.{(clubeAtual?.creditoCentavos ?? 0) > 0 ? ` Seu crédito de ${fmtBRL(clubeAtual.creditoCentavos)} abate automaticamente.` : ""} Ao inscrever, a vaga fica reservada por 24 horas para pagar e enviar o comprovante; o clube confirma na Secretaria. Faltou sem avisar, perde o valor; avisou antes e o clube aprovou, vira crédito.</p>}
+              {c.valorCentavos > 0 && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Inscrição de {fmtBRL(c.valorCentavos)} no Pix do clube.{(clubeAtual?.creditoCentavos ?? 0) > 0 ? ` Seu crédito de ${fmtBRL(clubeAtual.creditoCentavos)} abate automaticamente.` : ""} Ao tocar em Inscrever-se, abre a página do Pix: pague e envie o comprovante para concluir. Depois do comprovante, você pode fazer outra inscrição, com a mesma arma ou outra, pagando cada uma. O clube confirma cada comprovante na Secretaria. Faltou sem avisar, perde o valor; avisou antes e o clube aprovou, vira crédito.</p>}
               {c.status === "publicada" && <div className="mt-4 space-y-3">
                 <Campo rotulo="Arma">
                   <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>
@@ -2107,9 +2157,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <button className={btnCls} onClick={() => {
                   if (choice.origemArma === "clube" && (choice.armaModelo ?? "").trim().length < 2) return setErro("Informe o modelo da arma cedida pelo clube.");
                   if (choice.origemArma === "clube" && !(choice.armaCalibre ?? "").trim()) return setErro("Informe o calibre da arma cedida pelo clube.");
-                  void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null, armaModelo: choice.armaModelo ?? "", armaCalibre: choice.armaCalibre ?? "" }, "Inscrição feita.");
+                  void inscreverProva(c, choice);
                 }}>
-                  <Trophy className="h-5 w-5" />Inscrever-se
+                  <Trophy className="h-5 w-5" />{mine.length > 0 ? "Fazer outra inscrição" : "Inscrever-se"}
                 </button>
               </div>}
               </>}<button type="button" aria-expanded={ranking?.competition?.id === c.id} className="mt-2 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-extrabold" onClick={async () => { if (ranking?.competition?.id === c.id) { setRanking(null); return; } const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>

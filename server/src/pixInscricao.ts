@@ -43,7 +43,8 @@ export function validarPixClube(chave: unknown, nome: unknown): string | null {
 // Crédito usado reduz a parte nova da Tiro Fácil na mesma proporção:
 // o dinheiro do crédito já gerou a parte dela quando foi pago.
 export function parteTiroFacilComCredito(valorCentavos: number, parteTabelaCentavos: number, creditoUsadoCentavos: number) {
-  if (valorCentavos <= 0) return 0;
+  // Gratuita: taxa mínima do aplicativo por inscrição (só Secretaria).
+  if (valorCentavos <= 0) return parteTabelaCentavos;
   const pix = Math.max(0, valorCentavos - Math.max(0, creditoUsadoCentavos));
   return Math.round((parteTabelaCentavos * pix) / valorCentavos);
 }
