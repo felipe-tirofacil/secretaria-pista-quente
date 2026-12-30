@@ -32,6 +32,7 @@ p,li{line-height:1.6;font-size:16px}
 .filtros button{background:#171717;color:#f0d98c;border:1px solid #7a5f1c;border-radius:16px;padding:12px 4px;font-weight:bold;font-size:13px;cursor:pointer}
 .filtros button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
 .shake{background:#161616;border:1px solid #7a5f1c;border-radius:26px;padding:22px;margin:18px 0}
+.shake-foto{display:block;width:100%;aspect-ratio:2288/1088;object-fit:cover;border-radius:18px;border:1px solid #7a5f1c;margin:0 0 14px;background:#111}
 .shake h3{margin:2px 0 6px;font-size:25px;text-align:center}
 .sabor{text-align:center;color:#ddd0ab;margin:0 0 14px}
 .macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
@@ -140,6 +141,7 @@ main,.wrap{padding-bottom:150px!important}
  <div class="prog" id="progresso">Você já fez 0 de 12 shakes.</div>
  
 <article class="shake" data-kcal="546">
+ <img class="shake-foto" src="assets/shakes/shake-01-morango.jpg" alt="Morango Cremoso da Manhã" loading="lazy">
  <div class="tag">500–700 kcal · Shake 1 de 12</div>
  <h3>Morango Cremoso da Manhã</h3>
  <p class="sabor">Morango com iogurte, gosto de vitamina de padaria boa</p>
@@ -151,6 +153,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-1"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="621">
+ <img class="shake-foto" src="assets/shakes/shake-02-manga.jpg" alt="Manga Tropical Proteico" loading="lazy">
  <div class="tag">500–700 kcal · Shake 2 de 12</div>
  <h3>Manga Tropical Proteico</h3>
  <p class="sabor">Manga docinha com toque de coco, gosto de verão</p>
@@ -162,6 +165,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-2"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="631">
+ <img class="shake-foto" src="assets/shakes/shake-03-cafe.jpg" alt="Café com Leite Turbinado" loading="lazy">
  <div class="tag">500–700 kcal · Shake 3 de 12</div>
  <h3>Café com Leite Turbinado</h3>
  <p class="sabor">Café gelado cremoso, tipo frappé de cafeteria</p>
@@ -173,6 +177,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-3"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="642">
+ <img class="shake-foto" src="assets/shakes/shake-04-chocolate-banana.jpg" alt="Chocolate Banana Clássico" loading="lazy">
  <div class="tag">500–700 kcal · Shake 4 de 12</div>
  <h3>Chocolate Banana Clássico</h3>
  <p class="sabor">Chocolate com banana, o shake que ninguém enjoa</p>
@@ -184,6 +189,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-4"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="767">
+ <img class="shake-foto" src="assets/shakes/shake-05-amendoim-pacoca.jpg" alt="Amendoim com Paçoca" loading="lazy">
  <div class="tag">700–1.000 kcal · Shake 5 de 12</div>
  <h3>Amendoim com Paçoca</h3>
  <p class="sabor">Paçoca cremosa de beber, doce na medida</p>
@@ -195,6 +201,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-5"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="768">
+ <img class="shake-foto" src="assets/shakes/shake-06-abacate-limao.jpg" alt="Abacate com Limão e Mel" loading="lazy">
  <div class="tag">700–1.000 kcal · Shake 6 de 12</div>
  <h3>Abacate com Limão e Mel</h3>
  <p class="sabor">Abacate cremoso com limão, gosto de vitamina da infância</p>
@@ -206,6 +213,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-6"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="808">
+ <img class="shake-foto" src="assets/shakes/shake-07-prestigio.jpg" alt="Prestígio de Chocolate com Coco" loading="lazy">
  <div class="tag">700–1.000 kcal · Shake 7 de 12</div>
  <h3>Prestígio de Chocolate com Coco</h3>
  <p class="sabor">Chocolate com coco, gosto de bombom</p>
@@ -217,6 +225,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-7"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="829">
+ <img class="shake-foto" src="assets/shakes/shake-08-acai.jpg" alt="Açaí com Banana e Granola" loading="lazy">
  <div class="tag">700–1.000 kcal · Shake 8 de 12</div>
  <h3>Açaí com Banana e Granola</h3>
  <p class="sabor">Açaí de tigela em forma de shake, sustenta de verdade</p>
@@ -228,6 +237,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-8"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="892">
+ <img class="shake-foto" src="assets/shakes/shake-09-maca-canela.jpg" alt="Torta de Maçã com Canela" loading="lazy">
  <div class="tag">700–1.000 kcal · Shake 9 de 12</div>
  <h3>Torta de Maçã com Canela</h3>
  <p class="sabor">Maçã com canela e aveia, gosto de torta morna em versão gelada</p>
@@ -239,6 +249,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-9"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="1142">
+ <img class="shake-foto" src="assets/shakes/shake-10-hipercalorico.jpg" alt="Hipercalórico Caseiro do MAGO" loading="lazy">
  <div class="tag">1.000–1.500 kcal · Shake 10 de 12</div>
  <h3>Hipercalórico Caseiro do MAGO</h3>
  <p class="sabor">Chocolate com aveia e amendoim, o clássico de quem precisa subir de peso</p>
@@ -250,6 +261,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-10"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="1270">
+ <img class="shake-foto" src="assets/shakes/shake-11-creme-avela.jpg" alt="Milk-shake de Creme de Avelã" loading="lazy">
  <div class="tag">1.000–1.500 kcal · Shake 11 de 12</div>
  <h3>Milk-shake de Creme de Avelã</h3>
  <p class="sabor">Creme de avelã com banana, o shake de comemoração</p>
@@ -261,6 +273,7 @@ main,.wrap{padding-bottom:150px!important}
  <button class="feito" data-feito="shake-11"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
 </article>
 <article class="shake" data-kcal="1484">
+ <img class="shake-foto" src="assets/shakes/shake-12-monstro.jpg" alt="O Monstro de 1.500 kcal" loading="lazy">
  <div class="tag">1.000–1.500 kcal · Shake 12 de 12</div>
  <h3>O Monstro de 1.500 kcal</h3>
  <p class="sabor">Chocolate, amendoim, banana e tudo que funciona junto — para o dia que a meta é grande</p>
