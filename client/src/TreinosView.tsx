@@ -502,14 +502,14 @@ function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeP
     const w = window.open("", "_blank");
     if (!w) { setErro("Permita abrir a janela de impressão e tente de novo."); return; }
     const passos = mod.passos.map((p, i) => `<li><strong>${i + 1}.</strong> ${p}</li>`).join("");
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Regras — ${mod.nome}</title><style>body{font-family:Arial,sans-serif;color:#0b2239;margin:32px;line-height:1.5}h1{font-size:24px;margin:0}h2{font-size:15px;margin:24px 0 6px}.meta{color:#54687c}li{margin:6px 0}footer{border-top:2px solid #d9a441;margin-top:28px;padding-top:10px;text-align:center;font-weight:bold}</style></head><body><h1>REGRAS DA PROVA — ${mod.nome.toUpperCase()}</h1><p class="meta">Modelo de treino • Alvo a 7 metros</p><p><strong>Arma:</strong> ${mod.arma} • <strong>Tiros:</strong> ${mod.tiros} • <strong>Tempo:</strong> ${mod.tempo}</p><p><strong>Alvo:</strong> ${mod.alvoNome}</p><p>${mod.resumo}</p><h2>PASSO A PASSO</h2><ol>${passos}</ol><h2>PONTUAÇÃO</h2><p>${mod.pontuacao}</p>${mod.alvoOficial ? `<h2>ALVO OFICIAL</h2><p>${mod.alvoOficial}</p>` : ""}<footer>TIRO FÁCIL • tirofacil.com.br</footer><script>window.onload=()=>window.print()</script></body></html>`);
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Regras — ${mod.nome}</title><style>body{font-family:Arial,sans-serif;color:#0b2239;margin:32px;line-height:1.5}h1{font-size:24px;margin:0}h2{font-size:15px;margin:24px 0 6px}.meta{color:#54687c}li{margin:6px 0}footer{border-top:2px solid #d9a441;margin-top:28px;padding-top:10px;text-align:center;font-weight:bold}</style></head><body><h1>REGRAS DA PROVA — ${mod.nome.toUpperCase()}</h1><p class="meta">Modelo de treino • Distância: ${mod.distancia ?? "7 metros"}</p><p><strong>Arma:</strong> ${mod.arma} • <strong>Tiros:</strong> ${mod.tiros} • <strong>Tempo:</strong> ${mod.tempo}</p><p><strong>Alvo:</strong> ${mod.alvoNome}</p><p>${mod.resumo}</p><h2>PASSO A PASSO</h2><ol>${passos}</ol><h2>PONTUAÇÃO</h2><p>${mod.pontuacao}</p>${mod.alvoOficial ? `<h2>ALVO OFICIAL</h2><p>${mod.alvoOficial}</p>` : ""}<footer>TIRO FÁCIL • tirofacil.com.br</footer><script>window.onload=()=>window.print()</script></body></html>`);
     w.document.close();
   }
 
   return <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
     <p className="text-sm leading-relaxed text-[var(--dim)]">{mod.resumo}</p>
     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-      {[["Arma", mod.arma], ["Tiros", mod.tiros], ["Distância", "7 metros"]].map(([r, v]) =>
+      {[["Arma", mod.arma], ["Tiros", mod.tiros], ["Distância", mod.distancia ?? "7 metros"]].map(([r, v]) =>
         <div key={r} className="rounded-xl bg-[var(--bg)] px-1.5 py-2">
           <span className="block text-[10px] font-extrabold uppercase tracking-wide text-[var(--dim)]">{r}</span>
           <strong className="mt-0.5 block text-[12px] leading-tight">{v}</strong>
@@ -618,7 +618,7 @@ export function TreinosView() {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-amber-300"><Crosshair className="h-5.5 w-5.5" /></span>
           <span className="min-w-0 flex-1">
             <strong className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(13.5px,4.1vw,16.5px)] leading-tight">{mod.nome}</strong>
-            <span className="mt-0.5 block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-semibold leading-snug text-[var(--dim)]">{mod.arma} · {mod.tiros} · 7 m</span>
+            <span className="mt-0.5 block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-semibold leading-snug text-[var(--dim)]">{mod.arma} · {mod.tiros} · {mod.distanciaCurta ?? "7 m"}</span>
             <span className="block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-semibold leading-snug text-[var(--dim)]">{mod.alvoA4 ? "Alvo A4 para baixar" : "Alvo oficial SAT"}</span>
             {(() => { const meus = treinos.filter((t) => t.modeloId === mod.id); return meus.length
               ? <span className="block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-extrabold leading-snug text-amber-700 dark:text-amber-300">{meus.length} {meus.length === 1 ? "treino feito" : "treinos feitos"} · recorde {fmtPontos(Math.max(...meus.map((t) => t.pontuacao)))}</span>

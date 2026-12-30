@@ -15,6 +15,8 @@ export type ModalidadeProva = {
   tiros: string;
   tempo: string;
   tempoSegundos: number; // cronômetro por série (0 = tempo livre ajustável)
+  distancia?: string; // padrão: 7 metros
+  distanciaCurta?: string;
   series: number;
   resumo: string;
   passos: string[];
@@ -190,24 +192,26 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     tempo: "Tempo total cronometrado, sem limite",
     tempoSegundos: 0,
     series: 1,
+    distancia: "alvo 1 a 4 metros e alvo 2 a 7 metros",
+    distanciaCurta: "alvo 1 a 4 m · alvo 2 a 7 m",
     resumo:
-      "A antiga Prova Interna Chá de Fraldas: começa sentado, reage ao bipe, alimenta a arma, atira sentado no primeiro alvo e termina de pé no segundo.",
+      "A antiga Prova Interna Chá de Fraldas: começa sentado, reage ao bipe, alimenta a arma, atira sentado no alvo 1, a 4 metros, e termina de pé no alvo 2, a 7 metros.",
     passos: [
-      "Monte dois alvos humanoides padrão SAT a 7 metros: alvo 1 e alvo 2, um ao lado do outro, bem presos para não balançar.",
-      "O atirador começa sentado, com a arma descarregada sobre a mesa e um carregador com 10 munições ao lado. No revólver, as 10 munições ficam soltas sobre a mesa.",
-      "Ao bipe do cronômetro, o tempo começa: ele insere o carregador e alimenta a arma — no revólver, carrega as munições.",
-      "Ainda sentado, dispara 4 tiros no alvo 1.",
-      "Levanta e dispara os 6 tiros restantes, de pé, no alvo 2. O cronômetro para no último disparo.",
+      "Monte dois alvos humanoides padrão SAT, bem presos para não balançar: o alvo 1 a 4 metros e o alvo 2 a 7 metros da linha de tiro.",
+      "O atirador começa sentado. Na pistola e na carabina/fuzil, a arma fica descarregada sobre a mesa, com um carregador com 10 munições ao lado. No revólver, ele começa com o tambor cheio e aberto, e as munições restantes ficam soltas sobre a mesa ou no jet loader.",
+      "Ao bipe do cronômetro, o tempo começa: na pistola e na carabina/fuzil, ele insere o carregador e alimenta a arma; no revólver, fecha o tambor.",
+      "Ainda sentado, dispara 4 tiros no alvo 1, a 4 metros.",
+      "Levanta e dispara os 6 tiros restantes, de pé, no alvo 2, a 7 metros — no revólver, recarregando as munições restantes, soltas ou no jet loader, quando precisar. O cronômetro para no último disparo.",
       "Arma descarregada e aberta sobre a mesa. Some os pontos dos dois alvos e desconte a penalidade, se houver.",
     ],
     pontuacao:
       "Soma dos pontos dos 10 tiros nos dois alvos, menos a penalidade em pontos. Vence a maior pontuação final; no empate, ganha o menor tempo. Categorias separadas: Pistola, Revólver e Carabina/Fuzil, cada uma com seu ranking.",
     pontuacaoMaxima: 100,
     alvo: "silhueta",
-    alvoNome: "Dois alvos humanoides padrão SAT — alvo 1 sentado, alvo 2 de pé (não cabe em A4)",
+    alvoNome: "Dois alvos humanoides padrão SAT — alvo 1 a 4 metros, sentado; alvo 2 a 7 metros, de pé (não cabe em A4)",
     alvoA4: false,
     alvoOficial:
-      "Alvo humanoide padrão SAT/ANP/PF, tamanho padrão de prova de laudo de tiro, um para cada etapa: alvo 1 sentado e alvo 2 de pé. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
+      "Alvo humanoide padrão SAT/ANP/PF, tamanho padrão de prova de laudo de tiro, um para cada etapa: alvo 1 a 4 metros, sentado, e alvo 2 a 7 metros, de pé. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
     categorias: ["pistola", "revolver", "carabina-fuzil"],
   },
 
