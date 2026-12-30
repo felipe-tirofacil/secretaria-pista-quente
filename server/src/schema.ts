@@ -460,6 +460,11 @@ export const clubSettings = sqliteTable(
     assinaturaInstrutorPath: text("assinatura_instrutor_path").notNull().default(""),
     // Link único de cadastro do atleta deste clube (27/12/2026).
     atletaInviteToken: text("atleta_invite_token").notNull().default(""),
+    // Pix do clube para inscrição de competição (30/12/2026): o atleta
+    // paga direto ao clube; a Secretaria só registra e confere.
+    pixChave: text("pix_chave").notNull().default(""),
+    pixNome: text("pix_nome").notNull().default(""),
+    pixCidade: text("pix_cidade").notNull().default(""),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -1226,6 +1231,19 @@ export const clubCompetitionRegistrations = sqliteTable("club_competition_regist
   fotoAlvoNome: text("foto_alvo_nome").notNull().default(""),
   fotoAlvoTipo: text("foto_alvo_tipo").notNull().default(""),
   resultadoFinalizadoAt: integer("resultado_finalizado_at", { mode: "timestamp_ms" }),
+  // Pagamento da inscrição (30/12/2026): Pix direto ao clube com
+  // comprovante conferido na Secretaria; crédito do atleta no clube
+  // pode pagar parte ou tudo. Vaga reservada até pagamentoPrazoAt.
+  pagamentoStatus: text("pagamento_status").notNull().default("confirmado"),
+  valorCentavos: integer("valor_centavos").notNull().default(0),
+  creditoUsadoCentavos: integer("credito_usado_centavos").notNull().default(0),
+  valorPixCentavos: integer("valor_pix_centavos").notNull().default(0),
+  comprovantePath: text("comprovante_path").notNull().default(""),
+  comprovanteNome: text("comprovante_nome").notNull().default(""),
+  comprovanteTipo: text("comprovante_tipo").notNull().default(""),
+  pagamentoPrazoAt: integer("pagamento_prazo_at", { mode: "timestamp_ms" }),
+  pagamentoDecididoAt: integer("pagamento_decidido_at", { mode: "timestamp_ms" }),
+  avisoFaltaAt: integer("aviso_falta_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
@@ -1306,3 +1324,17 @@ export const athletePushConfig = sqliteTable("athlete_push_config", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+// Crédito do atleta em um clube (30/12/2026): falta avisada antes e
+// aprovada pelo clube vira saldo; próxima inscrição usa parcial ou
+// total. Livro-caixa: crédito positivo, uso negativo, estorno positivo.
+export const athleteClubCredits = sqliteTable("athlete_club_credits", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  subscriberEmail: text("subscriber_email").notNull(),
+  registrationId: integer("registration_id"),
+  tipo: text("tipo").notNull().default("credito"),
+  valorCentavos: integer("valor_centavos").notNull(),
+  descricao: text("descricao").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("athlete_club_credits_idx").on(t.athleteId, t.subscriberEmail)]);

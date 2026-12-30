@@ -61,6 +61,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
+  const [pixChave, setPixChave] = useState(""); const [pixNome, setPixNome] = useState(""); const [pixCidade, setPixCidade] = useState("");
+  const [pixCarregado, setPixCarregado] = useState(false);
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
@@ -70,6 +72,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
   const financeiro = compsQ.data?.financeiro as any;
+  const creditos: any[] = compsQ.data?.creditos ?? [];
+  const pagamentosPendentes = compsQ.data?.pagamentosPendentes ?? 0;
+  useEffect(() => {
+    if (!pixCarregado && compsQ.data?.pix) {
+      setPixChave(compsQ.data.pix.chave ?? ""); setPixNome(compsQ.data.pix.nome ?? ""); setPixCidade(compsQ.data.pix.cidade ?? "");
+      setPixCarregado(true);
+    }
+  }, [compsQ.data?.pix, pixCarregado]);
   const notif = compsQ.data?.notificacoes as { atletasVinculados: number; comNotificacoes: number; aparelhos: number } | undefined;
   const textoAviso = (aviso: any) => !aviso ? "" : aviso.comNotificacoes > 0
     ? ` Aviso de competição nova enviado para ${aviso.comNotificacoes} atleta(s) com notificações ativadas.`
@@ -115,6 +125,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     },
     onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT."),
   });
+  const salvarPix = useMutation({ mutationFn: () => api.salvarPixClube({ chave: pixChave, nome: pixNome, cidade: pixCidade }), onSuccess: (r: any) => tratar(r, r?.message || "Pix do clube salvo.") });
   const decidirPedido = useMutation({ mutationFn: ({ id, acao }: any) => api.decidirPedidoCadastroAtleta(id, acao), onSuccess: (r: any) => tratar(r, r?.message || "Pedido respondido.") });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
     (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
@@ -238,6 +249,27 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>
       </div>
 
+      <div className="mt-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
+        <h3 className="font-extrabold">Pix do clube para inscrição</h3>
+        <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao se inscrever em prova paga, o atleta vê o QR Code e o copia e cola com o valor exato, paga direto para o clube e envia o comprovante no aplicativo. A vaga fica reservada por 24 horas e só confirma quando você aprovar o comprovante no cartão do inscrito. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">Chave Pix do clube<input className={inputCls} value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" /></label>
+          <label className="block text-sm font-semibold">Nome do recebedor<input className={inputCls} value={pixNome} onChange={(e) => setPixNome(e.target.value)} placeholder="Igual ao que aparece no banco" /></label>
+          <label className="block text-sm font-semibold">Cidade do recebedor<input className={inputCls} value={pixCidade} onChange={(e) => setPixCidade(e.target.value)} placeholder="Ex.: São Pedro da Aldeia" /></label>
+        </div>
+        <button type="button" className={`${btnCls} mt-3`} disabled={salvarPix.isPending} onClick={() => salvarPix.mutate()}>{salvarPix.isPending ? "Salvando…" : "Salvar Pix do clube"}</button>
+        {pagamentosPendentes > 0 && <p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando sua confirmação nos inscritos da prova.</p>}
+        {creditos.length > 0 && <div className="mt-4">
+          <h4 className="font-extrabold">Créditos dos atletas neste clube</h4>
+          <p className="mt-1 text-sm text-[var(--dim)]">Falta avisada antes pelo aplicativo e aprovada por você vira crédito; a próxima inscrição usa o saldo parcial ou total. Falta sem aviso perde o valor.</p>
+          <div className="mt-2 space-y-1.5">{creditos.slice(0, 20).map((cr: any) => (
+            <div key={cr.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface)] px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1"><strong className="block truncate">{cr.nome}</strong><span className="block truncate text-xs text-[var(--dim)]">{cr.descricao} · {fmtQuando(cr.createdAt)}</span></span>
+              <strong className={cr.valorCentavos >= 0 ? "text-emerald-700" : "text-red-700"}>{cr.valorCentavos >= 0 ? "+" : "−"}{fmtBRL(Math.abs(cr.valorCentavos))}</strong>
+            </div>))}</div>
+        </div>}
+      </div>
+
       <div className="mt-5 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -254,7 +286,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteClubeCentavos)}</strong><span className="text-xs text-white/75">parte do clube</span></div>
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">parte Tiro Fácil</span></div>
         </div>
-        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">Pagamento do atleta ainda não é cobrado pelo aplicativo: o clube recebe como já combina hoje e a Secretaria só registra a divisão. A cobrança mensal do saldo será ligada depois.</p>
+        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">O atleta paga direto no Pix do clube pelo aplicativo e envia o comprovante; a inscrição só confirma depois que você aprovar aqui. A parte da Tiro Fácil fica como saldo devido para cobrança mensal posterior.{pagamentosPendentes > 0 ? ` Há ${pagamentosPendentes} comprovante(s) aguardando você.` : ""}</p>
         <div className="mt-3 space-y-2">
           {(financeiro?.lancamentos ?? []).slice(0, 30).map((l: any) => (
             <div key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
@@ -391,6 +423,20 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
             <p className="mt-1 text-xs font-semibold text-[var(--dim)]">{labelStatus(r.status)} · código de check-in {r.id}{r.createdAt ? ` · inscrito em ${fmtQuando(r.createdAt)}` : ""}{r.checkinAt ? ` · check-in em ${fmtQuando(r.checkinAt)}` : ""}</p>
             {r.whatsapp && <p className="mt-1 text-xs text-[var(--dim)]">WhatsApp: <a className="font-bold underline" target="_blank" rel="noreferrer" href={`https://wa.me/55${String(r.whatsapp).replace(/\D/g, "").replace(/^55/, "")}`}>{r.whatsapp}</a>{r.athleteId ? " · pelo aplicativo do atleta" : " · inscrito na hora"}</p>}
             {r.pontuacaoFinal !== null && <p className="mt-2 rounded-xl bg-[var(--surface)] p-2 text-sm font-bold">Resultado: {r.pontuacao} pts − penalidade {r.penalidade} = {r.pontuacaoFinal} pts finais · tempo {r.tempo}</p>}
+            {r.valorCentavos > 0 && <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm">
+              <p className="font-extrabold">Pagamento: {({ aguardando_pagamento: "⏳ aguardando Pix e comprovante (vaga reservada)", aguardando_confirmacao: "⏳ comprovante aguardando sua confirmação", confirmado: "✅ confirmado", negado: "❌ negado — vaga liberada", expirado: "⌛ reserva expirada — vaga liberada", credito: "💳 virou crédito do atleta", falta: "Falta registrada sem crédito" } as Record<string, string>)[r.pagamentoStatus] ?? r.pagamentoStatus}</p>
+              <p className="mt-1 text-[var(--dim)]">Inscrição {fmtBRL(r.valorCentavos)}{r.creditoUsadoCentavos > 0 ? ` · crédito usado ${fmtBRL(r.creditoUsadoCentavos)}` : ""}{r.valorPixCentavos > 0 ? ` · Pix ${fmtBRL(r.valorPixCentavos)}` : ""}{r.pagamentoPrazoAt && r.pagamentoStatus === "aguardando_pagamento" ? ` · reservada até ${fmtQuando(r.pagamentoPrazoAt)}` : ""}</p>
+              {r.avisoFaltaAt && <p className="mt-1 font-bold text-amber-700 dark:text-amber-300">⚠️ Atleta avisou a falta pelo aplicativo em {fmtQuando(r.avisoFaltaAt)}.</p>}
+              {r.comprovanteUrl && <a className="mt-2 block font-extrabold underline" href={r.comprovanteUrl} target="_blank" rel="noreferrer">Ver comprovante enviado (privado)</a>}
+              {r.pagamentoStatus === "aguardando_confirmacao" && <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" className={btnCls} disabled={acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "aprovar-pagamento", body: {} })}>Aprovar e confirmar</button>
+                <button type="button" className={btnSecCls} disabled={acaoReg.isPending} onClick={() => { if (window.confirm(`Negar o pagamento de ${r.nome}? A vaga será liberada.`)) acaoReg.mutate({ id: r.id, acao: "negar-pagamento", body: {} }); }}>Negar e liberar vaga</button>
+              </div>}
+              {r.pagamentoStatus === "confirmado" && r.athleteId && !r.checkinAt && r.pontuacaoFinal === null && <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" className={btnSecCls} disabled={acaoReg.isPending || !r.avisoFaltaAt} title={r.avisoFaltaAt ? "" : "Só com falta avisada pelo aplicativo"} onClick={() => { if (window.confirm(`Liberar crédito de ${fmtBRL(r.valorCentavos)} para ${r.nome}?`)) acaoReg.mutate({ id: r.id, acao: "conceder-credito", body: {} }); }}>Conceder crédito</button>
+                <button type="button" className={btnSecCls} disabled={acaoReg.isPending} onClick={() => { if (window.confirm(`Registrar falta de ${r.nome} sem crédito? O valor pago fica com o clube.`)) acaoReg.mutate({ id: r.id, acao: "registrar-falta", body: {} }); }}>Registrar falta</button>
+              </div>}
+            </div>}
             <div className="mt-3 grid grid-cols-3 gap-2">
               <label className="min-w-0 text-xs font-bold">Tempo<input aria-label="Tempo" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0:00" value={draft.tempo} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, tempo: e.target.value } })} /></label>
               <label className="min-w-0 text-xs font-bold">Pontos<input aria-label="Pontuação" inputMode="decimal" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0" value={draft.pontuacao} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, pontuacao: e.target.value } })} /></label>

@@ -186,9 +186,26 @@ describe("competição do clube — fluxo completo", () => {
     expect(criada.data.competicao.parteClubeCentavos).toBe(6500);
     expect(criada.data.competicao.parteTiroFacilCentavos).toBe(2500);
     const pagaId = criada.data.competicao.id;
+    // Sem Pix cadastrado, prova paga não inscreve pelo aplicativo.
     expect((await call(`/api/atleta/competicoes/${pagaId}/inscrever`, cookieAtleta, {
       origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
+    })).status).toBe(409);
+    expect((await call("/api/clube/competicoes/pix", cookieClube, {
+      chave: "clube@exemplo.com", nome: "Clube Teste", cidade: "Sao Pedro da Aldeia",
     })).status).toBe(200);
+    const reserva = await call(`/api/atleta/competicoes/${pagaId}/inscrever`, cookieAtleta, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
+    });
+    expect(reserva.status).toBe(200);
+    const minha = reserva.data.registrations.find((r: any) => r.competitionId === pagaId);
+    expect(minha.pagamentoStatus).toBe("aguardando_pagamento");
+    expect(minha.pix.payload).toContain("540590.00");
+    // Comprovante privado: PDF mínimo, clube aprova e só aí gera dívida.
+    const pdf = Buffer.from("%PDF-1.4 comprovante-teste").toString("base64");
+    const envio = await call(`/api/atleta/competicoes/inscricoes/${minha.id}/comprovante`, cookieAtleta, { dataBase64: pdf, nome: "comprovante.pdf" });
+    expect(envio.status).toBe(200);
+    expect(envio.data.registrations.find((r: any) => r.id === minha.id).pagamentoStatus).toBe("aguardando_confirmacao");
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/aprovar-pagamento`, cookieClube, {})).status).toBe(200);
     expect((await call(`/api/clube/competicoes/${pagaId}/inscrever-na-hora`, cookieClube, {
       nome: "Walkin Pago", categoria: "pistola", origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     })).status).toBe(200);
@@ -201,6 +218,36 @@ describe("competição do clube — fluxo completo", () => {
     lista = await call("/api/clube/competicoes", cookieClube);
     expect(lista.data.financeiro.saldoDevidoCentavos).toBe(2500);
     expect(lista.data.financeiro.lancamentos.find((l: any) => l.registrationId === walkin.id).status).toBe("estornado");
+  });
+
+  test("falta avisada vira crédito e abate a próxima inscrição", async () => {
+    const lista = await call("/api/clube/competicoes", cookieClube);
+    const paga = lista.data.competicoes.find((c: any) => c.nome === "Prova Paga Tabela");
+    const minha = paga.inscricoes.find((r: any) => r.athleteId);
+    // Sem aviso, conceder crédito é recusado.
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/conceder-credito`, cookieClube, {})).status).toBe(409);
+    expect((await call(`/api/atleta/competicoes/inscricoes/${minha.id}/avisar-falta`, cookieAtleta, {})).status).toBe(200);
+    expect((await call(`/api/clube/competicoes/inscricoes/${minha.id}/conceder-credito`, cookieClube, {})).status).toBe(200);
+    const me = await call("/api/atleta/me", cookieAtleta);
+    expect(me.data.clubs[0].creditoCentavos).toBe(9000);
+    // Próxima prova de R$ 100: crédito abate R$ 90, Pix de R$ 10.
+    const outra = await call("/api/clube/competicoes", cookieClube, {
+      nome: "Prova Credito", data: "2027-03-10", hora: "10:30", categorias: ["pistola"], publicar: true, valorCentavos: 10000, vagas: 10,
+    });
+    const insc = await call(`/api/atleta/competicoes/${outra.data.competicao.id}/inscrever`, cookieAtleta, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
+    });
+    expect(insc.status).toBe(200);
+    const reg = insc.data.registrations.find((r: any) => r.competitionId === outra.data.competicao.id);
+    expect(reg.creditoUsadoCentavos).toBe(9000);
+    expect(reg.valorPixCentavos).toBe(1000);
+    expect(insc.data.clubs[0].creditoCentavos).toBe(0);
+    // Negar o comprovante libera a vaga e devolve o crédito usado.
+    const pdf = Buffer.from("%PDF-1.4 comprovante-dois").toString("base64");
+    await call(`/api/atleta/competicoes/inscricoes/${reg.id}/comprovante`, cookieAtleta, { dataBase64: pdf, nome: "c.pdf" });
+    expect((await call(`/api/clube/competicoes/inscricoes/${reg.id}/negar-pagamento`, cookieClube, {})).status).toBe(200);
+    const me2 = await call("/api/atleta/me", cookieAtleta);
+    expect(me2.data.clubs[0].creditoCentavos).toBe(9000);
   });
 
   test("prova encerrada não aceita inscrição na hora", async () => {

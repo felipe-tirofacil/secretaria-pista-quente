@@ -18,6 +18,7 @@ import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
 import { IconeArma, tipoIconeArma } from "./IconesArmas";
 import { compartilharStory, storyColocacao, storyEvolucao } from "./compartilharStory";
+import QRCode from "qrcode";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -1324,6 +1325,39 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir, aoProtocolar }: {
 
 type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "ajustes";
 
+function PagamentoInscricao({ r, onEnviarComprovante, onAvisarFalta }: { r: any; onEnviarComprovante: (r: any, file: File) => void; onAvisarFalta: (r: any) => void }) {
+  const [qr, setQr] = useState("");
+  const payload = r.pix?.payload ?? "";
+  useEffect(() => {
+    if (!payload) { setQr(""); return; }
+    let vivo = true;
+    QRCode.toDataURL(payload, { width: 640, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b2239", light: "#ffffff" } })
+      .then((u) => { if (vivo) setQr(u); }).catch(() => { if (vivo) setQr(""); });
+    return () => { vivo = false; };
+  }, [payload]);
+  if (!r.valorCentavos) return null;
+  const rotulo = ({ aguardando_pagamento: "⏳ Vaga reservada — falta pagar e enviar o comprovante", aguardando_confirmacao: "⏳ Comprovante enviado — aguardando o clube confirmar", confirmado: "✅ Pagamento confirmado", negado: "❌ Pagamento não confirmado — vaga liberada", expirado: "⌛ Reserva expirada — vaga liberada", credito: "💳 Valor virou crédito neste clube", falta: "Falta registrada sem crédito" } as Record<string, string>)[r.pagamentoStatus] ?? r.pagamentoStatus;
+  return <div className="mt-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+    <p className="font-extrabold">{rotulo}</p>
+    <p className="mt-1">Inscrição {fmtBRL(r.valorCentavos)}{r.creditoUsadoCentavos > 0 ? ` · crédito usado ${fmtBRL(r.creditoUsadoCentavos)}` : ""}{r.valorPixCentavos > 0 ? ` · Pix ${fmtBRL(r.valorPixCentavos)}` : ""}</p>
+    {r.pagamentoStatus === "aguardando_pagamento" && r.pagamentoPrazoAt && <p className="mt-1 font-semibold">Reserve até {new Date(r.pagamentoPrazoAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}. Sem comprovante no prazo, a vaga libera.</p>}
+    {["aguardando_pagamento", "aguardando_confirmacao"].includes(r.pagamentoStatus) && r.pix && <div className="mt-3 text-center">
+      {qr ? <img src={qr} alt="QR Code Pix do clube" className="mx-auto h-52 w-52 max-w-[75vw] rounded-2xl bg-white p-2" /> : <p className="font-semibold">Gerando QR Code Pix…</p>}
+      <p className="mt-2 font-semibold">Pague {fmtBRL(r.valorPixCentavos)} para {r.pix.nome}<span className="block break-all text-xs">Chave Pix: {r.pix.chave}</span></p>
+      <button type="button" className={`${btnGhostCls} mt-2 w-full`} onClick={() => navigator.clipboard?.writeText(payload)}>Copiar Pix copia e cola</button>
+      <label className="mt-3 block text-left font-bold">Enviar comprovante (foto ou PDF)
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls} onChange={(e) => { const f = e.target.files?.[0]; if (f) onEnviarComprovante(r, f); }} />
+      </label>
+      <p className="mt-1 text-left text-xs">O comprovante é privado: só você e a Secretaria deste clube veem.</p>
+    </div>}
+    {r.comprovanteUrl && <a className="mt-2 block font-extrabold underline" href={r.comprovanteUrl} target="_blank" rel="noreferrer">Ver comprovante enviado</a>}
+    {r.pagamentoStatus === "confirmado" && !r.checkinAt && (r.avisoFaltaAt
+      ? <p className="mt-2 font-bold">⚠️ Falta avisada. Aguardando o clube aprovar o crédito.</p>
+      : <button type="button" className={`${btnGhostCls} mt-3 w-full`} onClick={() => { if (window.confirm("Avisar que não vai poder ir? Se o clube aprovar, o valor pago vira crédito para a próxima competição neste clube.")) onAvisarFalta(r); }}>Não vou poder ir — avisar falta</button>)}
+    <p className="mt-2 text-xs">Regra: faltou sem avisar, perde o valor. Avisou antes pelo aplicativo e o clube aprovou, o valor vira crédito neste clube.</p>
+  </div>;
+}
+
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const veioDeAtualizar = useVeioDeAtualizar("atleta-veio-de-atualizar");
   const pwa = useAtletaPwa(inviteToken);
@@ -1436,6 +1470,12 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     if (!data.ok) { setErro(data.message || "Não foi possível concluir."); return null; }
     if (data.athlete) setDash(data); else await load();
     setMsg(okMsg); return data;
+  }
+  async function enviarComprovante(r: any, file: File) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    await mutate(`/api/atleta/competicoes/inscricoes/${r.id}/comprovante`, { dataBase64: btoa(bin), nome: file.name }, "Comprovante enviado. Aguardando o clube confirmar.");
   }
   async function protocolarDocumento(d: any) {
     const novo = !d.protocolado;
@@ -1959,6 +1999,16 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "competicoes" && <section className="mt-4 space-y-2.5">
         <CartaoNotificacoes />
+        {(clubeAtual?.creditoCentavos ?? 0) > 0 && <div className="rounded-2xl border border-emerald-400 bg-emerald-50 p-4 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
+          <p className="font-extrabold">💳 Seu crédito neste clube: {fmtBRL(clubeAtual.creditoCentavos)}</p>
+          <p className="mt-1 text-sm">Ele abate automaticamente a próxima inscrição paga aqui: se cobrir tudo, confirma na hora; se cobrir parte, você paga só a diferença no Pix.</p>
+        </div>}
+        {(dash?.creditos ?? []).filter((cr: any) => cr.subscriberEmail === clubeAtual?.subscriberEmail).length > 0 && <details className={`${cardCls} !p-3`}>
+          <summary className="cursor-pointer font-extrabold">Histórico do meu crédito</summary>
+          <div className="mt-2 space-y-1.5">{(dash.creditos as any[]).filter((cr) => cr.subscriberEmail === clubeAtual?.subscriberEmail).slice(0, 20).map((cr) => (
+            <div key={cr.id} className="flex items-center gap-2 text-sm"><span className="min-w-0 flex-1"><span className="block break-words font-semibold">{cr.descricao}</span><span className="block text-xs text-[var(--dim)]">{cr.createdAt ? new Date(cr.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</span></span><strong className={cr.valorCentavos >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}>{cr.valorCentavos >= 0 ? "+" : "−"}{fmtBRL(Math.abs(cr.valorCentavos))}</strong></div>))}
+          </div>
+        </details>}
         {(() => { const renderProva = (c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
           const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
@@ -1997,8 +2047,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
                 <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
               </div>}
-              {mine.map((r: any) => <div key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">Inscrito em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>)}
-              {c.valorCentavos > 0 && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Inscrição de {fmtBRL(c.valorCentavos)}. O pagamento é combinado com o clube; o aplicativo ainda não cobra pelo Pix.</p>}
+              {mine.map((r: any) => <div key={r.id}><div className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">{r.pagamentoStatus === "confirmado" || !r.valorCentavos ? "Inscrito" : "Vaga reservada"} em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>
+                <PagamentoInscricao r={r} onEnviarComprovante={(reg, file) => void enviarComprovante(reg, file)} onAvisarFalta={(reg) => void mutate(`/api/atleta/competicoes/inscricoes/${reg.id}/avisar-falta`, {}, "Falta avisada ao clube.")} />
+              </div>)}
+              {c.valorCentavos > 0 && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Inscrição de {fmtBRL(c.valorCentavos)} no Pix do clube.{(clubeAtual?.creditoCentavos ?? 0) > 0 ? ` Seu crédito de ${fmtBRL(clubeAtual.creditoCentavos)} abate automaticamente.` : ""} Ao inscrever, a vaga fica reservada por 24 horas para pagar e enviar o comprovante; o clube confirma na Secretaria. Faltou sem avisar, perde o valor; avisou antes e o clube aprovou, vira crédito.</p>}
               {c.status === "publicada" && <div className="mt-4 space-y-3">
                 <Campo rotulo="Arma">
                   <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>

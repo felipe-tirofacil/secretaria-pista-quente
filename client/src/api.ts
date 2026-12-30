@@ -507,6 +507,7 @@ export const api = {
   createClubeCompeticao: (args: Record<string, unknown>) => post("/api/clube/competicoes", args),
   clubeCompeticaoAcao: (id: number, acao: string) => post(`/api/clube/competicoes/${id}/${acao}`, {}),
   clubeCompeticaoInterclubes: (id: number, args: Record<string, unknown>) => post(`/api/clube/competicoes/${id}/interclubes`, args),
+  salvarPixClube: (args: Record<string, unknown>) => post("/api/clube/competicoes/pix", args),
   clubeCompeticaoInscreverNaHora: (id: number, args: Record<string, unknown>) => post(`/api/clube/competicoes/${id}/inscrever-na-hora`, args),
   clubeInscricaoAcao: (id: number, acao: string, args: Record<string, unknown>) => post(`/api/clube/competicoes/inscricoes/${id}/${acao}`, args),
   // --- Clube de Tiro — Prova Interna Chá de Fraldas (26/12/2026) -----

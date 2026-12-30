@@ -406,6 +406,12 @@ CREATE TABLE IF NOT EXISTS club_competition_financial_entries (
 CREATE UNIQUE INDEX IF NOT EXISTS club_comp_financial_registration_unique ON club_competition_financial_entries (registration_id);
 CREATE INDEX IF NOT EXISTS club_comp_financial_club_idx ON club_competition_financial_entries (subscriber_email, status);
 CREATE INDEX IF NOT EXISTS club_comp_financial_competition_idx ON club_competition_financial_entries (competition_id);
+CREATE TABLE IF NOT EXISTS athlete_club_credits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  subscriber_email TEXT NOT NULL, registration_id INTEGER,
+  tipo TEXT NOT NULL DEFAULT 'credito', valor_centavos INTEGER NOT NULL,
+  descricao TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS athlete_club_credits_idx ON athlete_club_credits (athlete_id, subscriber_email);
 CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
@@ -689,6 +695,26 @@ function migrate(sqliteDb: Database) {
     if (!regNames.has("resultado_finalizado_at"))
       sqliteDb.exec("ALTER TABLE club_competition_registrations ADD COLUMN resultado_finalizado_at INTEGER;");
   }
+  // Pagamento Pix da inscrição (30/12/2026): colunas novas sem apagar
+  // inscrições existentes (pagamento_status nasce 'confirmado').
+  if (regNames.size > 0) {
+    for (const col of ["pagamento_status","comprovante_path","comprovante_nome","comprovante_tipo"])
+      if (!regNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competition_registrations ADD COLUMN ${col} TEXT NOT NULL DEFAULT '${col === "pagamento_status" ? "confirmado" : ""}';`);
+    for (const col of ["valor_centavos","credito_usado_centavos","valor_pix_centavos"])
+      if (!regNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competition_registrations ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0;`);
+    for (const col of ["pagamento_prazo_at","pagamento_decidido_at","aviso_falta_at"])
+      if (!regNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competition_registrations ADD COLUMN ${col} INTEGER;`);
+  }
+  const pixClubCols = sqliteDb.query("PRAGMA table_info(club_settings)").all() as { name: string }[];
+  const pixClubNames = new Set(pixClubCols.map((c) => c.name));
+  if (pixClubNames.size > 0) for (const col of ["pix_chave","pix_nome","pix_cidade"])
+    if (!pixClubNames.has(col)) sqliteDb.exec(`ALTER TABLE club_settings ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+  sqliteDb.exec(`CREATE TABLE IF NOT EXISTS athlete_club_credits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+    subscriber_email TEXT NOT NULL, registration_id INTEGER,
+    tipo TEXT NOT NULL DEFAULT 'credito', valor_centavos INTEGER NOT NULL,
+    descricao TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);`);
+  sqliteDb.exec("CREATE INDEX IF NOT EXISTS athlete_club_credits_idx ON athlete_club_credits (athlete_id, subscriber_email);");
   // Aplicativo do atleta (28/12/2026): CRAF cadastra a arma e guarda
   // todos os campos conferidos pelo atleta. Bancos existentes ganham
   // as colunas sem apagar armas/documentos já cadastrados.

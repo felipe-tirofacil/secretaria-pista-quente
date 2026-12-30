@@ -14,6 +14,7 @@ import { checkPassword, hashPassword, randomToken } from "./auth";
 import { diasParaVencer } from "./documentos";
 import { TOLERANCIA_TRAVA_MS, estadoTravaSessao } from "./atletaSeguranca";
 import { normalizarEmailAtleta, normalizarWhatsappAtleta } from "./atletaIdentidade";
+import { payloadPixInscricao } from "./pixInscricao";
 
 export const ATLETA_COOKIE = "spq_atleta";
 export const CATEGORIAS_ATLETA = ["pistola", "revolver", "carabina-fuzil", "espingarda"] as const;
@@ -133,12 +134,52 @@ export function alertaDocumento(validade: string, hoje = new Date()) {
   if (dias <= 30) return { dias, nivel: "30" as const };
   return { dias, nivel: null };
 }
+export async function saldoCreditoAtleta(athleteId: number, subscriberEmail: string) {
+  const rows = await getDb().select().from(schema.athleteClubCredits)
+    .where(and(eq(schema.athleteClubCredits.athleteId, athleteId), eq(schema.athleteClubCredits.subscriberEmail, subscriberEmail)));
+  return Math.max(0, rows.reduce((a, r) => a + r.valorCentavos, 0));
+}
+export async function lancarCredito(input: { athleteId: number; subscriberEmail: string; registrationId?: number | null; tipo: string; valorCentavos: number; descricao: string }) {
+  if (!input.valorCentavos) return null;
+  const [row] = await getDb().insert(schema.athleteClubCredits).values({
+    athleteId: input.athleteId, subscriberEmail: input.subscriberEmail,
+    registrationId: input.registrationId ?? null, tipo: input.tipo,
+    valorCentavos: input.valorCentavos, descricao: input.descricao,
+  }).returning();
+  return row ?? null;
+}
+// Reserva sem pagamento/comprovante dentro do prazo expira e libera a
+// vaga; crédito reservado volta para o saldo do atleta.
+export async function expirarReservasPagamento(agora = new Date()) {
+  const db = getDb();
+  const regs = await db.select().from(schema.clubCompetitionRegistrations)
+    .where(eq(schema.clubCompetitionRegistrations.pagamentoStatus, "aguardando_pagamento"));
+  let expiradas = 0;
+  for (const r of regs) {
+    if (!r.pagamentoPrazoAt || r.pagamentoPrazoAt > agora || r.status === "cancelado") continue;
+    await db.update(schema.clubCompetitionRegistrations)
+      .set({ status: "cancelado", pagamentoStatus: "expirado", pagamentoDecididoAt: agora, updatedAt: agora })
+      .where(eq(schema.clubCompetitionRegistrations.id, r.id));
+    if (r.athleteId && r.creditoUsadoCentavos > 0)
+      await lancarCredito({ athleteId: r.athleteId, subscriberEmail: r.subscriberEmail, registrationId: r.id, tipo: "estorno", valorCentavos: r.creditoUsadoCentavos, descricao: "Crédito devolvido: reserva expirada sem pagamento" });
+    expiradas++;
+  }
+  return expiradas;
+}
 export async function athleteDashboard(athlete: AthleteRow) {
+  await expirarReservasPagamento().catch(() => 0);
   const db = getDb();
   const memberships = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.athleteId, athlete.id)).orderBy(asc(schema.athleteClubMemberships.createdAt), asc(schema.athleteClubMemberships.id));
   const emails = memberships.map((m) => m.subscriberEmail);
   const settings = emails.length ? await db.select().from(schema.clubSettings).where(inArray(schema.clubSettings.subscriberEmail, emails)) : [];
-  const clubs = emails.map((email) => ({ subscriberEmail: email, nome: settings.find((s) => s.subscriberEmail === email)?.clubeNome || "Clube de Tiro" }));
+  const creditRows = await db.select().from(schema.athleteClubCredits).where(eq(schema.athleteClubCredits.athleteId, athlete.id)).orderBy(desc(schema.athleteClubCredits.createdAt));
+  const clubs = emails.map((email) => ({
+    subscriberEmail: email,
+    nome: settings.find((s) => s.subscriberEmail === email)?.clubeNome || "Clube de Tiro",
+    creditoCentavos: Math.max(0, creditRows.filter((r) => r.subscriberEmail === email).reduce((a, r) => a + r.valorCentavos, 0)),
+    pixConfigurado: !!(settings.find((s) => s.subscriberEmail === email) as any)?.pixChave,
+  }));
+  const creditos = creditRows.map((r) => ({ id: r.id, subscriberEmail: r.subscriberEmail, clubeNome: clubs.find((c) => c.subscriberEmail === r.subscriberEmail)?.nome ?? "", tipo: r.tipo, valorCentavos: r.valorCentavos, descricao: r.descricao, createdAt: r.createdAt?.toISOString() ?? null }));
   const weapons = await db.select().from(schema.athleteWeapons).where(eq(schema.athleteWeapons.athleteId, athlete.id)).orderBy(desc(schema.athleteWeapons.createdAt));
   const documents = await db.select().from(schema.athleteDocuments).where(eq(schema.athleteDocuments.athleteId, athlete.id)).orderBy(desc(schema.athleteDocuments.createdAt));
   const competitions = emails.length ? await db.select().from(schema.clubCompetitions).where(and(inArray(schema.clubCompetitions.subscriberEmail, emails), inArray(schema.clubCompetitions.status, ["publicada", "encerrada"]))).orderBy(asc(schema.clubCompetitions.data), asc(schema.clubCompetitions.hora)) : [];
@@ -157,12 +198,12 @@ export async function athleteDashboard(athlete: AthleteRow) {
     for (const rows of porCategoria.values()) rows.forEach((r, i) => colocacaoPorInscricao.set(r.id, { colocacao: i + 1, totalCategoria: rows.length }));
   }
   return {
-    athlete: publicAthlete(athlete), clubs, cadastroPedidos: await pedidosDoAtleta(athlete.id),
+    athlete: publicAthlete(athlete), clubs, creditos, cadastroPedidos: await pedidosDoAtleta(athlete.id),
     weapons: weapons.map(publicWeapon),
     documents: documents.map(publicDocument),
     alerts: documents.map(publicDocument).filter((d) => d.alerta.nivel),
     competitions: competitions.map((c) => publicCompetition(c, clubs.find((x) => x.subscriberEmail === c.subscriberEmail)?.nome)),
-    registrations: registrations.map((r) => { const c = competitions.find((x) => x.id === r.competitionId); return { ...publicRegistration(r), colocacao: colocacaoPorInscricao.get(r.id)?.colocacao ?? null, totalCategoria: colocacaoPorInscricao.get(r.id)?.totalCategoria ?? null, clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "", competicaoNome: c?.nome ?? "Competição", competicaoData: c?.data ?? "", competicaoHora: c?.hora ?? "" }; }),
+    registrations: registrations.map((r) => { const c = competitions.find((x) => x.id === r.competitionId); const st: any = settings.find((x) => x.subscriberEmail === r.subscriberEmail); const pix = (r as any).valorPixCentavos > 0 && st?.pixChave ? { chave: st.pixChave, nome: st.pixNome, cidade: st.pixCidade, payload: payloadPixInscricao({ chave: st.pixChave, nome: st.pixNome, cidade: st.pixCidade, valorCentavos: (r as any).valorPixCentavos, txid: `TF${r.id}` }) } : null; return { ...publicRegistration(r), pix, colocacao: colocacaoPorInscricao.get(r.id)?.colocacao ?? null, totalCategoria: colocacaoPorInscricao.get(r.id)?.totalCategoria ?? null, clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "", competicaoNome: c?.nome ?? "Competição", competicaoData: c?.data ?? "", competicaoHora: c?.hora ?? "" }; }),
   };
 }
 export function publicWeapon(w: typeof schema.athleteWeapons.$inferSelect) {
@@ -249,10 +290,12 @@ export function competenciaFinanceira(data = new Date()) {
 }
 export async function registrarFinanceiroInscricao(input: {
   subscriberEmail: string; competitionId: number; registrationId: number; athleteId?: number | null;
-  nome: string; categoria: string; valorCentavos: number;
+  nome: string; categoria: string; valorCentavos: number; parteTiroFacilCentavos?: number;
 }) {
-  const divisao = divisaoInscricaoCompeticao(input.valorCentavos);
-  if (!divisao || divisao.valorCentavos === 0) return null;
+  const base = divisaoInscricaoCompeticao(input.valorCentavos);
+  if (!base || base.valorCentavos === 0) return null;
+  const parteTiroFacilCentavos = input.parteTiroFacilCentavos ?? base.parteTiroFacilCentavos;
+  const divisao = { valorCentavos: base.valorCentavos, parteTiroFacilCentavos, parteClubeCentavos: base.valorCentavos - parteTiroFacilCentavos };
   const [row] = await getDb().insert(schema.clubCompetitionFinancialEntries).values({
     subscriberEmail: input.subscriberEmail, competitionId: input.competitionId,
     registrationId: input.registrationId, athleteId: input.athleteId ?? null,
@@ -355,7 +398,14 @@ export function descricaoArmaInscricao(r: { armaModelo?: string | null; armaCali
 export function publicRegistration(r: typeof schema.clubCompetitionRegistrations.$inferSelect) {
   const final = r.pontuacao === null ? null : r.pontuacao - r.penalidade;
   const armaDescricao = descricaoArmaInscricao(r);
-  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: armaDescricao, armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "", armaDescricao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null, createdAt: r.createdAt?.toISOString() ?? null, checkinAt: r.checkinAt?.toISOString() ?? null, updatedAt: r.updatedAt?.toISOString() ?? null };
+  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: armaDescricao, armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "", armaDescricao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null,
+    pagamentoStatus: (r as any).pagamentoStatus ?? "confirmado", valorCentavos: (r as any).valorCentavos ?? 0,
+    creditoUsadoCentavos: (r as any).creditoUsadoCentavos ?? 0, valorPixCentavos: (r as any).valorPixCentavos ?? 0,
+    comprovanteUrl: (r as any).comprovantePath ? `/api/competicoes/inscricoes/${r.id}/comprovante` : "",
+    comprovanteNome: (r as any).comprovanteNome ?? "",
+    pagamentoPrazoAt: (r as any).pagamentoPrazoAt?.toISOString() ?? null,
+    avisoFaltaAt: (r as any).avisoFaltaAt?.toISOString() ?? null,
+    createdAt: r.createdAt?.toISOString() ?? null, checkinAt: r.checkinAt?.toISOString() ?? null, updatedAt: r.updatedAt?.toISOString() ?? null };
 }
 export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string; finalizado?: boolean }>(rows: T[], somenteFinalizados = false) {
   return [...rows].filter((r) => r.pontuacaoFinal !== null && (!somenteFinalizados || r.finalizado)).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));

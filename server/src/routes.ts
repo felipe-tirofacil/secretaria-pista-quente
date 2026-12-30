@@ -150,7 +150,7 @@ import {
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
   publicRegistration, registerAthlete, divisaoInscricaoCompeticao, registrarFinanceiroInscricao, estornarFinanceiroInscricao, publicFinancialEntry, resumoFinanceiroCompeticoes, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
-  validarInterclubes, podeProtocolarDocumento, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao,
+  validarInterclubes, podeProtocolarDocumento, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao, saldoCreditoAtleta, lancarCredito, expirarReservasPagamento,
 } from "./atletas";
 import {
   bloquearSessao, conferirPin, criarChallenge, desbloquearSessao, deviceIdValido,
@@ -163,6 +163,7 @@ import {
   notificarTeste, pushPublicKey, removerAssinaturaPush, salvarAssinaturaPush,
 } from "./atletaPush";
 import { criarPedidoCadastro, decidirPedidoCadastro, publicPedido } from "./atletaCadastro";
+import { parteTiroFacilComCredito, PRAZO_PAGAMENTO_MS, validarPixClube } from "./pixInscricao";
 import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
@@ -3247,6 +3248,21 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return arquivoResposta(regs[0].fotoAlvoPath, regs[0].fotoAlvoTipo, regs[0].fotoAlvoNome || "alvo.jpg");
   }
 
+  const comprovanteFile = path.match(/^\/api\/competicoes\/inscricoes\/(\d+)\/comprovante$/);
+  if (comprovanteFile && req.method === "GET") {
+    // Comprovante é privado: só o próprio atleta ou a Secretaria do
+    // clube dono da inscrição abrem. Nunca público.
+    const db = getDb();
+    const regs = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.id, Number(comprovanteFile[1]))).limit(1);
+    if (!regs[0]?.comprovantePath) return json({ ok: false, message: "Comprovante não encontrado." }, 404);
+    const athlete = await getAthleteSession(req);
+    const own = !!athlete && regs[0].athleteId === athlete.id;
+    let clubeDono = false;
+    if (!own) { const auth = await requireAuth(req); clubeDono = !(auth instanceof Response) && auth.email === regs[0].subscriberEmail; }
+    if (!own && !clubeDono) return json({ ok: false, message: "Sem acesso a este comprovante." }, 403);
+    return arquivoResposta(regs[0].comprovantePath, regs[0].comprovanteTipo, regs[0].comprovanteNome || "comprovante");
+  }
+
   if (path.startsWith("/api/public/atleta-clube/") && req.method === "GET") {
     const token = decodeURIComponent(path.slice("/api/public/atleta-clube/".length));
     const club = await clubByInvite(token);
@@ -3479,6 +3495,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const inscricao = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/inscrever$/);
     if (inscricao && req.method === "POST") {
       const b = await bodyJson(req); const competitionId = Number(inscricao[1]);
+      await expirarReservasPagamento().catch(() => 0);
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, competitionId)).limit(1);
       const comp = comps[0];
       if (!comp || comp.status !== "publicada") return json({ ok: false, message: "Competição não está aberta para inscrição." }, 404);
@@ -3509,9 +3526,76 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         const all = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.competitionId, competitionId));
         if (all.filter((r) => r.status !== "cancelado").length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       }
-      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao, armaModelo, armaCalibre }).returning();
-      await registrarFinanceiroInscricao({ subscriberEmail: comp.subscriberEmail, competitionId, registrationId: inscricaoCriada!.id, athleteId: athlete.id, nome: athlete.nome, categoria, valorCentavos: comp.valorCentavos });
-      return json({ ok: true, message: comp.valorCentavos > 0 ? "Inscrição feita. O pagamento é combinado com o clube; no dia, apresente seu nome ou QR Code para check-in." : "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in.", ...(await athleteDashboard(athlete)) });
+      await expirarReservasPagamento().catch(() => 0);
+      const valor = comp.valorCentavos;
+      let creditoUsado = 0; let valorPix = valor; let pagamentoStatus = "confirmado";
+      if (valor > 0) {
+        const saldo = await saldoCreditoAtleta(athlete.id, comp.subscriberEmail);
+        creditoUsado = Math.min(saldo, valor); valorPix = valor - creditoUsado;
+        if (valorPix > 0) {
+          const club = await ensureClubInvite(comp.subscriberEmail);
+          if (!(club as any).pixChave)
+            return json({ ok: false, message: "Este clube ainda não cadastrou a chave Pix na Secretaria. Peça ao clube para cadastrar antes de se inscrever nesta prova paga." }, 409);
+          pagamentoStatus = "aguardando_pagamento";
+        }
+      }
+      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({
+        competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome,
+        whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao,
+        armaModelo, armaCalibre, pagamentoStatus, valorCentavos: valor,
+        creditoUsadoCentavos: creditoUsado, valorPixCentavos: valorPix,
+        pagamentoPrazoAt: pagamentoStatus === "aguardando_pagamento" ? new Date(Date.now() + PRAZO_PAGAMENTO_MS) : null,
+      }).returning();
+      if (creditoUsado > 0)
+        await lancarCredito({ athleteId: athlete.id, subscriberEmail: comp.subscriberEmail, registrationId: inscricaoCriada!.id, tipo: "uso", valorCentavos: -creditoUsado, descricao: `Crédito usado na inscrição: ${comp.nome}` });
+      if (pagamentoStatus === "confirmado" && valor > 0) {
+        const divisao = divisaoInscricaoCompeticao(valor)!;
+        await registrarFinanceiroInscricao({ subscriberEmail: comp.subscriberEmail, competitionId, registrationId: inscricaoCriada!.id, athleteId: athlete.id, nome: athlete.nome, categoria, valorCentavos: valor, parteTiroFacilCentavos: parteTiroFacilComCredito(valor, divisao.parteTiroFacilCentavos, creditoUsado) });
+      }
+      const message = valor === 0 ? "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in."
+        : pagamentoStatus === "confirmado" ? "Inscrição confirmada com seu crédito neste clube."
+        : creditoUsado > 0 ? "Vaga reservada. Seu crédito abateu parte do valor: pague a diferença no Pix do clube e envie o comprovante em até 24 horas."
+        : "Vaga reservada por 24 horas. Pague no Pix do clube e envie o comprovante aqui para o clube confirmar.";
+      return json({ ok: true, message, ...(await athleteDashboard(athlete)) });
+    }
+    const comprovante = path.match(/^\/api\/atleta\/competicoes\/inscricoes\/(\d+)\/comprovante$/);
+    if (comprovante && req.method === "POST") {
+      const b = await bodyJson(req); const id = Number(comprovante[1]);
+      await expirarReservasPagamento().catch(() => 0);
+      const regs = await db.select().from(schema.clubCompetitionRegistrations)
+        .where(and(eq(schema.clubCompetitionRegistrations.id, id), eq(schema.clubCompetitionRegistrations.athleteId, athlete.id))).limit(1);
+      const reg = regs[0];
+      if (!reg || reg.status === "cancelado") return json({ ok: false, message: "Inscrição não encontrada ou reserva expirada. Inscreva-se de novo." }, 404);
+      if (!["aguardando_pagamento", "aguardando_confirmacao"].includes(reg.pagamentoStatus))
+        return json({ ok: false, message: "Esta inscrição não está aguardando comprovante." }, 409);
+      const bytes = Buffer.from(String(b.dataBase64 ?? ""), "base64");
+      if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie o comprovante em foto ou PDF com até 12 MB." }, 400);
+      const img = detectImage(bytes); const pdf = isPdf(bytes);
+      if (!img && !pdf) return json({ ok: false, message: "O comprovante precisa ser foto (JPG, PNG ou WebP) ou PDF." }, 400);
+      const ext = pdf ? "pdf" : img!.ext;
+      const rel = saveUpload("competicoes-comprovantes", bytes, ext);
+      await db.update(schema.clubCompetitionRegistrations).set({
+        comprovantePath: rel, comprovanteNome: String(b.nome ?? `comprovante.${ext}`).slice(0, 160),
+        comprovanteTipo: pdf ? "application/pdf" : img!.contentType,
+        pagamentoStatus: "aguardando_confirmacao", updatedAt: new Date(),
+      }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      if (reg.comprovantePath && reg.comprovantePath !== rel) { try { unlinkSync(uploadPath(reg.comprovantePath)); } catch {} }
+      return json({ ok: true, message: "Comprovante enviado. Sua vaga está reservada aguardando a confirmação do clube.", ...(await athleteDashboard(athlete)) });
+    }
+    const avisoFalta = path.match(/^\/api\/atleta\/competicoes\/inscricoes\/(\d+)\/avisar-falta$/);
+    if (avisoFalta && req.method === "POST") {
+      const id = Number(avisoFalta[1]);
+      const regs = await db.select().from(schema.clubCompetitionRegistrations)
+        .where(and(eq(schema.clubCompetitionRegistrations.id, id), eq(schema.clubCompetitionRegistrations.athleteId, athlete.id))).limit(1);
+      const reg = regs[0];
+      if (!reg || reg.status === "cancelado" || reg.checkinAt) return json({ ok: false, message: "Não dá para avisar falta nesta inscrição." }, 409);
+      const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, reg.competitionId)).limit(1);
+      const comp = comps[0];
+      if (!comp || comp.status === "encerrada") return json({ ok: false, message: "Esta competição já foi encerrada." }, 409);
+      if (comp.data && new Date(`${comp.data}T${comp.hora || "23:59"}:00`) < new Date())
+        return json({ ok: false, message: "A prova já começou: falta sem aviso anterior perde o valor." }, 409);
+      await db.update(schema.clubCompetitionRegistrations).set({ avisoFaltaAt: new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      return json({ ok: true, message: "Falta avisada ao clube. Se o clube aprovar, o valor pago vira crédito para a próxima competição neste clube.", ...(await athleteDashboard(athlete)) });
     }
     const ranking = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/ranking$/);
     if (ranking && req.method === "GET") {
@@ -3564,7 +3648,23 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         return json({ ok: true, pedido: publicPedido(row), message: aprovado ? "Alteração aprovada e aplicada no cadastro do atleta." : "Pedido negado. Os dados do atleta foram mantidos." });
       } catch (e: any) { return json({ ok: false, message: e?.message || "Não foi possível responder o pedido." }, 400); }
     }
+    if (path === "/api/clube/competicoes/pix" && req.method === "GET") {
+      const club: any = await ensureClubInvite(auth.email, auth.nome);
+      return json({ ok: true, pix: { chave: club.pixChave ?? "", nome: club.pixNome ?? "", cidade: club.pixCidade ?? "" } });
+    }
+    if (path === "/api/clube/competicoes/pix" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const erroPix = validarPixClube(b.chave, b.nome);
+      if (erroPix) return json({ ok: false, message: erroPix }, 400);
+      const club = await ensureClubInvite(auth.email, auth.nome);
+      await db.update(schema.clubSettings).set({
+        pixChave: String(b.chave).trim(), pixNome: String(b.nome).trim().slice(0, 80),
+        pixCidade: String(b.cidade ?? "").trim().slice(0, 60), updatedAt: new Date(),
+      } as any).where(eq(schema.clubSettings.id, club.id));
+      return json({ ok: true, message: "Pix do clube salvo. O atleta já vê a chave, o QR Code e o valor exato ao se inscrever em prova paga." });
+    }
     if (path === "/api/clube/competicoes" && req.method === "GET") {
+      await expirarReservasPagamento().catch(() => 0);
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));
       const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
       const notificacoes = await contagemPushClube(auth.email);
@@ -3572,7 +3672,15 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         .where(eq(schema.clubCompetitionFinancialEntries.subscriberEmail, auth.email))
         .orderBy(desc(schema.clubCompetitionFinancialEntries.createdAt), desc(schema.clubCompetitionFinancialEntries.id)).limit(200);
       const financeiro = resumoFinanceiroCompeticoes(financeiros.map((r) => publicFinancialEntry(r, comps.find((c) => c.id === r.competitionId)?.nome ?? "Competição")));
-      return json({ ok: true, notificacoes, financeiro, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
+      const clubPix: any = await ensureClubInvite(auth.email, auth.nome);
+      const creditosRows = await db.select().from(schema.athleteClubCredits)
+        .where(eq(schema.athleteClubCredits.subscriberEmail, auth.email))
+        .orderBy(desc(schema.athleteClubCredits.createdAt)).limit(100);
+      const nomesAtletas = new Map<number, string>();
+      for (const r of regs) if (r.athleteId) nomesAtletas.set(r.athleteId, r.nome);
+      const creditos = creditosRows.map((r) => ({ id: r.id, athleteId: r.athleteId, nome: nomesAtletas.get(r.athleteId) ?? "Atleta", tipo: r.tipo, valorCentavos: r.valorCentavos, descricao: r.descricao, createdAt: r.createdAt?.toISOString() ?? null }));
+      const pagamentosPendentes = regs.filter((r) => r.pagamentoStatus === "aguardando_confirmacao").length;
+      return json({ ok: true, notificacoes, financeiro, pix: { chave: clubPix.pixChave ?? "", nome: clubPix.pixNome ?? "", cidade: clubPix.pixCidade ?? "" }, creditos, pagamentosPendentes, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
@@ -3693,16 +3801,63 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (comp.vagas > 0 && ativos.length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       const duplicado = ativos.some((r) => r.categoria === b.categoria && ((athleteId && r.athleteId === athleteId) || (!athleteId && !r.athleteId && r.nome.trim().toLowerCase() === nome.toLowerCase())));
       if (duplicado) return json({ ok: false, message: "Este competidor já está inscrito nesta categoria." }, 409);
-      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao, armaModelo, armaCalibre, status: "checkin", checkinAt: new Date() }).returning();
+      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao, armaModelo, armaCalibre, status: "checkin", checkinAt: new Date(), pagamentoStatus: "confirmado", valorCentavos: comp.valorCentavos, valorPixCentavos: comp.valorCentavos }).returning();
       await registrarFinanceiroInscricao({ subscriberEmail: auth.email, competitionId: id, registrationId: inscricaoCriada!.id, athleteId, nome, categoria: b.categoria, valorCentavos: comp.valorCentavos });
       return json({ ok: true });
     }
-    const regAction = path.match(/^\/api\/clube\/competicoes\/inscricoes\/(\d+)\/(checkin|resultado|cancelar)$/);
+    const regAction = path.match(/^\/api\/clube\/competicoes\/inscricoes\/(\d+)\/(checkin|resultado|cancelar|aprovar-pagamento|negar-pagamento|conceder-credito|registrar-falta)$/);
     if (regAction && req.method === "POST") {
       const id = Number(regAction[1]); const action = regAction[2]; const b = await bodyJson(req);
       const regs = await db.select().from(schema.clubCompetitionRegistrations).where(and(eq(schema.clubCompetitionRegistrations.id, id), eq(schema.clubCompetitionRegistrations.subscriberEmail, auth.email))).limit(1);
       if (!regs[0]) return json({ ok: false, message: "Inscrição não encontrada neste clube." }, 404);
       if (regs[0].status === "cancelado" && action !== "cancelar") return json({ ok: false, message: "Inscrição cancelada não recebe check-in nem resultado. Inscreva o competidor de novo." }, 409);
+      const reg0: any = regs[0];
+      if (["aprovar-pagamento", "negar-pagamento"].includes(action)) {
+        if (reg0.pagamentoStatus !== "aguardando_confirmacao")
+          return json({ ok: false, message: "Esta inscrição não está aguardando confirmação de pagamento." }, 409);
+        const aprovado = action === "aprovar-pagamento";
+        await db.update(schema.clubCompetitionRegistrations).set({
+          status: aprovado ? reg0.status : "cancelado",
+          pagamentoStatus: aprovado ? "confirmado" : "negado",
+          pagamentoDecididoAt: new Date(), updatedAt: new Date(),
+        }).where(eq(schema.clubCompetitionRegistrations.id, id));
+        if (aprovado) {
+          const divisao = divisaoInscricaoCompeticao(reg0.valorCentavos);
+          if (divisao) await registrarFinanceiroInscricao({ subscriberEmail: auth.email, competitionId: reg0.competitionId, registrationId: id, athleteId: reg0.athleteId, nome: reg0.nome, categoria: reg0.categoria, valorCentavos: reg0.valorCentavos, parteTiroFacilCentavos: parteTiroFacilComCredito(reg0.valorCentavos, divisao.parteTiroFacilCentavos, reg0.creditoUsadoCentavos) });
+        } else if (reg0.athleteId && reg0.creditoUsadoCentavos > 0) {
+          await lancarCredito({ athleteId: reg0.athleteId, subscriberEmail: auth.email, registrationId: id, tipo: "estorno", valorCentavos: reg0.creditoUsadoCentavos, descricao: "Crédito devolvido: pagamento não confirmado pelo clube" });
+        }
+        if (reg0.athleteId) await notificarAtletas(`pagamento-inscricao-${id}-${aprovado ? "aprovado" : "negado"}`, new Map([[reg0.athleteId, {
+          title: aprovado ? "✅ Inscrição confirmada" : "Pagamento não confirmado",
+          body: aprovado ? "O clube confirmou seu Pix. Sua inscrição está garantida." : "O clube não confirmou o comprovante e a vaga foi liberada. Fale com o clube ou inscreva-se de novo.",
+          url: "/atleta?guia=competicoes", tag: `pagamento-inscricao-${id}`,
+        }]])).catch(() => {});
+        return json({ ok: true, message: aprovado ? "Pagamento confirmado e inscrição garantida." : "Pagamento negado e vaga liberada." });
+      }
+      if (action === "conceder-credito" || action === "registrar-falta") {
+        if (!reg0.athleteId) return json({ ok: false, message: "Crédito só vale para atleta cadastrado no aplicativo." }, 400);
+        if (reg0.pagamentoStatus !== "confirmado" || reg0.valorCentavos <= 0)
+          return json({ ok: false, message: "Só inscrição paga e confirmada pode virar crédito ou falta." }, 409);
+        if (reg0.checkinAt || reg0.pontuacao !== null) return json({ ok: false, message: "Quem fez check-in ou tem resultado não vira crédito." }, 409);
+        const comCredito = action === "conceder-credito";
+        if (comCredito && !reg0.avisoFaltaAt)
+          return json({ ok: false, message: "O atleta não avisou a falta pelo aplicativo. Falta sem aviso perde o valor; use Registrar falta." }, 409);
+        await db.update(schema.clubCompetitionRegistrations).set({
+          status: "cancelado", pagamentoStatus: comCredito ? "credito" : "falta", pagamentoDecididoAt: new Date(), updatedAt: new Date(),
+        }).where(eq(schema.clubCompetitionRegistrations.id, id));
+        if (comCredito) {
+          await lancarCredito({ athleteId: reg0.athleteId, subscriberEmail: auth.email, registrationId: id, tipo: "credito", valorCentavos: reg0.valorCentavos, descricao: "Crédito por falta avisada antes da prova" });
+          await estornarFinanceiroInscricao(id);
+        }
+        await notificarAtletas(`falta-inscricao-${id}-${comCredito ? "credito" : "perdeu"}`, new Map([[reg0.athleteId, {
+          title: comCredito ? "💳 Crédito liberado" : "Falta registrada",
+          body: comCredito ? "O clube aprovou sua falta avisada: o valor virou crédito para a próxima competição neste clube." : "Sua falta foi registrada sem crédito, conforme a regra da prova.",
+          url: "/atleta?guia=competicoes", tag: `falta-inscricao-${id}`,
+        }]])).catch(() => {});
+        return json({ ok: true, message: comCredito ? "Crédito liberado para o atleta usar na próxima competição neste clube." : "Falta registrada sem crédito." });
+      }
+      if ((action === "checkin" || action === "resultado") && reg0.pagamentoStatus !== "confirmado")
+        return json({ ok: false, message: "Pagamento ainda não confirmado pelo clube: confira o comprovante e aprove antes do check-in." }, 409);
       // Inscrição antiga com arma cedida sem modelo/calibre: completa
       // no check-in (ou ao lançar resultado) antes de fechar.
       const armaInformada = normalizarArmaInscricao(b.armaModelo, b.armaCalibre);
@@ -3719,6 +3874,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       else if (action === "cancelar") {
         await db.update(schema.clubCompetitionRegistrations).set({ status: "cancelado", updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
         await estornarFinanceiroInscricao(id);
+        if (reg0.athleteId && reg0.creditoUsadoCentavos > 0 && reg0.pagamentoStatus !== "confirmado")
+          await lancarCredito({ athleteId: reg0.athleteId, subscriberEmail: auth.email, registrationId: id, tipo: "estorno", valorCentavos: reg0.creditoUsadoCentavos, descricao: "Crédito devolvido: inscrição cancelada antes da confirmação" });
       }
       else {
         const tempoMs = parseTempoMs(String(b.tempo ?? "")); const pontuacao = parseNumero(b.pontuacao); const penalidade = parseNumero(b.penalidade ?? 0);
