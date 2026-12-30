@@ -1543,11 +1543,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     </>,
   );
 
-  const atalhos: { guia: Guia; rotulo: string; texto: string; icone: React.ReactNode }[] = [
-    { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
-    { guia: "armas", rotulo: "Minhas armas", texto: "Mapa das suas armas", icone: <Crosshair className="h-5 w-5" /> },
-    { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "Aplicativo no celular", icone: <Smartphone className="h-5 w-5" /> },
+  const atalhos: { guia: Guia; rotulo: React.ReactNode; icone: React.ReactNode }[] = [
+    { guia: "documentos", rotulo: "Documentos", icone: <FileText className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Minhas armas", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "competicoes", rotulo: "Competições", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: <>Instalar<br />Aplicativo</>, icone: <Smartphone className="h-5 w-5" /> },
   ];
   const nav: { guia: Guia; rotulo: string; icone: React.ReactNode }[] = [
     { guia: "inicio", rotulo: "Início", icone: <Home className="h-5 w-5" /> },
@@ -1593,10 +1593,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         <div className="grid grid-cols-2 gap-3">
           {atalhos.map((a) => (
             <button key={a.guia} type="button" onClick={() => setTab(a.guia)}
-              className="tf-card flex min-h-28 flex-col items-start gap-2 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-left">
+              className="tf-card flex h-full min-h-32 flex-col items-center justify-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-center">
               <Icone>{a.icone}</Icone>
               <span className="font-[family-name:var(--font-display)] font-extrabold leading-tight">{a.rotulo}</span>
-              <span className="text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
             </button>
           ))}
         </div>
