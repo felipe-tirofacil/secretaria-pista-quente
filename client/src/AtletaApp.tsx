@@ -34,12 +34,15 @@ const btnGhostCls = "flex min-h-11 items-center justify-center gap-2 rounded-xl 
 const cardCls = "tf-card rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5";
 
 // Selo da prova (29/12/2026): publicada = em andamento (ranking
-// parcial), encerrada = ranking final.
-function SeloProva({ status }: { status?: string }) {
+// parcial), encerrada = ranking final. No cartão fechado de Provas o
+// selo é compacto ("Encerrada"/"Em andamento") e fica ao lado da data,
+// para o título ter a linha inteira sem reticências (foto do Felipe,
+// 29/12/2026: "DUELO F..." com o selo grande espremendo o título).
+function SeloProva({ status, compacto = false }: { status?: string; compacto?: boolean }) {
   const encerrada = status === "encerrada";
-  return <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[clamp(9px,2.8vw,11px)] font-extrabold uppercase tracking-wide ${encerrada ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"}`}>
-    <span className={`h-2 w-2 rounded-full ${encerrada ? "bg-slate-500" : "bg-emerald-500"}`} />
-    {encerrada ? "Prova encerrada" : "Prova em andamento"}
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-extrabold uppercase tracking-wide ${compacto ? "gap-1 px-2 py-0.5 text-[10px] leading-4" : "gap-1.5 px-2.5 py-1 text-[clamp(9px,2.8vw,11px)]"} ${encerrada ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"}`}>
+    <span className={`rounded-full ${compacto ? "h-1.5 w-1.5" : "h-2 w-2"} ${encerrada ? "bg-slate-500" : "bg-emerald-500"}`} />
+    {compacto ? (encerrada ? "Encerrada" : "Em andamento") : (encerrada ? "Prova encerrada" : "Prova em andamento")}
   </span>;
 }
 const descricaoArma = (r: any) => r?.armaDescricao || [r?.armaModelo, r?.armaCalibre].filter(Boolean).join(" · ") || r?.armaEspecificacao || "";
@@ -1854,21 +1857,37 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "competicoes" && <section className="mt-4 space-y-2.5">
         <CartaoNotificacoes />
-        <p className="truncate whitespace-nowrap px-1 text-[clamp(12px,3.6vw,14px)] font-bold text-[var(--dim)]">Competições · {clubeAtual?.nome ?? "seu clube"}</p>
+        <p className="break-words px-1 text-[clamp(12px,3.4vw,13px)] font-bold leading-snug text-[var(--dim)]">Competições · {clubeAtual?.nome ?? "seu clube"}</p>
         {(() => { const renderProva = (c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
           const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
           return (
-            <article key={c.id} className={`${cardCls} !p-3`}>
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-amber-300"><Trophy className="h-5 w-5" /></span>
-                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setProvaAberta(provaAberta === c.id ? null : c.id)} aria-expanded={provaAberta === c.id}>
-                  <div className="flex items-center gap-2"><h2 className="min-w-0 flex-1 truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(15px,4.6vw,18px)] font-extrabold leading-tight">{c.nome}</h2><SeloProva status={c.status} /></div>
-                  <p className="mt-1 text-[clamp(12px,3.6vw,14px)] leading-snug text-[var(--dim)]"><span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarDays className="h-4 w-4 shrink-0" />{fmtData(c.data)} {c.hora} · {c.categorias.map(labelCat).join(", ")}</span><span className="block truncate whitespace-nowrap pl-[22px]">{c.local || c.clubeNome}{c.escopo === "interclubes" ? " · entre clubes" : ""}</span></p>
-                  {mine.length > 0 && <p className="mt-0.5 truncate whitespace-nowrap text-xs font-extrabold text-emerald-700">✓ Inscrito: {mine.map((r: any) => r.categoriaLabel).join(", ")}</p>}
-                </button>
-                <span className="shrink-0 text-lg font-extrabold text-[var(--dim)]">{provaAberta === c.id ? "▾" : "▸"}</span>
-              </div>
+            <article key={c.id} className={`${cardCls} !p-3 overflow-hidden`}>
+              {/* Cartão fechado em linhas planejadas (foto do Felipe,
+                  29/12/2026): título inteiro na própria linha, sem
+                  reticências; selo pequeno ao lado da data; categorias
+                  em selinhos que quebram dentro do cartão, sem vazar
+                  para a direita; clube/local em linha curta própria,
+                  sem cortar. Nada de truncate/nowrap nestas linhas. */}
+              <button type="button" className="block w-full min-w-0 text-left" onClick={() => setProvaAberta(provaAberta === c.id ? null : c.id)} aria-expanded={provaAberta === c.id}>
+                <span className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-amber-300"><Trophy className="h-5 w-5" /></span>
+                  <h2 className="min-w-0 flex-1 break-words font-[family-name:var(--font-display)] text-[clamp(15px,4.8vw,18px)] font-extrabold leading-[1.15]">{c.nome}</h2>
+                  <span className="shrink-0 text-lg font-extrabold leading-none text-[var(--dim)]">{provaAberta === c.id ? "▾" : "▸"}</span>
+                </span>
+                <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[clamp(12px,3.6vw,13px)] font-semibold leading-snug text-[var(--dim)]">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><CalendarDays className="h-4 w-4 shrink-0" />{fmtData(c.data)}{c.hora ? ` às ${c.hora}` : ""}</span>
+                  <SeloProva status={c.status} compacto />
+                </span>
+                {c.categorias.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1">
+                  {c.categorias.map((cat: string) => <span key={cat} className="whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-extrabold leading-4 text-[var(--dim)]">{labelCat(cat)}</span>)}
+                </span>}
+                {(c.local || c.clubeNome || c.escopo === "interclubes") && <span className="mt-1.5 flex items-start gap-1.5 text-[clamp(12px,3.6vw,13px)] font-semibold leading-snug text-[var(--dim)]">
+                  <MapPin className="mt-px h-3.5 w-3.5 shrink-0" />
+                  <span className="min-w-0 break-words">{c.local || c.clubeNome}{c.escopo === "interclubes" ? <>{(c.local || c.clubeNome) ? " · " : ""}<span className="font-extrabold text-amber-700 dark:text-amber-300">entre clubes</span></> : ""}</span>
+                </span>}
+                {mine.length > 0 && <span className="mt-1.5 block break-words text-xs font-extrabold leading-snug text-emerald-700 dark:text-emerald-300">✓ Inscrito: {mine.map((r: any) => r.categoriaLabel).join(", ")}</span>}
+              </button>
               {provaAberta === c.id && <>
               {c.descricao && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{c.descricao}</p>}
               {c.escopo === "interclubes" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-4 text-sm">
@@ -1876,7 +1895,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
                 <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
               </div>}
-              {mine.map((r: any) => <div key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block truncate whitespace-nowrap">Inscrito em {r.categoriaLabel}</span><span className="block truncate whitespace-nowrap">{descricaoArma(r)}</span><span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>)}
+              {mine.map((r: any) => <div key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">Inscrito em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>)}
               {c.status === "publicada" && <div className="mt-4 space-y-3">
                 <Campo rotulo="Arma">
                   <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>
