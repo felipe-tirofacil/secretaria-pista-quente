@@ -13,6 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="MAGO">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <title>Treino — TEAM MAGO</title>
 <!--
   MAGO Studio · modelo único da página do aluno (30/12/2026).
@@ -800,6 +802,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 .instalar-passos{text-align:left;margin:0 auto;padding-left:24px;max-width:520px}.instalar-passos li{margin:8px 0}.instalar-passos strong{color:var(--ink)}
 
 .capa-3fotos{display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:1920/900;overflow:hidden}.capa-3fotos img{width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}.capa-3fotos img:first-child{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}.capa-3fotos img:last-child{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}.capa-frase{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.7);line-height:1.2;padding:0 70px}
+.carrossel.bloqueado{filter:blur(6px);pointer-events:none;opacity:.55}
 </style>
 </head>
 <body>
@@ -977,6 +980,7 @@ function cuidadosPadrao(){return [
   {titulo:'Dor na articulação não é treino.',texto:'Dor muscular é uma coisa. Fisgada, dormência ou dor na articulação é outra: pare o exercício e me avise.'},
   {titulo:'Anote as cargas.',texto:'Escreva o peso usado em cada exercício. É assim que a progressão acontece.'},
   {titulo:'Não pule o aquecimento',texto:'Onde ele está escrito, mesmo com pressa.'},
+  {titulo:'Filme quando tiver dúvida.',texto:'Se não souber fazer um exercício, grave e me mande.'},
   {titulo:'Durma e coma para recuperar.',texto:'Músculo cresce no descanso. Cardápio você resolve comigo.'}
 ];}
 
@@ -1066,7 +1070,7 @@ function desenharPagina(){
     '<button type="button" class="marcador-btn" id="marcadorBtn">Iniciar treino</button>'+
     '<div class="aviso" id="marcadorAviso" role="status" aria-live="polite"></div>'+
     '<div class="story-box hidden" id="storyBox"><h4>Treino concluído</h4><p id="storyResumoTreino">Tire uma foto e poste no seu story me marcando.</p><p class="story-frase" id="storyFraseMotivacional"></p><button type="button" class="story-btn" data-goto="story">Tirar foto para o story</button><p class="story-lembrete">Ao postar, me marque: <strong>@felipecruzoficial</strong></p></div></div>'+
-    '<div class="carrossel" id="exercicios" aria-label="Exercícios do treino"></div>'+'<div class="carrossel-nav"><button type="button" class="carrossel-btn anterior" id="carAnterior">← Anterior</button><div class="carrossel-pos" id="carPosicao" aria-live="polite"></div><button type="button" class="carrossel-btn" id="carProximo">Próximo →</button></div><div class="carrossel-dots" id="carDots" aria-label="Ir para um exercício"></div><p class="carrossel-dica">Toque em Próximo para passar de exercício.</p>'+
+    '<div class="carrossel bloqueado" id="exercicios" aria-label="Exercícios do treino"></div>'+'<div class="carrossel-nav"><button type="button" class="carrossel-btn anterior" id="carAnterior">← Anterior</button><div class="carrossel-pos" id="carPosicao" aria-live="polite"></div><button type="button" class="carrossel-btn" id="carProximo">Próximo →</button></div><div class="carrossel-dots" id="carDots" aria-label="Ir para um exercício"></div><p class="carrossel-dica">Toque em Próximo para passar de exercício.</p>'+
     '<div class="obs-card"><h3>Deixe uma mensagem para o MAGO</h3>'+
     '<p>Conte se sentiu dor, cansaço ou facilidade. Sua mensagem aparece na notificação '+
     'do Felipe e fica guardada aqui, com a data.</p>'+
@@ -1093,19 +1097,19 @@ function desenharPagina(){
     '<div class="aviso" id="storyAviso" role="status" aria-live="polite"></div>'+
     '</div></section></div>'+
 
-  '<div class="guia-panel hidden" data-panel="meses"><section><h2>Meses do treino</h2>'+
+  '<div class="guia-panel hidden" data-panel="meses"><section><h2 class="titulo-guia">'+icone('meses')+'<span>Meses do treino</span></h2>'+
     '<p class="sec-intro">Um mês de cada vez. Eu libero o próximo quando chegar a hora dele, '+
     'e cada mês fica mais desafiador que o anterior.</p><div class="month-grid">'+
     a.meses.map(function(m){
-      return '<article class="month-card'+(m.liberado?' open':' locked')+'"><h3>'+esc(m.liberado?'Treino atual':'Próximo treino')+'</h3>'+
+      return '<article class="month-card'+(m.liberado?' open':' locked')+'"><h3>'+esc(m.liberado?'Treino atual':(a.meses.some(function(x){return x.liberado;})&&a.meses.indexOf(m)<a.meses.findIndex(function(x){return x.liberado;})?'Mês concluído':'Próximo treino'))+'</h3>'+
         '<span class="month-badge'+(m.liberado?'':' locked-badge')+'">'+
-        (m.liberado?'Liberado':'Bloqueado')+'</span>'+
+        (m.liberado?'Liberado':(a.meses.findIndex(function(x){return x.liberado;})>a.meses.indexOf(m)?'Concluído':'Bloqueado'))+'</span>'+
         ('<p>'+esc((m.titulo?m.titulo+'. ':'')+(m.descricao||(m.liberado?'Na guia Treino.':'Eu libero quando chegar a hora. Cada treino novo fica mais difícil que o anterior.')))+'</p>')+
         (m.liberado?'<button type="button" class="btn btn-primary" data-goto="treino" '+
           'style="margin-top:12px">Ver o treino de agora</button>':'')+'</article>';}).join('')+
     '</div></section></div>'+
 
-  '<div class="guia-panel hidden" data-panel="cuidados"><section><h2>Cuidados</h2>'+
+  '<div class="guia-panel hidden" data-panel="cuidados"><section><h2 class="titulo-guia">'+icone('cuidados')+'<span>Cuidados</span></h2>'+
     '<p class="sec-intro">Dor muscular do treino é uma coisa. Dor na articulação, fisgada ou '+
     'dormência é outra: pare o exercício e me avise.</p><ul class="check-list">'+
     cuidados.map(function(c){
@@ -1125,7 +1129,7 @@ function desenharPagina(){
     [['nome','Nome','Ex.: Creatina'],['dose','Dose','Ex.: 5 g'],
      ['quando','Dias e horário','Ex.: todo dia, depois do treino']])+
 
-  '<div class="guia-panel hidden" data-panel="financeiro"><section><h2>Financeiro</h2>'+
+  '<div class="guia-panel hidden" data-panel="financeiro"><section><h2 class="titulo-guia">'+icone('financeiro')+'<span>Financeiro</span></h2>'+
     '<p class="sec-intro">Aqui você acompanha o pagamento do seu treino e o vencimento do seu acesso.</p>'+
     '<div class="card-base" style="text-align:center"><h3>Situação do seu acesso</h3>'+
     '<span class="fin-status">'+esc(fin.status||'A definir com o Felipe')+'</span>'+
@@ -1141,7 +1145,7 @@ function desenharPagina(){
       '">Falar com o Felipe</a>':'')+
     '</div></section></div>'+
 
-  '<div class="guia-panel hidden" data-panel="ajustes"><section><h2>Ajustes</h2>'+
+  '<div class="guia-panel hidden" data-panel="ajustes"><section><h2 class="titulo-guia">'+icone('ajustes')+'<span>Ajustes</span></h2>'+
     '<p class="sec-intro">Deixe a página do seu jeito: troque a foto de capa e escolha a cor '+
     'principal. Fica salvo para você.</p>'+
     '<div class="ajustes-card"><h3>Foto de capa</h3>'+
@@ -1162,7 +1166,7 @@ function desenharPagina(){
     '<div class="aviso" id="padraoAviso" role="status" aria-live="polite"></div></div>'+
     '</section></div>'+
 
-  '<div class="guia-panel hidden" data-panel="instalar"><section><h2>Instalar Aplicativo</h2>'+
+  '<div class="guia-panel hidden" data-panel="instalar"><section><h2 class="titulo-guia">'+icone('instalar')+'<span>Instalar Aplicativo</span></h2><p class="sec-intro">Aplicativo no celular</p>'+
     '<p class="sec-intro">Instale a sua página na tela inicial do celular e abra como aplicativo, '+
     'sem caçar o link toda vez que for treinar. O ícone se chama <strong>MAGO</strong> e abre '+
     'direto na sua página.</p>'+
@@ -1183,8 +1187,8 @@ function desenharPagina(){
     '<div class="ajustes-card"><h3>Abriu pelo WhatsApp ou pelo Instagram?</h3>'+
     '<p>Toque nos três pontinhos dentro desse aplicativo, escolha abrir no Safari ou no '+
     'navegador, entre na sua página e repita os passos acima.</p></div>'+
-    '</section></div>'+
-  '</main><footer>TEAM MAGO · Felipe Cruz, treinador</footer>'+
+    '<div class="ajustes-card"><h3>Depois de instalado</h3><p>Abra pelo ícone MAGO na tela inicial, entre com seu usuário e senha e ative as notificações quando o cartão aparecer no topo.</p></div></section></div>'+
+  '</main><footer><strong>Mago — Treinador Desportivo</strong><br>Página pessoal de '+esc(a.nome)+'<br>Na dúvida, me pergunte.<br><small>Sistema criado e desenvolvido por Felipe Cruz</small></footer>'+
 
   '<section class="timer-panel hidden" id="timerPanel" aria-label="Cronômetro de descanso">'+
     '<h3>Cronômetro de descanso</h3><div class="timer-time" id="timerTime">1:30</div>'+
@@ -1207,11 +1211,11 @@ function desenharPagina(){
   ligarStory();ligarCronometro();ligarFrequenciaShare();
   abrirTreino(treinoAtual);
   var inicial=(location.hash||'').replace('#','');
-  abrirGuia(inicial||'inicio',true);
+  var salva='';try{salva=localStorage.getItem('magoGuiaAtual:'+location.pathname)||'';}catch(e){}abrirGuia(inicial||salva||'inicio',true);
 }
 
 function painelAlim(tipo,titulo,intro,texto,adicionar,campos){
-  return '<div class="guia-panel hidden" data-panel="'+tipo+'"><section><h2>'+esc(titulo)+'</h2>'+
+  return '<div class="guia-panel hidden" data-panel="'+tipo+'"><section><h2 class="titulo-guia">'+icone(tipo)+'<span>'+esc(titulo)+'</span></h2>'+
   '<p class="sec-intro">'+esc(intro)+'</p><div class="card-base"><p>'+esc(texto)+'</p>'+
   '<div id="'+tipo+'Lista"></div>'+
   '<button type="button" class="btn btn-primary" data-alim-adicionar="'+tipo+'">'+esc(adicionar)+'</button>'+
@@ -1270,7 +1274,7 @@ function abrirGuia(nome,manterRolagem){
     p.classList.toggle('hidden',p.dataset.panel!==nome);});
   var caixa=$('#guiasMais');if(caixa)caixa.hidden=true;
   if(mais)mais.setAttribute('aria-expanded','false');
-  try{if(location.hash!=='#'+nome)history.replaceState(null,'','#'+nome);}catch(e){}
+  try{if(location.hash!=='#'+nome)history.replaceState(null,'','#'+nome);localStorage.setItem('magoGuiaAtual:'+location.pathname,nome);}catch(e){}
   if(!manterRolagem)window.scrollTo({top:0,behavior:'smooth'});
 }
 function ligarGuias(){
@@ -1349,12 +1353,12 @@ function cartaoExercicio(e,i,letra){
       :'<div class="gif-vazio">GIF deste exercício em preparação.</div>')+'</div>'+
     '<div class="sets">'+botoes+'</div>'+
     '<button type="button" class="ex-feito-btn" aria-pressed="false">Marcar exercício como feito</button>'+
-    '<div class="peso-box"><strong>Peso usado</strong><div class="peso-linha">'+
+    '<div class="peso-box"><strong>Peso que você está usando</strong><div class="peso-linha">'+
     '<input class="peso-input" type="text" inputmode="decimal" autocomplete="off" '+
     'placeholder="Ex.: 20 kg" aria-label="Peso usado em '+esc(e.nome)+'" '+
     'value="'+esc(reg?reg.peso:'')+'">'+
     '<button type="button" class="peso-salvar">Salvar</button></div>'+
-    '<p class="peso-info">'+(reg?'Último peso: <b>'+esc(reg.peso)+'</b>':'Anote o peso para eu acompanhar a sua progressão.')+'</p></div>'+
+    '<p class="peso-info">'+(reg?'Peso atual: <b>'+esc(reg.peso)+'</b>':'Anote o peso para eu acompanhar a sua progressão.')+'</p></div>'+
     detalhes+'</article></div>';
 }
 function abrirTreino(letra){
@@ -1487,7 +1491,7 @@ function ligarTreino(){
   });
 }
 function mostrarAtivo(){
-  if(!ATIVO)return;
+  if(!ATIVO)return;var ex=$('#exercicios');if(ex)ex.classList.remove('bloqueado');
   var inicio=new Date(ATIVO.inicio);
   $('#marcadorCard').classList.add('ativo');
   $('#marcadorTexto').textContent='Treino em andamento. Marque as séries conforme fizer e, '+
@@ -1774,7 +1778,7 @@ function fraseAdaptada(f){
 }
 function prepararStory(dados){
   storyUltimo=dados||storyUltimo;
-  try{localStorage.setItem('magoStoryUltimo:'+login,JSON.stringify(storyUltimo));}catch(e){}
+  try{localStorage.setItem('magoStoryUltimo',JSON.stringify(storyUltimo));}catch(e){}
   var resumo=$('#storyResumo');
   if(resumo&&storyUltimo)
     resumo.textContent='Treino '+(storyUltimo.treino||'')+' concluído'+
@@ -1820,7 +1824,7 @@ function ligarStory(){
       $('#storyAviso').textContent='Foto baixada com a moldura. Poste no Instagram e me marque.';
     }
   });
-  try{storyUltimo=JSON.parse(localStorage.getItem('magoStoryUltimo:'+login)||'null');}catch(e){}
+  try{storyUltimo=JSON.parse(localStorage.getItem('magoStoryUltimo')||'null');}catch(e){}
   if(storyUltimo)prepararStory(storyUltimo);else gerarStory();
 }
 function gerarStory(){
@@ -1873,7 +1877,7 @@ function gerarStory(){
       storyArquivo=new File([blob],'story-mago.png',{type:'image/png'});
       var previa=$('#storyPreview');
       previa.src=URL.createObjectURL(blob);previa.classList.remove('hidden');
-      $('#storyPostarBtn').classList.remove('hidden');
+      $('#storyPostarBtn').classList.toggle('hidden',!storyFoto);
     },'image/png');
   }
   var logo=new Image();
