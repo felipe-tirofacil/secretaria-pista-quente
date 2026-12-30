@@ -1238,6 +1238,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
   const [armaAberta, setArmaAberta] = useState<number | null>(null);
   const [docAberto, setDocAberto] = useState<any | null>(null);
+  const [catEvolucao, setCatEvolucao] = useState<string | null>(null);
+  const [provaAberta, setProvaAberta] = useState<number | null>(null);
+  const [encerradasAbertas, setEncerradasAbertas] = useState(false);
   const [mostrarFormDoc, setMostrarFormDoc] = useState(false);
   const [mostrarFormCraf, setMostrarFormCraf] = useState(false);
   const [dadosEdicao, setDadosEdicao] = useState<DadosCraf>(DADOS_CRAF_VAZIOS);
@@ -1817,21 +1820,24 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         )}
       </section>}
 
-      {tab === "competicoes" && <section className="mt-4 space-y-4">
+      {tab === "competicoes" && <section className="mt-4 space-y-2.5">
         <CartaoNotificacoes />
         <p className="px-1 text-sm font-bold text-[var(--dim)]">Competições de {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
-        {competitions.map((c: any) => {
+        {(() => { const renderProva = (c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
           const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
           return (
-            <article key={c.id} className={cardCls}>
+            <article key={c.id} className={`${cardCls} !p-3`}>
               <div className="flex items-start gap-3">
-                <Icone><Trophy className="h-5 w-5" /></Icone>
-                <div className="min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-amber-300"><Trophy className="h-5 w-5" /></span>
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setProvaAberta(provaAberta === c.id ? null : c.id)} aria-expanded={provaAberta === c.id}>
                   <div className="flex flex-wrap items-center gap-2"><h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{c.nome}</h2><SeloProva status={c.status} /></div>
                   <p className="mt-1 flex items-start gap-1.5 text-sm text-[var(--dim)]"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome} · {c.categorias.map(labelCat).join(", ")}{c.escopo === "interclubes" ? " · entre clubes" : ""}</p>
-                </div>
+                  {mine.length > 0 && <p className="mt-0.5 text-xs font-extrabold text-emerald-700">✓ Inscrito: {mine.map((r: any) => r.categoriaLabel).join(", ")}</p>}
+                </button>
+                <span className="shrink-0 text-lg font-extrabold text-[var(--dim)]">{provaAberta === c.id ? "▾" : "▸"}</span>
               </div>
+              {provaAberta === c.id && <>
               {c.descricao && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{c.descricao}</p>}
               {c.escopo === "interclubes" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-4 text-sm">
                 {c.regrasVideoUrl && <a className="font-bold underline" href={c.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras da prova</a>}
@@ -1861,8 +1867,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                   <Trophy className="h-5 w-5" />Inscrever-se
                 </button>
               </div>}
-              <button className={`${btnGhostCls} mt-3 w-full`} onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
-                <Eye className="h-5 w-5" />Ver ranking
+              </>}<button className="mt-2 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-extrabold" onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
+                <Eye className="mr-1 inline h-4 w-4" />Ranking
               </button>
               {ranking?.competition?.id === c.id && <div className="mt-3">
                 <div className="flex flex-wrap items-center gap-2"><p className="font-[family-name:var(--font-display)] font-extrabold">Ranking</p><SeloProva status={ranking.competition.status ?? c.status} /></div>
@@ -1879,7 +1885,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </div>}
             </article>
           );
-        })}
+        };
+        const ativas = competitions.filter((c: any) => c.status !== "encerrada");
+        const encerradas = competitions.filter((c: any) => c.status === "encerrada");
+        return <>{ativas.map(renderProva)}
+          {encerradas.length > 0 && <button type="button" onClick={() => setEncerradasAbertas(!encerradasAbertas)} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-left text-sm font-extrabold">Competições encerradas ({encerradas.length}) <span className="float-right">{encerradasAbertas ? "▾" : "▸"}</span></button>}
+          {encerradasAbertas && encerradas.map(renderProva)}</>;
+        })()}
         {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto={`Quando ${clubeAtual?.nome ?? "o clube"} publicar uma prova, ela aparece aqui para inscrição.`} /></div>}
       </section>}
 
@@ -1910,39 +1922,35 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         }).filter(Boolean);
         return <section className="mt-4 space-y-3">
         <p className="px-1 text-sm font-bold text-[var(--dim)]">Histórico em {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
-        {resumos.length > 0 && <div className={`${cardCls} !p-3`}>
-          <p className="font-[family-name:var(--font-display)] font-extrabold">Sua evolução</p>
-          <div className="mt-2 grid gap-2">
-            {resumos.map((x: any) => <div key={x.cat} className="rounded-xl bg-[var(--bg)] px-3 py-2 text-sm">
-              <p className="font-extrabold">{x.label} <span className="font-semibold text-[var(--dim)]">· {x.total} prova{x.total > 1 ? "s" : ""}{x.ultima.colocacao ? ` · última: ${medalha(x.ultima.colocacao)} ${x.ultima.colocacao}º de ${x.ultima.totalCategoria}` : ""}</span></p>
-              <p className="text-[var(--dim)]">Melhor: <strong className="text-[var(--text)]">{x.melhorPontos} pts{x.melhorTempoMs !== null ? ` · ${fmtSeg(x.melhorTempoMs)}` : ""}</strong> · Média últimas {Math.min(3, x.total)}: <strong className="text-[var(--text)]">{x.mediaPontos.toFixed(1).replace(".", ",")} pts{x.mediaTempoMs !== null ? ` · ${fmtSeg(x.mediaTempoMs)}` : ""}</strong></p>
-
-              {(() => {
-                const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
-                const tempos = rows.map((r: any) => r.tempoMs).filter((t: any) => t !== null);
-                const minT = tempos.length ? Math.min(...tempos) : 0; const maxT = tempos.length ? Math.max(...tempos) : 1;
-                const pontosLinha = rows.map((r: any, i: number) => r.tempoMs === null ? null : `${rows.length === 1 ? 150 : 12 + i * (276 / (rows.length - 1))},${maxT === minT ? 22 : 6 + ((r.tempoMs - minT) / (maxT - minT)) * 32}`).filter(Boolean).join(" ");
-                const metaPontos = x.melhorPontos + 1;
-                const metaTempoMs = x.melhorTempoMs !== null ? Math.max(0, x.melhorTempoMs - 500) : null;
-                return <div className="mt-2">
-                  <div className="flex items-end gap-1.5" aria-label={`Gráfico de pontos em ${x.label}`}>
-                    {rows.map((r: any) => <div key={r.id} className="flex flex-1 flex-col items-center gap-0.5">
-                      <span className="text-[10px] font-extrabold">{r.pontuacaoFinal}</span>
-                      <div className={`w-full rounded-t-md ${r.id === x.ultima.id ? "bg-amber-400" : "bg-[#0b2239]"}`} style={{ height: `${Math.max(8, (r.pontuacaoFinal / maxP) * 44)}px` }} />
-                      <span className="text-[9px] text-[var(--dim)]">{fmtData(r.competicaoData || "").slice(0, 5)}</span>
-                    </div>)}
-                  </div>
-                  {tempos.length > 1 && <svg viewBox="0 0 300 46" className="mt-1 h-11 w-full" role="img" aria-label={`Gráfico de tempo em ${x.label}, menor é melhor`}>
-                    <polyline points={pontosLinha} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                    {rows.map((r: any, i: number) => r.tempoMs === null ? null : <circle key={r.id} cx={rows.length === 1 ? 150 : 12 + i * (276 / (rows.length - 1))} cy={maxT === minT ? 22 : 6 + ((r.tempoMs - minT) / (maxT - minT)) * 32} r="4" fill="#16a34a" />)}
-                  </svg>}
-                  <p className="text-[11px] font-semibold text-[var(--dim)]">Barras: pontos · linha verde: tempo (mais baixo, melhor)</p>
-                  <p className="mt-1 text-sm font-bold">🏆 Recorde pessoal: {x.melhorPontos} pts{x.melhorTempoMs !== null ? ` · ${fmtSeg(x.melhorTempoMs)}` : ""}{x.sequenciaPodios > 1 ? ` · 🔥 ${x.sequenciaPodios} pódios seguidos` : x.sequenciaPodios === 1 ? " · você está no pódio" : ""}</p>
-                  <p className="text-sm font-semibold text-green-700">🎯 Próxima meta: fazer {metaPontos} pts{metaTempoMs !== null ? ` ou baixar o tempo para ${fmtSeg(metaTempoMs)}` : ""}. Você está perto — uma prova de cada vez.</p>
-                </div>;
-              })()}            </div>)}
-          </div>
-        </div>}
+        {resumos.length > 0 && (() => {
+          const x = resumos.find((r: any) => r.cat === catEvolucao) ?? resumos[0];
+          const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
+          return <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b2239] to-[#123a5f] p-4 text-white shadow-lg">
+            <div className="flex items-end justify-between gap-2">
+              <div><p className="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Sua evolução</p>
+              <p className="font-[family-name:var(--font-display)] text-xl font-extrabold leading-tight">{x.label}</p></div>
+              {x.ultima.colocacao && <div className="text-right"><p className="text-3xl font-extrabold leading-none text-amber-300">{medalha(x.ultima.colocacao)} {x.ultima.colocacao}º</p><p className="text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
+            </div>
+            {resumos.length > 1 && <div className="mt-3 flex flex-wrap gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${r.cat === x.cat ? "bg-amber-400 text-[#0b2239]" : "bg-white/10 text-white/80"}`}>{r.label}</button>)}</div>}
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="text-2xl font-extrabold leading-none">{x.melhorPontos}</p><p className="mt-1 text-[10px] font-extrabold uppercase tracking-wide text-white/65">Recorde pts</p></div>
+              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="text-2xl font-extrabold leading-none">{x.melhorTempoMs !== null ? fmtSeg(x.melhorTempoMs) : "—"}</p><p className="mt-1 text-[10px] font-extrabold uppercase tracking-wide text-white/65">Melhor tempo</p></div>
+              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="text-2xl font-extrabold leading-none">{x.mediaPontos.toFixed(0)}</p><p className="mt-1 text-[10px] font-extrabold uppercase tracking-wide text-white/65">Média pts</p></div>
+            </div>
+            <div className="mt-4 flex items-end gap-2 border-b border-white/25 pb-0" role="img" aria-label={`Pontos por prova em ${x.label}`}>
+              {rows.map((r: any) => <div key={r.id} className="flex flex-1 flex-col items-center justify-end gap-1">
+                <span className={`text-xs font-extrabold ${r.id === x.ultima.id ? "text-amber-300" : "text-white/85"}`}>{r.pontuacaoFinal}</span>
+                <div className={`w-full max-w-12 rounded-t-lg ${r.id === x.ultima.id ? "bg-amber-400" : "bg-white/35"}`} style={{ height: `${Math.max(14, (r.pontuacaoFinal / maxP) * 96)}px` }} />
+              </div>)}
+            </div>
+            <div className="mt-1.5 flex gap-2">{rows.map((r: any) => <div key={r.id} className="flex-1 text-center"><p className="text-[10px] font-bold text-white/70">{fmtData(r.competicaoData || "").slice(0, 5)}</p><p className="text-[10px] text-white/50">{r.tempo ?? ""}</p></div>)}</div>
+            <p className="mt-1 text-[11px] font-semibold text-white/60">Pontos por prova · barra dourada é a última · tempo embaixo da data</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-2xl bg-amber-400/15 px-3 py-2"><p className="text-[10px] font-extrabold uppercase tracking-wide text-amber-300">🏆 Recorde</p><p className="text-sm font-extrabold">{x.melhorPontos} pts{x.sequenciaPodios > 1 ? ` · 🔥 ${x.sequenciaPodios} pódios seguidos` : ""}</p></div>
+              <div className="rounded-2xl bg-emerald-400/15 px-3 py-2"><p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">🎯 Próxima meta</p><p className="text-sm font-extrabold">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p></div>
+            </div>
+          </div>;
+        })()}
         {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
           return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-left font-bold text-white shadow">
             🏁 Próxima competição: {proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}
@@ -1964,8 +1972,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     {r.colocacao && <span className="shrink-0 rounded-full bg-[#0b2239] px-2.5 py-1 text-xs font-extrabold text-amber-300">{medalha(r.colocacao)} {r.colocacao}º de {r.totalCategoria}</span>}
                   </div>
                   <p className="text-sm text-[var(--dim)]">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel} · {descricaoArma(r)}</p>
-                  <p className="mt-1 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}` : r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito, aguardando check-in"}</p>
-                  {anterior && <p className="mt-1 text-xs font-semibold text-[var(--dim)]">Vs. prova anterior ({anterior.categoriaLabel}):{" "}
+                  {r.pontuacaoFinal !== null ? <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="text-xl font-extrabold leading-none">{r.pontuacaoFinal}</p><p className="text-[9px] font-extrabold uppercase tracking-wide text-[var(--dim)]">Pontos</p></div>
+                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="text-xl font-extrabold leading-none">{r.tempo}</p><p className="text-[9px] font-extrabold uppercase tracking-wide text-[var(--dim)]">Tempo</p></div>
+                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="text-xl font-extrabold leading-none">{r.colocacao ? `${r.colocacao}º` : "—"}</p><p className="text-[9px] font-extrabold uppercase tracking-wide text-[var(--dim)]">Posição</p></div>
+                  </div> : <p className="mt-1 text-sm font-semibold">{r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito, aguardando check-in"}</p>}
+                  {r.penalidade > 0 && <p className="mt-1 text-xs font-bold text-red-600">Penalidade: −{r.penalidade} pts</p>}
+                  {anterior && <p className="mt-1 text-xs font-semibold text-[var(--dim)]">Contra a prova anterior:{" "}
                     <span className={dPontos! > 0 ? "text-green-600" : dPontos! < 0 ? "text-red-600" : ""}>{dPontos! > 0 ? "▲" : dPontos! < 0 ? "▼" : "="} {dPontos! > 0 ? "+" : ""}{dPontos} pts</span>
                     {dTempo !== null && <> · <span className={dTempo < 0 ? "text-green-600" : dTempo > 0 ? "text-red-600" : ""}>{dTempo < 0 ? "▲" : dTempo > 0 ? "▼" : "="} {dTempo > 0 ? "+" : dTempo < 0 ? "−" : ""}{fmtSeg(dTempo)} no tempo</span></>}
                     {dPos !== null && dPos !== 0 && <> · <span className={dPos > 0 ? "text-green-600" : "text-red-600"}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{dPos === 1 || dPos === -1 ? "ão" : "ões"}</span></>}
