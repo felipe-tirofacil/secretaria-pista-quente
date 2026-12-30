@@ -2857,7 +2857,7 @@ const server = Bun.serve({
           }
           savePush(store);
           const teste = await enviarPushMago({
-            title: "🔔 Notificações ativadas",
+            title: "Notificações ativadas",
             body: "Você será avisado quando aluno iniciar e finalizar treino, registrar carga e mandar observação.",
             url: "/painel/", tag: "mago-teste",
           }, sub.endpoint);
@@ -2866,7 +2866,7 @@ const server = Bun.serve({
         if (body.acao === "teste") {
           const endpoint = String(body.endpoint ?? "");
           const r = await enviarPushMago({
-            title: "🔔 Teste MAGO",
+            title: "Teste MAGO",
             body: "Notificação de teste do painel. Está funcionando neste aparelho.",
             url: "/painel/", tag: "mago-teste",
           }, endpoint || undefined);
@@ -2926,7 +2926,7 @@ const server = Bun.serve({
           todos[usuario] = [...registros, novo];
           saveTreinos(todos);
           notificarFelipe(`treino-iniciado:${novo.id}`, {
-            title: "🏋️ Treino iniciado",
+            title: "Treino iniciado",
             body: `${ALUNAS[usuario].nome} começou o Treino ${treino}.`,
             url: "/painel/", tag: `mago-treino-${usuario}`,
           });
@@ -2970,7 +2970,7 @@ const server = Bun.serve({
             saveObservacoes(todasObs);
           }
           notificarFelipe(`treino-finalizado:${registro.id}`, {
-            title: "✅ Treino finalizado",
+            title: "Treino finalizado",
             body: `${ALUNAS[usuario].nome} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Observação: " + observacao.slice(0, 180) : ""}`,
             url: "/painel/", tag: `mago-treino-${usuario}`,
           });
@@ -3023,7 +3023,7 @@ const server = Bun.serve({
         savePesos(todos);
         // Carga: no máximo 1 aviso a cada 10 minutos por aluno.
         notificarFelipe(`carga:${usuario}:${Math.floor(Date.now() / 600000)}`, {
-          title: "🏋️ Carga registrada",
+          title: "Carga registrada",
           body: `${ALUNAS[usuario].nome} · Treino ${treino} · ${exercicio}: ${peso}.`,
           url: "/painel/", tag: `mago-carga-${usuario}`,
         });
@@ -3408,7 +3408,7 @@ const server = Bun.serve({
         saveObservacoes(todas);
         const notificado = enviar
           ? notificarFelipe(`observacao:${usuario}:${nova.criadoEm}`, {
-              title: `💬 ${ALUNAS[usuario].nome}${treino ? " · Treino " + treino : ""}`,
+              title: `${ALUNAS[usuario].nome}${treino ? " · Treino " + treino : ""}`,
               body: texto.slice(0, 180),
               url: "/painel/", tag: `mago-obs-${usuario}`,
             })
