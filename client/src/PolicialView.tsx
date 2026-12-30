@@ -989,6 +989,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "O banco guarda registros balísticos de elementos de munição ligados a crimes, para subsidiar apurações, com gestão da unidade oficial de perícia criminal. Sigilo e vedação de comercialização protegem essa base.",
     fonte: "Lei 10.826/2003, art. 34-A, §§ 2º a 5º — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, o Sinarm, instituído no âmbito da Polícia Federal, tem entre suas competências:",
+    opcoes: ["Identificar características e propriedade das armas de fogo mediante cadastro, cadastrar armas produzidas, importadas e vendidas no País e as autorizações de porte expedidas pela Polícia Federal", "Aplicar penas de prisão a quem portar arma sem autorização", "Substituir o registro das Forças Armadas e Auxiliares, alcançando também as armas dos registros próprios delas"],
+    certa: 0,
+    explicacao: "O Sinarm é cadastro nacional: características e propriedade, armas produzidas, importadas e vendidas, portes, transferências, extravios, apreensões e armeiros. As armas das Forças Armadas e Auxiliares, nos registros próprios delas, ficam fora dessas disposições.",
+    fonte: "Lei 10.826/2003, arts. 1º e 2º — questão própria" },
+  { pergunta: "Arma de fogo utilizada em entidade desportiva legalmente constituída. Pela Lei 10.826/2003:",
+    opcoes: ["Pode ser guardada de qualquer forma, sem regra de armazenagem", "Deve obedecer às condições de uso e de armazenagem estabelecidas pelo órgão competente, respondendo o possuidor ou o autorizado a portar a arma pela sua guarda, na forma do regulamento", "Passa a ser propriedade do clube, sem responsável pela guarda"],
+    certa: 1,
+    explicacao: "Entidade desportiva não é terra sem lei: uso e armazenagem seguem as condições do órgão competente e quem possui ou está autorizado a portar responde pela guarda da arma.",
+    fonte: "Lei 10.826/2003, art. 8º — questão própria" },
 
 ];
 
@@ -1258,6 +1268,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "Sem oficial no posto imediatamente abaixo em condições de acesso, a quota compulsória não é aplicada. A regra amarra a quota à existência de quem possa ocupar a vaga de promoção.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 98, § 4º — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, na indicação para a quota compulsória, inicialmente são apreciados os requerimentos dos oficiais da ativa que:",
+    opcoes: ["Contem, no mínimo, 20 anos de efetivo serviço prestado à Corporação e peçam a inclusão, com atendimento, por prioridade em cada posto, aos mais idosos", "Contem 5 anos de serviço e sejam os mais novos do posto", "Peçam a inclusão sem qualquer tempo mínimo de serviço"],
+    certa: 0,
+    explicacao: "A quota compulsória começa pelos voluntários: oficial da ativa com pelo menos 20 anos de efetivo serviço que pede a inclusão. Entre eles, a prioridade em cada posto é dos mais idosos.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 99, I — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a lista dos oficiais destinados a integrarem a quota compulsória é organizada:",
+    opcoes: ["Até 31 de dezembro de cada ano, sem notificação aos indicados", "Até 31 de janeiro de cada ano, pelo órgão competente da Polícia Militar, e os indicados são notificados imediatamente, podendo apresentar recurso no prazo previsto no Estatuto", "Somente quando o oficial pedir, sem prazo anual"],
+    certa: 1,
+    explicacao: "A lista anual sai até 31 de janeiro. Quem é indicado é notificado imediatamente e pode recorrer no prazo do art. 49, § 1º, item 1. Oficial agregado por extravio ou deserção não é relacionado.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 100, caput e §§ 1º e 2º — questão própria" },
 
 ];
 
@@ -1473,6 +1493,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "Quem instaurou decide de forma fundamentada em 15 dias, depois de apreciar o Conselho, a prova, a defesa e o relatório. Os 45 dias são o prazo do Comandante Geral para a decisão final, no artigo seguinte.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 81 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, na decisão do Conselho de Disciplina, a autoridade instauradora:",
+    opcoes: ["Considerará a acusação procedente, procedente em parte ou improcedente, propondo ao Comandante Geral, conforme o caso, as sanções administrativas cabíveis, com publicação em boletim", "Aplicará ela mesma a expulsão, sem propor nada ao Comandante Geral", "Decidirá sem publicar a decisão"],
+    certa: 0,
+    explicacao: "A autoridade instauradora julga a acusação procedente, procedente em parte ou improcedente e propõe ao Comandante Geral as sanções cabíveis. A decisão é publicada em boletim; a decisão final é do Comandante Geral.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 82 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, recebidos os autos do Conselho de Disciplina, o Comandante Geral:",
+    opcoes: ["Tem 15 dias para decidir, com recurso sempre cabível", "Dentro de 45 dias, fundamentando seu despacho, emitirá a decisão final, da qual não caberá recurso, salvo a hipótese do § 3º do art. 138 da Constituição do Estado", "Não decide, apenas arquiva os autos"],
+    certa: 1,
+    explicacao: "O prazo de 45 dias é do Comandante Geral para a decisão final fundamentada. Dela não cabe recurso, exceto a hipótese prevista no § 3º do art. 138 da Constituição estadual. Os 15 dias são da autoridade instauradora.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 83 — questão própria" },
 
 ];
 
@@ -1780,6 +1810,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "É a garantia de acesso ao Judiciário: lesão e também ameaça a direito podem ser levadas ao juiz, e lei nenhuma pode fechar essa porta. Por isso ato administrativo ilegal pode ser questionado em juízo.",
     fonte: "Constituição Federal, art. 5º, XXXV — questão própria" },
+  { pergunta: "Pela Constituição, a lei nova:",
+    opcoes: ["Pode prejudicar direito adquirido, ato jurídico perfeito e coisa julgada", "Não prejudicará o direito adquirido, o ato jurídico perfeito e a coisa julgada", "Só protege a coisa julgada, nunca o direito adquirido"],
+    certa: 1,
+    explicacao: "É a proteção da segurança jurídica: direito adquirido, ato jurídico perfeito e coisa julgada não são atingidos por lei posterior. Mudança de regra vale para o futuro, sem desfazer o que já se consolidou.",
+    fonte: "Constituição Federal, art. 5º, XXXVI — questão própria" },
+  { pergunta: "Pela Constituição, quanto a juízo ou tribunal de exceção:",
+    opcoes: ["É permitido criar tribunal só para julgar um caso determinado", "Não haverá juízo ou tribunal de exceção", "Tribunal de exceção só é proibido em tempo de paz"],
+    certa: 1,
+    explicacao: "Ninguém é julgado por órgão criado para o seu caso. O julgamento cabe ao juiz natural, previsto antes do fato, e não a juízo ou tribunal de exceção.",
+    fonte: "Constituição Federal, art. 5º, XXXVII — questão própria" },
 
 ];
 
@@ -2006,6 +2046,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "Qualquer pessoa pode levar o fato ao Ministério Público por escrito, com fato, autoria, tempo, lugar e elementos de convicção. Quem oferece a denúncia continua sendo o Ministério Público.",
     fonte: "CPP, art. 27 — questão própria" },
+  { pergunta: "Crime de ação pública e o Ministério Público não intentou a ação no prazo legal. Pelo CPP:",
+    opcoes: ["Ninguém mais pode agir e o caso acaba", "Será admitida ação privada, cabendo ao Ministério Público aditar a queixa, repudiá-la e oferecer denúncia substitutiva, intervir no processo e, na negligência do querelante, retomar a ação como parte principal", "A autoridade policial passa a oferecer a denúncia"],
+    certa: 1,
+    explicacao: "É a ação privada subsidiária da pública: a inércia do Ministério Público no prazo abre espaço para a queixa do ofendido, sem tirar o Ministério Público do processo. No relatório, datas e prazos bem registrados mostram essa passagem.",
+    fonte: "CPP, art. 29 — questão própria" },
+  { pergunta: "Nos crimes de ação privada, pelo CPP, cabe intentar a ação:",
+    opcoes: ["Ao ofendido ou a quem tenha qualidade para representá-lo", "Somente ao Ministério Público, por denúncia", "A qualquer pessoa do povo, mesmo sem relação com o fato"],
+    certa: 0,
+    explicacao: "Ação privada é do ofendido, ou de quem tem qualidade para representá-lo, por meio de queixa. Morre o ofendido ou ele é declarado ausente por decisão judicial, o direito passa ao cônjuge, ascendente, descendente ou irmão.",
+    fonte: "CPP, arts. 30 e 31 — questão própria" },
 
 ];
 
@@ -2212,6 +2262,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 1,
     explicacao: "Em cruzamento sem sinalização, a preferência é de quem circula por rodovia ou rotatória e, nos demais casos, de quem vem da direita. Desrespeitar essa preferência, ou a placa de Dê a Preferência, é infração grave com multa.",
     fonte: "CTB (Lei 9.503/1997), art. 215 — questão própria" },
+  { pergunta: "Entrar ou sair de áreas lindeiras sem estar adequadamente posicionado para ingresso na via e sem as precauções com a segurança de pedestres e de outros veículos é infração:",
+    opcoes: ["Leve, com multa", "Média, com multa", "Gravíssima, com suspensão do direito de dirigir"],
+    certa: 1,
+    explicacao: "Quem sai de garagem, posto ou área lindeira tem de se posicionar e cuidar de pedestres e outros veículos. Fazer isso sem posicionamento e sem precaução é infração média, com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 216 — questão própria" },
+  { pergunta: "Entrar ou sair de fila de veículos estacionados sem dar preferência de passagem a pedestres e a outros veículos é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Leve, sem multa"],
+    certa: 0,
+    explicacao: "Ao sair da fila de estacionados, a preferência é do pedestre e de quem já circula. Entrar ou sair sem dar essa preferência é infração média, com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 217 — questão própria" },
 
 ];
 
@@ -2413,6 +2473,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "É o roubo impróprio: a violência ou grave ameaça vem logo depois da subtração, para garantir a impunidade ou ficar com a coisa. No relatório, registrar a ordem dos fatos, subtração primeiro e violência em seguida, é o que mostra esse enquadramento.",
     fonte: "Código Penal, art. 157, § 1º — questão própria" },
+  { pergunta: "Pessoa ameaça gravemente a vítima para obrigá-la a transferir dinheiro para a conta do agressor. Pelo Código Penal, a conduta é, em regra:",
+    opcoes: ["Furto, porque houve subtração sem violência", "Extorsão, porque constrange alguém, mediante violência ou grave ameaça e com intuito de obter indevida vantagem econômica, a fazer alguma coisa", "Apenas ameaça, sem crime contra o patrimônio"],
+    certa: 1,
+    explicacao: "Na extorsão, a vantagem depende de uma conduta da vítima constrangida, como transferir o dinheiro, assinar ou entregar a senha. No roubo, o agente subtrai a coisa; aqui, ele obriga a vítima a agir.",
+    fonte: "Código Penal, art. 158, caput — questão própria" },
+  { pergunta: "Pessoa sequestra a vítima para exigir da família o pagamento de resgate como condição da libertação. O crime é:",
+    opcoes: ["Sequestro e cárcere privado comum, sem finalidade patrimonial", "Extorsão mediante sequestro, porque sequestra pessoa com o fim de obter qualquer vantagem, como condição ou preço do resgate", "Furto qualificado pelo concurso de pessoas"],
+    certa: 1,
+    explicacao: "O que marca a extorsão mediante sequestro é a privação da liberdade como preço ou condição do resgate. Registrar exigência, valores, contatos e tempo de cativeiro ajuda a mostrar essa finalidade.",
+    fonte: "Código Penal, art. 159, caput — questão própria" },
 
 ];
 
