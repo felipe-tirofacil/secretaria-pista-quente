@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Crosshair,
-  Download, Eye, FileBadge2, FileText, Fingerprint, Flag, Flame, History, Home, IdCard, KeyRound, Medal, Target,
+  Download, Eye, EyeOff, FileBadge2, FileText, Fingerprint, Flag, Flame, History, Home, IdCard, KeyRound, Medal, Target,
   Image as ImageIcon, Lock, LogOut, MapPin, Route,
   Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
   Trophy, Upload, X,
@@ -1915,8 +1915,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                   <Trophy className="h-5 w-5" />Inscrever-se
                 </button>
               </div>}
-              </>}<button className="mt-2 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-extrabold" onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
-                <Eye className="mr-1 inline h-4 w-4" />Ranking
+              </>}<button type="button" aria-expanded={ranking?.competition?.id === c.id} className="mt-2 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-extrabold" onClick={async () => { if (ranking?.competition?.id === c.id) { setRanking(null); return; } const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
+                {ranking?.competition?.id === c.id ? <><EyeOff className="mr-1 inline h-4 w-4" />Fechar ranking</> : <><Eye className="mr-1 inline h-4 w-4" />Ranking</>}
               </button>
               {ranking?.competition?.id === c.id && <div className="mt-3">
                 <div className="flex flex-wrap items-center gap-2"><p className="font-[family-name:var(--font-display)] font-extrabold">Ranking</p><SeloProva status={ranking.competition.status ?? c.status} /></div>
