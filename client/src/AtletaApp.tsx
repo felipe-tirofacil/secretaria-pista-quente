@@ -1969,7 +1969,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             ultima: rows[0] };
         }).filter(Boolean);
         return <section className="mt-4 space-y-3">
-        <p className="truncate whitespace-nowrap px-1 text-[clamp(12px,3.6vw,14px)] font-bold text-[var(--dim)]">Histórico · {clubeAtual?.nome ?? "seu clube"}</p>
+        <p className="truncate whitespace-nowrap px-1 text-center text-[clamp(12px,3.6vw,14px)] font-bold text-[var(--dim)]">Histórico · {clubeAtual?.nome ?? "seu clube"}</p>
         {resumos.length > 0 && (() => {
           const x = resumos.find((r: any) => r.cat === catEvolucao) ?? resumos[0];
           const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
@@ -1979,7 +1979,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <p className="truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(17px,5.2vw,20px)] font-extrabold leading-tight">{x.label}</p></div>
               {x.ultima.colocacao && <div className="shrink-0 text-right"><p className="whitespace-nowrap text-[clamp(24px,7.5vw,30px)] font-extrabold leading-none text-amber-300">{medalha(x.ultima.colocacao)} {x.ultima.colocacao}º</p><p className="whitespace-nowrap text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
             </div>
-            {resumos.length > 1 && <div className="mt-3 flex flex-wrap gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[clamp(11px,3.4vw,12px)] font-extrabold ${r.cat === x.cat ? "bg-amber-400 text-[#0b2239]" : "bg-white/10 text-white/80"}`}>{r.label}</button>)}</div>}
+            {resumos.length > 1 && <div className="mt-3 flex justify-center gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-center text-[clamp(11px,3.4vw,12px)] font-extrabold ${r.cat === x.cat ? "bg-amber-400 text-[#0b2239]" : "bg-white/10 text-white/80"}`}>{r.label}</button>)}</div>}
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="whitespace-nowrap text-[clamp(20px,6.2vw,24px)] font-extrabold leading-none">{x.melhorPontos}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Recorde pts</p></div>
               <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="whitespace-nowrap text-[clamp(18px,5.6vw,24px)] font-extrabold leading-none">{x.melhorTempoMs !== null ? fmtSeg(x.melhorTempoMs) : "—"}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Melhor tempo</p></div>
@@ -1992,15 +1992,15 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </div>)}
             </div>
             <div className="mt-1.5 flex gap-2">{rows.map((r: any) => <div key={r.id} className="flex-1 text-center"><p className="text-[10px] font-bold text-white/70">{fmtData(r.competicaoData || "").slice(0, 5)}</p><p className="text-[10px] text-white/50">{r.tempo ?? ""}</p></div>)}</div>
-            <p className="mt-1 truncate whitespace-nowrap text-[clamp(10px,3.2vw,11px)] font-semibold text-white/60">Pontos por prova · dourada = última</p>
+            <p className="mt-1 truncate whitespace-nowrap text-center text-[clamp(10px,3.2vw,11px)] font-semibold text-white/60">Pontos por prova · dourada = última</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-2xl bg-amber-400/15 px-3 py-2"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-amber-300">🏆 Recorde</p><p className="whitespace-nowrap text-[clamp(14px,4.4vw,16px)] font-extrabold leading-snug">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 && <p className="whitespace-nowrap text-[clamp(10px,3vw,13px)] font-extrabold leading-snug">🔥 {x.sequenciaPodios} pódios seguidos</p>}</div>
-              <div className="min-w-0 rounded-2xl bg-emerald-400/15 px-3 py-2"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">🎯 Próxima meta</p><p className="whitespace-nowrap text-[clamp(12px,3.6vw,16px)] font-extrabold leading-snug">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p></div>
+              <div className="min-w-0 rounded-2xl bg-amber-400/15 px-3 py-2 text-center"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-amber-300">🏆 Recorde</p><p className="whitespace-nowrap text-[clamp(14px,4.4vw,16px)] font-extrabold leading-snug">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 && <p className="whitespace-nowrap text-[clamp(10px,3vw,13px)] font-extrabold leading-snug">🔥 {x.sequenciaPodios} pódios seguidos</p>}</div>
+              <div className="min-w-0 rounded-2xl bg-emerald-400/15 px-3 py-2 text-center"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">🎯 Próxima meta</p><p className="whitespace-nowrap text-[clamp(12px,3.6vw,16px)] font-extrabold leading-snug">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p></div>
             </div>
           </div>;
         })()}
         {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
-          return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-left font-bold text-white shadow">
+          return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-center font-bold text-white shadow">
             <span className="block truncate whitespace-nowrap">🏁 {proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}</span>
             <span className="block truncate whitespace-nowrap text-sm font-semibold text-amber-300">Dispute sua meta · toque para ver</span>
           </button> : null; })()}
