@@ -173,6 +173,36 @@ describe("competição do clube — fluxo completo", () => {
     expect(reg.status).toBe("checkin");
   });
 
+  test("tabela fixa gera saldo devido e cancelar estorna", async () => {
+    const fora = await call("/api/clube/competicoes", cookieClube, {
+      nome: "Prova Fora Tabela", categorias: ["pistola"], publicar: true, valorCentavos: 3500,
+    });
+    expect(fora.status).toBe(400);
+    const criada = await call("/api/clube/competicoes", cookieClube, {
+      nome: "Prova Paga Tabela", data: "2027-02-10", hora: "10:30", local: "Clube Teste",
+      categorias: ["pistola"], publicar: true, valorCentavos: 9000, vagas: 10,
+    });
+    expect(criada.status).toBe(200);
+    expect(criada.data.competicao.parteClubeCentavos).toBe(6500);
+    expect(criada.data.competicao.parteTiroFacilCentavos).toBe(2500);
+    const pagaId = criada.data.competicao.id;
+    expect((await call(`/api/atleta/competicoes/${pagaId}/inscrever`, cookieAtleta, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
+    })).status).toBe(200);
+    expect((await call(`/api/clube/competicoes/${pagaId}/inscrever-na-hora`, cookieClube, {
+      nome: "Walkin Pago", categoria: "pistola", origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
+    })).status).toBe(200);
+    let lista = await call("/api/clube/competicoes", cookieClube);
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(5000);
+    expect(lista.data.financeiro.inscricoesPagas).toBe(2);
+    expect(lista.data.financeiro.totalParteClubeCentavos).toBe(13000);
+    const walkin = lista.data.competicoes.find((c: any) => c.id === pagaId).inscricoes.find((r: any) => r.nome === "Walkin Pago");
+    expect((await call(`/api/clube/competicoes/inscricoes/${walkin.id}/cancelar`, cookieClube, {})).status).toBe(200);
+    lista = await call("/api/clube/competicoes", cookieClube);
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(2500);
+    expect(lista.data.financeiro.lancamentos.find((l: any) => l.registrationId === walkin.id).status).toBe("estornado");
+  });
+
   test("prova encerrada não aceita inscrição na hora", async () => {
     expect((await call(`/api/clube/competicoes/${compId}/encerrar`, cookieClube, {})).status).toBe(200);
     const tarde = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {

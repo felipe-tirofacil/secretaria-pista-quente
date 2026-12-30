@@ -395,6 +395,17 @@ CREATE TABLE IF NOT EXISTS club_competition_registrations (
 CREATE INDEX IF NOT EXISTS club_registrations_competition_idx ON club_competition_registrations (competition_id);
 CREATE INDEX IF NOT EXISTS club_registrations_athlete_idx ON club_competition_registrations (athlete_id);
 CREATE INDEX IF NOT EXISTS club_registrations_subscriber_idx ON club_competition_registrations (subscriber_email);
+CREATE TABLE IF NOT EXISTS club_competition_financial_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  competition_id INTEGER NOT NULL, registration_id INTEGER NOT NULL UNIQUE,
+  athlete_id INTEGER, nome TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT '',
+  valor_centavos INTEGER NOT NULL, parte_clube_centavos INTEGER NOT NULL,
+  parte_tiro_facil_centavos INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pendente',
+  competencia TEXT NOT NULL DEFAULT '', settled_at INTEGER, cancelled_at INTEGER,
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS club_comp_financial_registration_unique ON club_competition_financial_entries (registration_id);
+CREATE INDEX IF NOT EXISTS club_comp_financial_club_idx ON club_competition_financial_entries (subscriber_email, status);
+CREATE INDEX IF NOT EXISTS club_comp_financial_competition_idx ON club_competition_financial_entries (competition_id);
 CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,

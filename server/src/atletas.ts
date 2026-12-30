@@ -225,6 +225,69 @@ export function publicDocument(d: typeof schema.athleteDocuments.$inferSelect) {
 export function parseCategorias(raw: string): string[] {
   try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter(isCategoria) : []; } catch { return []; }
 }
+// Tabela fixa aprovada por Felipe em 30/12/2026: valor da
+// inscrição -> parte da Tiro Fácil. O restante é do clube.
+export const TABELA_INSCRICAO_COMPETICAO = [
+  { valorCentavos: 0, parteTiroFacilCentavos: 0 },
+  { valorCentavos: 3000, parteTiroFacilCentavos: 1000 },
+  { valorCentavos: 4000, parteTiroFacilCentavos: 1300 },
+  { valorCentavos: 5000, parteTiroFacilCentavos: 1500 },
+  { valorCentavos: 6000, parteTiroFacilCentavos: 1700 },
+  { valorCentavos: 7000, parteTiroFacilCentavos: 2000 },
+  { valorCentavos: 8000, parteTiroFacilCentavos: 2300 },
+  { valorCentavos: 9000, parteTiroFacilCentavos: 2500 },
+  { valorCentavos: 10000, parteTiroFacilCentavos: 2500 },
+] as const;
+export function divisaoInscricaoCompeticao(valorCentavos: unknown) {
+  const valor = Math.round(Number(valorCentavos));
+  const faixa = TABELA_INSCRICAO_COMPETICAO.find((x) => x.valorCentavos === valor);
+  if (!faixa) return null;
+  return { valorCentavos: faixa.valorCentavos, parteTiroFacilCentavos: faixa.parteTiroFacilCentavos, parteClubeCentavos: faixa.valorCentavos - faixa.parteTiroFacilCentavos };
+}
+export function competenciaFinanceira(data = new Date()) {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+}
+export async function registrarFinanceiroInscricao(input: {
+  subscriberEmail: string; competitionId: number; registrationId: number; athleteId?: number | null;
+  nome: string; categoria: string; valorCentavos: number;
+}) {
+  const divisao = divisaoInscricaoCompeticao(input.valorCentavos);
+  if (!divisao || divisao.valorCentavos === 0) return null;
+  const [row] = await getDb().insert(schema.clubCompetitionFinancialEntries).values({
+    subscriberEmail: input.subscriberEmail, competitionId: input.competitionId,
+    registrationId: input.registrationId, athleteId: input.athleteId ?? null,
+    nome: input.nome, categoria: input.categoria, ...divisao,
+    status: "pendente", competencia: competenciaFinanceira(),
+  }).onConflictDoNothing().returning();
+  return row ?? null;
+}
+export async function estornarFinanceiroInscricao(registrationId: number) {
+  await getDb().update(schema.clubCompetitionFinancialEntries)
+    .set({ status: "estornado", cancelledAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(schema.clubCompetitionFinancialEntries.registrationId, registrationId), eq(schema.clubCompetitionFinancialEntries.status, "pendente")));
+}
+export function publicFinancialEntry(r: typeof schema.clubCompetitionFinancialEntries.$inferSelect, competicaoNome = "") {
+  return {
+    id: r.id, competitionId: r.competitionId, competicaoNome, registrationId: r.registrationId,
+    athleteId: r.athleteId, nome: r.nome, categoria: r.categoria,
+    categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria,
+    valorCentavos: r.valorCentavos, parteClubeCentavos: r.parteClubeCentavos,
+    parteTiroFacilCentavos: r.parteTiroFacilCentavos, status: r.status,
+    competencia: r.competencia, createdAt: r.createdAt?.toISOString() ?? null,
+    settledAt: r.settledAt?.toISOString() ?? null, cancelledAt: r.cancelledAt?.toISOString() ?? null,
+  };
+}
+export function resumoFinanceiroCompeticoes(rows: ReturnType<typeof publicFinancialEntry>[]) {
+  const validos = rows.filter((r) => r.status !== "estornado");
+  const pendentes = rows.filter((r) => r.status === "pendente");
+  return {
+    saldoDevidoCentavos: pendentes.reduce((a, r) => a + r.parteTiroFacilCentavos, 0),
+    totalParteClubeCentavos: validos.reduce((a, r) => a + r.parteClubeCentavos, 0),
+    totalParteTiroFacilCentavos: validos.reduce((a, r) => a + r.parteTiroFacilCentavos, 0),
+    inscricoesPagas: validos.length, lancamentosPendentes: pendentes.length,
+    lancamentos: rows,
+  };
+}
 export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect, clubeNome = "") {
   return {
     id: c.id, subscriberEmail: c.subscriberEmail, clubeNome, nome: c.nome, data: c.data, hora: c.hora,
@@ -233,7 +296,10 @@ export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect
     regrasVideoUrl: c.regrasVideoUrl || (c.regrasVideoPath ? `/api/competicoes/${c.id}/regras-video` : ""),
     regrasVideoNome: c.regrasVideoNome, temRegrasVideoUpload: !!c.regrasVideoPath,
     iatResponsavelNome: c.iatResponsavelNome, iatResponsavelPortaria: c.iatResponsavelPortaria,
-    valorCentavos: c.valorCentavos, vagas: c.vagas,
+    valorCentavos: c.valorCentavos,
+    parteTiroFacilCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteTiroFacilCentavos ?? null,
+    parteClubeCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteClubeCentavos ?? null,
+    vagas: c.vagas,
   };
 }
 // Entre clubes (27/12/2026): prova só vale com código do grupo, vídeo

@@ -13,6 +13,15 @@ const btnSecCls = "flex w-full items-center justify-center rounded-xl border bor
 const CATS = [
   ["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"],
 ] as const;
+const TABELA_INSCRICAO = [
+  [0, 0], [3000, 1000], [4000, 1300], [5000, 1500], [6000, 1700],
+  [7000, 2000], [8000, 2300], [9000, 2500], [10000, 2500],
+] as const;
+const fmtBRL = (centavos?: number | null) => ((centavos ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const divisaoValor = (valorCentavos: number) => {
+  const faixa = TABELA_INSCRICAO.find(([valor]) => valor === valorCentavos);
+  return faixa ? { valorCentavos, parteTiroFacilCentavos: faixa[1], parteClubeCentavos: valorCentavos - faixa[1] } : null;
+};
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
 const labelStatus = (s: string) => ({ inscrito: "Inscrito", checkin: "Check-in feito", cancelado: "Cancelado", finalizado: "Resultado finalizado" } as Record<string, string>)[s] ?? s;
 const descricaoArma = (r: any) => r?.armaDescricao || [r?.armaModelo, r?.armaCalibre].filter(Boolean).join(" · ") || r?.armaEspecificacao || "";
@@ -43,7 +52,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [iatNome, setIatNome] = useState(""); const [iatPortaria, setIatPortaria] = useState("");
   const [editInter, setEditInter] = useState<Record<number, any>>({});
   const [fotosAlvo, setFotosAlvo] = useState<Record<number, File | null>>({});
-  const [valor, setValor] = useState(""); const [vagas, setVagas] = useState("");
+  const [valor, setValor] = useState("0"); const [vagas, setVagas] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const [walkNome, setWalkNome] = useState(""); const [walkWhatsapp, setWalkWhatsapp] = useState(""); const [walkAthlete, setWalkAthlete] = useState("");
   const [walkCat, setWalkCat] = useState("pistola"); const [walkOrigem, setWalkOrigem] = useState("clube");
@@ -60,6 +69,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const pedidosCadastro: any[] = pedidosQ.data?.pedidos ?? [];
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
+  const financeiro = compsQ.data?.financeiro as any;
   const notif = compsQ.data?.notificacoes as { atletasVinculados: number; comNotificacoes: number; aparelhos: number } | undefined;
   const textoAviso = (aviso: any) => !aviso ? "" : aviso.comNotificacoes > 0
     ? ` Aviso de competição nova enviado para ${aviso.comNotificacoes} atleta(s) com notificações ativadas.`
@@ -94,7 +104,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const criar = useMutation({
     mutationFn: async () => {
       const video = interclubes ? await fileBase64(regrasVideoFile) : null;
-      return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Math.round(Number(valor.replace(",", ".")) * 100) || 0, vagas: Number(vagas) || 0 });
+      return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Number(valor) || 0, vagas: Number(vagas) || 0 });
     },
     onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); } },
   });
@@ -228,6 +238,35 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>
       </div>
 
+      <div className="mt-5 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-extrabold">Financeiro das competições</h3>
+            <p className="mt-1 text-sm text-white/80">Cada inscrição paga registra automaticamente a parte do clube e a parte da Tiro Fácil pela tabela fixa. A parte da Tiro Fácil fica como saldo devido para cobrança mensal posterior.</p>
+          </div>
+          <div className="rounded-2xl bg-white/10 px-4 py-3 text-right">
+            <span className="block text-[11px] font-extrabold uppercase tracking-wide text-amber-300">Saldo devido</span>
+            <strong className="text-2xl">{fmtBRL(financeiro?.saldoDevidoCentavos)}</strong>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{financeiro?.inscricoesPagas ?? 0}</strong><span className="text-xs text-white/75">inscrições pagas</span></div>
+          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteClubeCentavos)}</strong><span className="text-xs text-white/75">parte do clube</span></div>
+          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">parte Tiro Fácil</span></div>
+        </div>
+        <p className="mt-3 rounded-xl bg-amber-300/15 p-3 text-sm font-semibold text-amber-100">Pagamento do atleta ainda não é cobrado pelo aplicativo: o clube recebe como já combina hoje e a Secretaria só registra a divisão. A cobrança mensal do saldo será ligada depois.</p>
+        <div className="mt-3 space-y-2">
+          {(financeiro?.lancamentos ?? []).slice(0, 30).map((l: any) => (
+            <div key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1"><strong className="block truncate">{l.nome}</strong><span className="block truncate text-xs text-white/75">{l.competicaoNome} · {l.categoriaLabel} · {fmtQuando(l.createdAt)}</span></span>
+              <span className="text-right"><strong className="block">{fmtBRL(l.valorCentavos)}</strong><span className="block text-xs text-white/75">clube {fmtBRL(l.parteClubeCentavos)} · Tiro Fácil {fmtBRL(l.parteTiroFacilCentavos)}</span></span>
+              <span className={`rounded-full px-2 py-1 text-[11px] font-extrabold uppercase ${l.status === "estornado" ? "bg-red-200 text-red-800" : l.status === "pago" ? "bg-emerald-200 text-emerald-800" : "bg-amber-200 text-amber-900"}`}>{l.status === "estornado" ? "Estornado" : l.status === "pago" ? "Pago" : "A cobrar"}</span>
+            </div>
+          ))}
+          {(financeiro?.lancamentos ?? []).length === 0 && <p className="text-sm text-white/75">Nenhum lançamento ainda. Inscrições gratuitas não geram lançamento.</p>}
+        </div>
+      </div>
+
       <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>
         <h3 className="font-extrabold">Cadastrar competição</h3>
         <label className="block text-sm font-semibold">Nome<input className={inputCls} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Prova de Pistola — Janeiro" /></label>
@@ -241,9 +280,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <button type="button" key={v} onClick={() => setCats((cur) => cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v])}
             className={`rounded-full px-4 py-2 text-sm font-bold ${cats.includes(v) ? "bg-[#0b2239] text-white" : "border border-[var(--border)]"}`}>{l}</button>))}</div></div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-sm font-semibold">Valor (R$)<input inputMode="decimal" className={inputCls} value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" /></label>
+          <label className="text-sm font-semibold">Inscrição
+            <select className={inputCls} value={valor} onChange={(e) => setValor(e.target.value)}>
+              {TABELA_INSCRICAO.map(([v, tf]) => <option key={v} value={v}>{v === 0 ? "Grátis" : `${fmtBRL(v)} — clube ${fmtBRL(v - tf)} · Tiro Fácil ${fmtBRL(tf)}`}</option>)}
+            </select>
+          </label>
           <label className="text-sm font-semibold">Vagas<input inputMode="numeric" className={inputCls} value={vagas} onChange={(e) => setVagas(e.target.value)} placeholder="Sem limite" /></label>
         </div>
+        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Por inscrição: {fmtBRL(d.valorCentavos)} no total · {fmtBRL(d.parteClubeCentavos)} do clube · {fmtBRL(d.parteTiroFacilCentavos)} da Tiro Fácil, registrados como saldo devido para cobrança mensal.</p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={interclubes} onChange={(e) => setInterclubes(e.target.checked)} /> Competição entre clubes</label>
         {interclubes && <div className="space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
           <p className="text-sm font-extrabold">Competição entre clubes</p>
@@ -264,7 +308,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         {!compsQ.isLoading && competicoes.length > 0 && ativas.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição ativa. As já realizadas ficam em Competições executadas.</p>}
         <div className="mt-3 space-y-2">{ativas.map((c) => (
           <button key={c.id} onClick={() => setSelected(c.id)} className={`w-full rounded-2xl border p-4 text-left ${comp?.id === c.id ? "border-[var(--brand-orange)]" : "border-[var(--border)]"}`}>
-            <span className="font-bold">{c.nome}</span><span className="block text-xs text-[var(--dim)]">{c.data || "Sem data"} {c.hora} · {c.status} · {c.categorias.map(labelCat).join(", ")} · {c.inscricoes?.length ?? 0} inscrito(s){c.escopo === "interclubes" ? ` · entre clubes: ${c.grupoInterclube}` : ""}</span>
+            <span className="font-bold">{c.nome}</span><span className="block text-xs text-[var(--dim)]">{c.data || "Sem data"} {c.hora} · {c.status} · {c.categorias.map(labelCat).join(", ")} · {c.inscricoes?.length ?? 0} inscrito(s) · {c.valorCentavos ? `inscrição ${fmtBRL(c.valorCentavos)}` : "grátis"}{c.escopo === "interclubes" ? ` · entre clubes: ${c.grupoInterclube}` : ""}</span>
           </button>))}</div>
         {executadas.length > 0 && <div className="mt-4">
           <button type="button" aria-expanded={mostrarExecutadas} onClick={() => setMostrarExecutadas((v) => !v)} className={btnSecCls}>
@@ -281,6 +325,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
 
       {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{comp.nome}</h3><SeloProva status={comp.status} /></div>
+        <p className="mt-2 text-sm font-semibold text-[var(--dim)]">{comp.valorCentavos ? <>Inscrição {fmtBRL(comp.valorCentavos)} por atleta · clube {fmtBRL(comp.parteClubeCentavos)} · Tiro Fácil {fmtBRL(comp.parteTiroFacilCentavos)}</> : "Inscrição gratuita"}</p>
         {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatPortaria: comp.iatResponsavelPortaria ?? "", file: null };
           const setD = (patch: any) => setEditInter({ ...editInter, [comp.id]: { ...d, ...patch } });
           return <div className="mt-3 space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">

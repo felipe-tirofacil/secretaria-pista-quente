@@ -29,6 +29,7 @@ import {
 
 const CATS = [["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"]] as const;
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
+const fmtBRL = (centavos?: number | null) => ((centavos ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const inputCls = "mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-base text-[var(--text)] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40";
 const inputIncertoCls = "mt-1.5 min-h-11 w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 text-base text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-300 dark:bg-amber-950/40 dark:text-amber-50";
 const btnCls = "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)] disabled:opacity-60";
@@ -1986,6 +1987,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                   <MapPin className="mt-px h-3.5 w-3.5 shrink-0" />
                   <span className="min-w-0 break-words">{c.local || c.clubeNome}{c.escopo === "interclubes" ? <>{(c.local || c.clubeNome) ? " · " : ""}<span className="font-extrabold text-amber-700 dark:text-amber-300">entre clubes</span></> : ""}</span>
                 </span>}
+                <span className="mt-1.5 block text-xs font-extrabold leading-snug text-amber-700 dark:text-amber-300">{c.valorCentavos ? `Inscrição ${fmtBRL(c.valorCentavos)}` : "Inscrição gratuita"}</span>
                 {mine.length > 0 && <span className="mt-1.5 block break-words text-xs font-extrabold leading-snug text-emerald-700 dark:text-emerald-300">✓ Inscrito: {mine.map((r: any) => r.categoriaLabel).join(", ")}</span>}
               </button>
               {provaAberta === c.id && <>
@@ -1996,6 +1998,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
               </div>}
               {mine.map((r: any) => <div key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-[clamp(12px,3.6vw,14px)] font-semibold leading-snug text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span className="min-w-0"><span className="block break-words">Inscrito em {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block break-words">{descricaoArma(r)}</span>}<span className="block whitespace-nowrap">Check-in nº {r.id}</span></span></div>)}
+              {c.valorCentavos > 0 && <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Inscrição de {fmtBRL(c.valorCentavos)}. O pagamento é combinado com o clube; o aplicativo ainda não cobra pelo Pix.</p>}
               {c.status === "publicada" && <div className="mt-4 space-y-3">
                 <Campo rotulo="Arma">
                   <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>

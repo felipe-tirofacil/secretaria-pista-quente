@@ -149,7 +149,7 @@ import {
   getAthleteSessionContext, type AthleteRow,
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
-  publicRegistration, registerAthlete, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
+  publicRegistration, registerAthlete, divisaoInscricaoCompeticao, registrarFinanceiroInscricao, estornarFinanceiroInscricao, publicFinancialEntry, resumoFinanceiroCompeticoes, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
   validarInterclubes, podeProtocolarDocumento, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao,
 } from "./atletas";
 import {
@@ -3509,8 +3509,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         const all = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.competitionId, competitionId));
         if (all.filter((r) => r.status !== "cancelado").length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       }
-      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao, armaModelo, armaCalibre });
-      return json({ ok: true, message: "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in.", ...(await athleteDashboard(athlete)) });
+      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao, armaModelo, armaCalibre }).returning();
+      await registrarFinanceiroInscricao({ subscriberEmail: comp.subscriberEmail, competitionId, registrationId: inscricaoCriada!.id, athleteId: athlete.id, nome: athlete.nome, categoria, valorCentavos: comp.valorCentavos });
+      return json({ ok: true, message: comp.valorCentavos > 0 ? "Inscrição feita. O pagamento é combinado com o clube; no dia, apresente seu nome ou QR Code para check-in." : "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in.", ...(await athleteDashboard(athlete)) });
     }
     const ranking = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/ranking$/);
     if (ranking && req.method === "GET") {
@@ -3567,7 +3568,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));
       const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
       const notificacoes = await contagemPushClube(auth.email);
-      return json({ ok: true, notificacoes, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
+      const financeiros = await db.select().from(schema.clubCompetitionFinancialEntries)
+        .where(eq(schema.clubCompetitionFinancialEntries.subscriberEmail, auth.email))
+        .orderBy(desc(schema.clubCompetitionFinancialEntries.createdAt), desc(schema.clubCompetitionFinancialEntries.id)).limit(200);
+      const financeiro = resumoFinanceiroCompeticoes(financeiros.map((r) => publicFinancialEntry(r, comps.find((c) => c.id === r.competitionId)?.nome ?? "Competição")));
+      return json({ ok: true, notificacoes, financeiro, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
@@ -3575,6 +3580,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (String(b.nome ?? "").trim().length < 3) return json({ ok: false, message: "Informe o nome da competição." }, 400);
       if (!categorias.length) return json({ ok: false, message: "Escolha pelo menos uma categoria." }, 400);
       const escopo = b.escopo === "interclubes" ? "interclubes" : "clube";
+      const divisao = divisaoInscricaoCompeticao(b.valorCentavos ?? 0);
+      if (!divisao) return json({ ok: false, message: "Escolha inscrição gratuita ou um valor da tabela: R$ 30, R$ 40, R$ 50, R$ 60, R$ 70, R$ 80, R$ 90 ou R$ 100." }, 400);
       let regrasVideoPath = "", regrasVideoNome = "", regrasVideoTipo = "";
       if (b.regrasVideoDataBase64) {
         const bytes = Buffer.from(String(b.regrasVideoDataBase64), "base64");
@@ -3602,7 +3609,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         grupoInterclube: escopo === "interclubes" ? inter.grupoInterclube : "",
         regrasVideoUrl: inter.regrasVideoUrl, regrasVideoPath, regrasVideoNome, regrasVideoTipo,
         iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelPortaria: inter.iatResponsavelPortaria,
-        valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
+        valorCentavos: divisao.valorCentavos, vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
       const aviso = row!.status === "publicada" ? await notificarNovaCompeticao(row!) : null;
       return json({ ok: true, competicao: publicCompetition(row!), aviso });
@@ -3686,7 +3693,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (comp.vagas > 0 && ativos.length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       const duplicado = ativos.some((r) => r.categoria === b.categoria && ((athleteId && r.athleteId === athleteId) || (!athleteId && !r.athleteId && r.nome.trim().toLowerCase() === nome.toLowerCase())));
       if (duplicado) return json({ ok: false, message: "Este competidor já está inscrito nesta categoria." }, 409);
-      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao, armaModelo, armaCalibre, status: "checkin", checkinAt: new Date() });
+      const [inscricaoCriada] = await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao, armaModelo, armaCalibre, status: "checkin", checkinAt: new Date() }).returning();
+      await registrarFinanceiroInscricao({ subscriberEmail: auth.email, competitionId: id, registrationId: inscricaoCriada!.id, athleteId, nome, categoria: b.categoria, valorCentavos: comp.valorCentavos });
       return json({ ok: true });
     }
     const regAction = path.match(/^\/api\/clube\/competicoes\/inscricoes\/(\d+)\/(checkin|resultado|cancelar)$/);
@@ -3708,7 +3716,10 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         ? { armaModelo: armaModeloFinal, armaCalibre: armaCalibreFinal, armaEspecificacao: descricaoArmaInscricao({ armaModelo: armaModeloFinal, armaCalibre: armaCalibreFinal, origemArma: regs[0].origemArma }) }
         : {};
       if (action === "checkin") await db.update(schema.clubCompetitionRegistrations).set({ ...armaPatch, status: regs[0].status === "finalizado" ? "finalizado" : "checkin", checkinAt: regs[0].checkinAt ?? new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
-      else if (action === "cancelar") await db.update(schema.clubCompetitionRegistrations).set({ status: "cancelado", updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      else if (action === "cancelar") {
+        await db.update(schema.clubCompetitionRegistrations).set({ status: "cancelado", updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+        await estornarFinanceiroInscricao(id);
+      }
       else {
         const tempoMs = parseTempoMs(String(b.tempo ?? "")); const pontuacao = parseNumero(b.pontuacao); const penalidade = parseNumero(b.penalidade ?? 0);
         if (tempoMs === null || tempoMs <= 0 || pontuacao === null || pontuacao < 0 || penalidade === null || penalidade < 0) return json({ ok: false, message: "Confira tempo, pontuação e penalidade." }, 400);

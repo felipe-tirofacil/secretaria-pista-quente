@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido, sessaoPodeTrocarAparelho } from "./atletaSeguranca";
 import { gruposContasDuplicadas, normalizarWhatsappAtleta } from "./atletaIdentidade";
-import { alertaDocumento, isCategoria, podeProtocolarDocumento, normalizarDadosArmaCraf, ordenarResultados, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
+import { alertaDocumento, isCategoria, podeProtocolarDocumento, normalizarDadosArmaCraf, ordenarResultados, divisaoInscricaoCompeticao, resumoFinanceiroCompeticoes, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
   test("categorias aprovadas incluem espingarda", () => {
@@ -122,5 +122,36 @@ describe("conta única do atleta multi-clubes", () => {
       { id: 4, email: "sozinho@teste.local", whatsapp: "22777770000" },
     ]);
     expect(grupos).toEqual([[1, 2, 3]]);
+  });
+});
+
+describe("tabela fixa de inscrição das competições", () => {
+  test("valores aprovados dividem clube e Tiro Fácil", () => {
+    expect(divisaoInscricaoCompeticao(0)).toEqual({ valorCentavos: 0, parteTiroFacilCentavos: 0, parteClubeCentavos: 0 });
+    expect(divisaoInscricaoCompeticao(3000)).toEqual({ valorCentavos: 3000, parteTiroFacilCentavos: 1000, parteClubeCentavos: 2000 });
+    expect(divisaoInscricaoCompeticao(4000)?.parteTiroFacilCentavos).toBe(1300);
+    expect(divisaoInscricaoCompeticao(5000)?.parteTiroFacilCentavos).toBe(1500);
+    expect(divisaoInscricaoCompeticao(6000)?.parteTiroFacilCentavos).toBe(1700);
+    expect(divisaoInscricaoCompeticao(7000)?.parteTiroFacilCentavos).toBe(2000);
+    expect(divisaoInscricaoCompeticao(8000)?.parteTiroFacilCentavos).toBe(2300);
+    expect(divisaoInscricaoCompeticao(9000)?.parteTiroFacilCentavos).toBe(2500);
+    expect(divisaoInscricaoCompeticao(10000)).toEqual({ valorCentavos: 10000, parteTiroFacilCentavos: 2500, parteClubeCentavos: 7500 });
+  });
+  test("valor fora da tabela é recusado", () => {
+    expect(divisaoInscricaoCompeticao(3500)).toBeNull();
+    expect(divisaoInscricaoCompeticao(-3000)).toBeNull();
+    expect(divisaoInscricaoCompeticao("abc")).toBeNull();
+  });
+  test("saldo devido soma só pendentes e estornado sai dos totais", () => {
+    const base = { id: 1, competitionId: 1, competicaoNome: "Prova", registrationId: 1, athleteId: null, nome: "A", categoria: "pistola", categoriaLabel: "Pistola", competencia: "2026-12", createdAt: null, settledAt: null, cancelledAt: null };
+    const resumo = resumoFinanceiroCompeticoes([
+      { ...base, valorCentavos: 5000, parteClubeCentavos: 3500, parteTiroFacilCentavos: 1500, status: "pendente" },
+      { ...base, id: 2, registrationId: 2, valorCentavos: 3000, parteClubeCentavos: 2000, parteTiroFacilCentavos: 1000, status: "estornado" },
+      { ...base, id: 3, registrationId: 3, valorCentavos: 10000, parteClubeCentavos: 7500, parteTiroFacilCentavos: 2500, status: "pago" },
+    ] as any);
+    expect(resumo.saldoDevidoCentavos).toBe(1500);
+    expect(resumo.inscricoesPagas).toBe(2);
+    expect(resumo.totalParteClubeCentavos).toBe(11000);
+    expect(resumo.totalParteTiroFacilCentavos).toBe(4000);
   });
 });

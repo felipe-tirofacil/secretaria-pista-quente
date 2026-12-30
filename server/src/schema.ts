@@ -1234,6 +1234,34 @@ export const clubCompetitionRegistrations = sqliteTable("club_competition_regist
   index("club_registrations_subscriber_idx").on(t.subscriberEmail),
 ]);
 
+// Financeiro das competições (30/12/2026, tabela aprovada por
+// Felipe): cada inscrição paga gera um lançamento com a divisão
+// fixa clube/Tiro Fácil. A parte da Tiro Fácil fica como saldo
+// devido do clube para cobrança mensal posterior; cancelar a
+// inscrição estorna o lançamento pendente.
+export const clubCompetitionFinancialEntries = sqliteTable("club_competition_financial_entries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull(),
+  competitionId: integer("competition_id").notNull(),
+  registrationId: integer("registration_id").notNull().unique(),
+  athleteId: integer("athlete_id"),
+  nome: text("nome").notNull().default(""),
+  categoria: text("categoria").notNull().default(""),
+  valorCentavos: integer("valor_centavos").notNull(),
+  parteClubeCentavos: integer("parte_clube_centavos").notNull(),
+  parteTiroFacilCentavos: integer("parte_tiro_facil_centavos").notNull(),
+  status: text("status", { enum: ["pendente", "pago", "estornado"] }).notNull().default("pendente"),
+  competencia: text("competencia").notNull().default(""),
+  settledAt: integer("settled_at", { mode: "timestamp_ms" }),
+  cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [
+  uniqueIndex("club_comp_financial_registration_unique").on(t.registrationId),
+  index("club_comp_financial_club_idx").on(t.subscriberEmail, t.status),
+  index("club_comp_financial_competition_idx").on(t.competitionId),
+]);
+
 // Pedido de alteração de cadastro (30/12/2026): atleta edita em
 // Ajustes, nada muda até a Secretaria do clube aprovar comparando
 // antes/depois. Negar mantém os dados atuais.
