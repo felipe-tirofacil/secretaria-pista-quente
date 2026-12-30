@@ -200,6 +200,7 @@ describe("competição do clube — fluxo completo", () => {
     const minha = reserva.data.registrations.find((r: any) => r.competitionId === pagaId);
     expect(minha.pagamentoStatus).toBe("aguardando_pagamento");
     expect(minha.pix.payload).toContain("540590.00");
+    expect(reserva.data.competitions.find((c: any) => c.id === pagaId).parteTiroFacilCentavos).toBeUndefined();
     // Comprovante privado: PDF mínimo, clube aprova e só aí gera dívida.
     const pdf = Buffer.from("%PDF-1.4 comprovante-teste").toString("base64");
     const envio = await call(`/api/atleta/competicoes/inscricoes/${minha.id}/comprovante`, cookieAtleta, { dataBase64: pdf, nome: "comprovante.pdf" });
@@ -210,13 +211,13 @@ describe("competição do clube — fluxo completo", () => {
       nome: "Walkin Pago", categoria: "pistola", origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     })).status).toBe(200);
     let lista = await call("/api/clube/competicoes", cookieClube);
-    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(5000);
-    expect(lista.data.financeiro.inscricoesPagas).toBe(2);
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(6000); // 2x R$25 da prova paga + R$10 da inscrição gratuita anterior
+    expect(lista.data.financeiro.inscricoesPagas).toBe(4);
     expect(lista.data.financeiro.totalParteClubeCentavos).toBe(13000);
     const walkin = lista.data.competicoes.find((c: any) => c.id === pagaId).inscricoes.find((r: any) => r.nome === "Walkin Pago");
     expect((await call(`/api/clube/competicoes/inscricoes/${walkin.id}/cancelar`, cookieClube, {})).status).toBe(200);
     lista = await call("/api/clube/competicoes", cookieClube);
-    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(2500);
+    expect(lista.data.financeiro.saldoDevidoCentavos).toBe(3500);
     expect(lista.data.financeiro.lancamentos.find((l: any) => l.registrationId === walkin.id).status).toBe("estornado");
   });
 

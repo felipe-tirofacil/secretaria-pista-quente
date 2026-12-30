@@ -3548,7 +3548,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       }).returning();
       if (creditoUsado > 0)
         await lancarCredito({ athleteId: athlete.id, subscriberEmail: comp.subscriberEmail, registrationId: inscricaoCriada!.id, tipo: "uso", valorCentavos: -creditoUsado, descricao: `Crédito usado na inscrição: ${comp.nome}` });
-      if (pagamentoStatus === "confirmado" && valor > 0) {
+      if (pagamentoStatus === "confirmado") {
         const divisao = divisaoInscricaoCompeticao(valor)!;
         await registrarFinanceiroInscricao({ subscriberEmail: comp.subscriberEmail, competitionId, registrationId: inscricaoCriada!.id, athleteId: athlete.id, nome: athlete.nome, categoria, valorCentavos: valor, parteTiroFacilCentavos: parteTiroFacilComCredito(valor, divisao.parteTiroFacilCentavos, creditoUsado) });
       }
@@ -3609,7 +3609,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         compIds = group.map((c) => c.id);
       }
       const regs = await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, compIds));
-      return json({ ok: true, competition: publicCompetition(comp), ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration), comp.escopo === "interclubes") });
+      return json({ ok: true, competition: publicCompetition(comp, "", true), ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration), comp.escopo === "interclubes") });
     }
     return json({ ok: false, message: "Rota do atleta não encontrada." }, 404);
   }
@@ -3680,7 +3680,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       for (const r of regs) if (r.athleteId) nomesAtletas.set(r.athleteId, r.nome);
       const creditos = creditosRows.map((r) => ({ id: r.id, athleteId: r.athleteId, nome: nomesAtletas.get(r.athleteId) ?? "Atleta", tipo: r.tipo, valorCentavos: r.valorCentavos, descricao: r.descricao, createdAt: r.createdAt?.toISOString() ?? null }));
       const pagamentosPendentes = regs.filter((r) => r.pagamentoStatus === "aguardando_confirmacao").length;
-      return json({ ok: true, notificacoes, financeiro, pix: { chave: clubPix.pixChave ?? "", nome: clubPix.pixNome ?? "", cidade: clubPix.pixCidade ?? "" }, creditos, pagamentosPendentes, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
+      return json({ ok: true, notificacoes, financeiro, pix: { chave: clubPix.pixChave ?? "", nome: clubPix.pixNome ?? "", cidade: clubPix.pixCidade ?? "" }, creditos, pagamentosPendentes, competicoes: comps.map((c) => ({ ...publicCompetition(c, "", true), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
@@ -3720,7 +3720,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         valorCentavos: divisao.valorCentavos, vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
       const aviso = row!.status === "publicada" ? await notificarNovaCompeticao(row!) : null;
-      return json({ ok: true, competicao: publicCompetition(row!), aviso });
+      return json({ ok: true, competicao: publicCompetition(row!, "", true), aviso });
     }
     const compInter = path.match(/^\/api\/clube\/competicoes\/(\d+)\/interclubes$/);
     if (compInter && req.method === "POST") {

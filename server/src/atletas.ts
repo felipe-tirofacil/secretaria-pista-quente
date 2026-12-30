@@ -269,7 +269,7 @@ export function parseCategorias(raw: string): string[] {
 // Tabela fixa aprovada por Felipe em 30/12/2026: valor da
 // inscrição -> parte da Tiro Fácil. O restante é do clube.
 export const TABELA_INSCRICAO_COMPETICAO = [
-  { valorCentavos: 0, parteTiroFacilCentavos: 0 },
+  { valorCentavos: 0, parteTiroFacilCentavos: 1000 },
   { valorCentavos: 3000, parteTiroFacilCentavos: 1000 },
   { valorCentavos: 4000, parteTiroFacilCentavos: 1300 },
   { valorCentavos: 5000, parteTiroFacilCentavos: 1500 },
@@ -283,7 +283,7 @@ export function divisaoInscricaoCompeticao(valorCentavos: unknown) {
   const valor = Math.round(Number(valorCentavos));
   const faixa = TABELA_INSCRICAO_COMPETICAO.find((x) => x.valorCentavos === valor);
   if (!faixa) return null;
-  return { valorCentavos: faixa.valorCentavos, parteTiroFacilCentavos: faixa.parteTiroFacilCentavos, parteClubeCentavos: faixa.valorCentavos - faixa.parteTiroFacilCentavos };
+  return { valorCentavos: faixa.valorCentavos, parteTiroFacilCentavos: faixa.parteTiroFacilCentavos, parteClubeCentavos: Math.max(0, faixa.valorCentavos - faixa.parteTiroFacilCentavos) };
 }
 export function competenciaFinanceira(data = new Date()) {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
@@ -293,9 +293,9 @@ export async function registrarFinanceiroInscricao(input: {
   nome: string; categoria: string; valorCentavos: number; parteTiroFacilCentavos?: number;
 }) {
   const base = divisaoInscricaoCompeticao(input.valorCentavos);
-  if (!base || base.valorCentavos === 0) return null;
+  if (!base) return null;
   const parteTiroFacilCentavos = input.parteTiroFacilCentavos ?? base.parteTiroFacilCentavos;
-  const divisao = { valorCentavos: base.valorCentavos, parteTiroFacilCentavos, parteClubeCentavos: base.valorCentavos - parteTiroFacilCentavos };
+  const divisao = { valorCentavos: base.valorCentavos, parteTiroFacilCentavos, parteClubeCentavos: Math.max(0, base.valorCentavos - parteTiroFacilCentavos) };
   const [row] = await getDb().insert(schema.clubCompetitionFinancialEntries).values({
     subscriberEmail: input.subscriberEmail, competitionId: input.competitionId,
     registrationId: input.registrationId, athleteId: input.athleteId ?? null,
@@ -331,7 +331,7 @@ export function resumoFinanceiroCompeticoes(rows: ReturnType<typeof publicFinanc
     lancamentos: rows,
   };
 }
-export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect, clubeNome = "") {
+export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect, clubeNome = "", incluirDivisao = false) {
   return {
     id: c.id, subscriberEmail: c.subscriberEmail, clubeNome, nome: c.nome, data: c.data, hora: c.hora,
     local: c.local, descricao: c.descricao, categorias: parseCategorias(c.categorias), status: c.status,
@@ -340,8 +340,10 @@ export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect
     regrasVideoNome: c.regrasVideoNome, temRegrasVideoUpload: !!c.regrasVideoPath,
     iatResponsavelNome: c.iatResponsavelNome, iatResponsavelPortaria: c.iatResponsavelPortaria,
     valorCentavos: c.valorCentavos,
-    parteTiroFacilCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteTiroFacilCentavos ?? null,
-    parteClubeCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteClubeCentavos ?? null,
+    ...(incluirDivisao ? {
+      parteTiroFacilCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteTiroFacilCentavos ?? null,
+      parteClubeCentavos: divisaoInscricaoCompeticao(c.valorCentavos)?.parteClubeCentavos ?? null,
+    } : {}),
     vagas: c.vagas,
   };
 }

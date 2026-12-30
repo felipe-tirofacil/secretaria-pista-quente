@@ -14,13 +14,13 @@ const CATS = [
   ["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"],
 ] as const;
 const TABELA_INSCRICAO = [
-  [0, 0], [3000, 1000], [4000, 1300], [5000, 1500], [6000, 1700],
+  [0, 1000], [3000, 1000], [4000, 1300], [5000, 1500], [6000, 1700],
   [7000, 2000], [8000, 2300], [9000, 2500], [10000, 2500],
 ] as const;
 const fmtBRL = (centavos?: number | null) => ((centavos ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const divisaoValor = (valorCentavos: number) => {
   const faixa = TABELA_INSCRICAO.find(([valor]) => valor === valorCentavos);
-  return faixa ? { valorCentavos, parteTiroFacilCentavos: faixa[1], parteClubeCentavos: valorCentavos - faixa[1] } : null;
+  return faixa ? { valorCentavos, parteTiroFacilCentavos: faixa[1], parteClubeCentavos: Math.max(0, valorCentavos - faixa[1]) } : null;
 };
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
 const labelStatus = (s: string) => ({ inscrito: "Inscrito", checkin: "Check-in feito", cancelado: "Cancelado", finalizado: "Resultado finalizado" } as Record<string, string>)[s] ?? s;
@@ -282,7 +282,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           </div>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{financeiro?.inscricoesPagas ?? 0}</strong><span className="text-xs text-white/75">inscrições pagas</span></div>
+          <div className="rounded-xl bg-white/10 p-3"><strong className="block">{financeiro?.inscricoesPagas ?? 0}</strong><span className="text-xs text-white/75">inscrições com taxa</span></div>
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteClubeCentavos)}</strong><span className="text-xs text-white/75">parte do clube</span></div>
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{fmtBRL(financeiro?.totalParteTiroFacilCentavos)}</strong><span className="text-xs text-white/75">taxa do aplicativo</span></div>
         </div>
@@ -319,7 +319,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           </label>
           <label className="text-sm font-semibold">Vagas<input inputMode="numeric" className={inputCls} value={vagas} onChange={(e) => setVagas(e.target.value)} placeholder="Sem limite" /></label>
         </div>
-        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Taxa do aplicativo {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-center text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
+        {(() => { const d = divisaoValor(Number(valor) || 0); return d ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Taxa do aplicativo {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : null; })()}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={interclubes} onChange={(e) => setInterclubes(e.target.checked)} /> Competição entre clubes</label>
         {interclubes && <div className="space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
           <p className="text-sm font-extrabold">Competição entre clubes</p>

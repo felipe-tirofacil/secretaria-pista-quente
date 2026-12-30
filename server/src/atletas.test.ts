@@ -127,7 +127,7 @@ describe("conta única do atleta multi-clubes", () => {
 
 describe("tabela fixa de inscrição das competições", () => {
   test("valores aprovados dividem clube e Tiro Fácil", () => {
-    expect(divisaoInscricaoCompeticao(0)).toEqual({ valorCentavos: 0, parteTiroFacilCentavos: 0, parteClubeCentavos: 0 });
+    expect(divisaoInscricaoCompeticao(0)).toEqual({ valorCentavos: 0, parteTiroFacilCentavos: 1000, parteClubeCentavos: 0 });
     expect(divisaoInscricaoCompeticao(3000)).toEqual({ valorCentavos: 3000, parteTiroFacilCentavos: 1000, parteClubeCentavos: 2000 });
     expect(divisaoInscricaoCompeticao(4000)?.parteTiroFacilCentavos).toBe(1300);
     expect(divisaoInscricaoCompeticao(5000)?.parteTiroFacilCentavos).toBe(1500);
