@@ -64,6 +64,7 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   const [pixCarregado, setPixCarregado] = useState(false);
   const [pixSalvo, setPixSalvo] = useState<{ chave: string; nome: string; cidade: string; atualizadoEm: string | null } | null>(null);
   const [pixMsg, setPixMsg] = useState("");
+  const [avisoLocal, setAvisoLocal] = useState<{ compId: number; texto: string; erro: boolean } | null>(null);
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
@@ -130,9 +131,22 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   const pixAlterado = !!pixSalvo && (pixChave.trim() !== pixSalvo.chave || pixNome.trim() !== pixSalvo.nome || pixCidade.trim() !== pixSalvo.cidade);
   const salvarPix = useMutation({ mutationFn: () => api.salvarPixClube({ chave: pixChave, nome: pixNome, cidade: pixCidade }), onSuccess: (r: any) => { if (r?.ok && r?.pix) { setPixSalvo({ chave: r.pix.chave, nome: r.pix.nome, cidade: r.pix.cidade, atualizadoEm: r.pix.atualizadoEm ?? null }); setPixMsg(r.message || "✓ Pix salvo."); } tratar(r, r?.message || "✓ Pix salvo."); } });
   const decidirPedido = useMutation({ mutationFn: ({ id, acao }: any) => api.decidirPedidoCadastroAtleta(id, acao), onSuccess: (r: any) => tratar(r, r?.message || "Pedido respondido.") });
-  const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
-    (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "avisar-encerrada" ? "Prova encerrada:" : v.acao === "publicar" ? "Competição publicada." : v.acao === "encerrar" ? "Prova encerrada e ranking publicado; os inscritos com resultado foram avisados." : "Competição atualizada.")
-    + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : v.acao === "avisar-encerrada" ? textoAvisoEncerrada(r?.aviso) : textoAviso(r?.aviso))) });
+  const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao),
+    onSuccess: (r: any, v: any) => {
+      const texto = (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "avisar-encerrada" ? "Prova encerrada:" : v.acao === "publicar" ? "Competição publicada." : v.acao === "encerrar" ? "Prova encerrada e ranking publicado; os inscritos com resultado foram avisados." : "Competição atualizada.")
+        + (r?.aviso?.duplicado ? " Já avisado há pouco (menos de 10 minutos), não duplicado." : v.acao === "avisar-encerrada" ? textoAvisoEncerrada(r?.aviso) : textoAviso(r?.aviso));
+      // Resposta colada no botão (30/12/2026): a mensagem geral fica
+      // no topo da tela, longe do botão, e parecia que nada acontecia.
+      if (v.acao === "avisar-encerrada" || v.acao === "avisar-atletas")
+        setAvisoLocal({ compId: v.id, texto: r?.ok ? texto : (r?.message || "Não foi possível enviar o aviso."), erro: !r?.ok });
+      tratar(r, texto);
+    },
+    onError: (_e: any, v: any) => {
+      const texto = "Falha de conexão ao enviar o aviso. Confira a internet e toque de novo.";
+      if (v?.acao === "avisar-encerrada" || v?.acao === "avisar-atletas")
+        setAvisoLocal({ compId: v.id, texto, erro: true });
+      setErro(texto);
+    } });
   const inscreverHora = useMutation({
     mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaModelo: walkArmaModelo, armaCalibre: walkArmaCalibre }),
     onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArmaModelo(""); setWalkArmaCalibre(""); } },
@@ -403,12 +417,14 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
         {comp.status === "publicada" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
           <p className="text-sm font-semibold">🔔 Notificações: {notif ? `${notif.comNotificacoes} de ${notif.atletasVinculados} atleta(s) vinculado(s) ativaram no aplicativo` : "conferindo…"}</p>
           <p className="mt-1 text-xs text-[var(--dim)]">Só recebe quem tocou em Ativar notificações no aplicativo do atleta (no iPhone, aberto pelo ícone instalado). Publicar avisa na hora; use o botão para avisar de novo quem ativou depois.</p>
-          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-atletas" })}>Avisar atletas</button>
+          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => { setAvisoLocal(null); acaoComp.mutate({ id: comp.id, acao: "avisar-atletas" }); }}>{acaoComp.isPending ? "Enviando…" : "Avisar atletas"}</button>
+          {avisoLocal?.compId === comp.id && <p className={`mt-2 rounded-xl p-3 text-sm font-semibold ${avisoLocal.erro ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{avisoLocal.texto}</p>}
         </div>}
         {comp.status === "encerrada" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
           <p className="text-sm font-semibold">🏆 Prova encerrada — ranking publicado</p>
           <p className="mt-1 text-xs text-[var(--dim)]">Encerrar já avisa os inscritos com resultado. Use o botão para enviar de novo a notificação de prova encerrada, por exemplo para quem ativou as notificações depois; 1º, 2º e 3º de cada categoria recebem a própria posição. No máximo um aviso a cada 10 minutos.</p>
-          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-encerrada" })}>{acaoComp.isPending ? "Enviando…" : "Avisar prova encerrada"}</button>
+          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => { setAvisoLocal(null); acaoComp.mutate({ id: comp.id, acao: "avisar-encerrada" }); }}>{acaoComp.isPending ? "Enviando…" : "Avisar prova encerrada"}</button>
+          {avisoLocal?.compId === comp.id && <p className={`mt-2 rounded-xl p-3 text-sm font-semibold ${avisoLocal.erro ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{avisoLocal.texto}</p>}
         </div>}
         <h4 className="mt-5 font-bold">Inscrever na hora</h4>
         <label className="mt-2 block text-sm font-semibold">Atleta já cadastrado

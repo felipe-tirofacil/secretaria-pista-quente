@@ -116,6 +116,16 @@ describe("push do atleta", () => {
     expect(testeErrado.aparelhos).toBe(0);
   });
 
+  test("aviso manual tem etiqueta única: iPhone não substitui em silêncio", () => {
+    // Regressão 30/12/2026: botão Avisar prova encerrada enviava com
+    // a mesma etiqueta do aviso automático e o iPhone trocava a
+    // notificação anterior sem faixa nem som.
+    const a = push.tagAvisoManual("ranking-7", 1000);
+    const b = push.tagAvisoManual("ranking-7", 2000);
+    expect(a).not.toBe(b);
+    expect(a.startsWith("ranking-7-")).toBe(true);
+  });
+
   test("chave pública VAPID é gerada e estável", async () => {
     const a = await push.pushPublicKey();
     const b = await push.pushPublicKey();

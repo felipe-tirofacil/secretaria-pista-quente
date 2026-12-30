@@ -277,7 +277,7 @@ export async function notificarNovaCompeticao(
       // Abre Provas já no clube desta competição: sem isso, atleta
       // com outro clube selecionado no topo não via a prova nova.
       url: `/atleta?guia=competicoes&competicao=${comp.id}`,
-      tag: `competicao-${comp.id}`,
+      tag: manual ? tagAvisoManual(`competicao-${comp.id}`) : `competicao-${comp.id}`,
     };
     // Aviso automático: uma vez por competição. Aviso manual do
     // clube (botão Avisar atletas): pode repetir, mas no máximo
@@ -302,6 +302,15 @@ export async function notificarNovaCompeticao(
 
 const MEDALHA = ["🥇", "🥈", "🥉"];
 const ORDINAL = ["1º", "2º", "3º"];
+
+// Etiqueta única a cada aviso manual (30/12/2026, Felipe: "Botão de
+// avisar a prova ainda não tá funcionando"): com a mesma etiqueta
+// "ranking-<id>", o iPhone substitui a notificação anterior em
+// silêncio, sem faixa nem som — a Apple aceita o envio, mas parece
+// que nada chegou (mesmo erro já visto no botão de teste em 29/12).
+export function tagAvisoManual(base: string, agora = Date.now()) {
+  return `${base}-${agora}`;
+}
 
 // Ranking publicado ao encerrar: 1º, 2º e 3º de cada categoria
 // recebem a própria posição e pontos; os demais inscritos com
@@ -340,13 +349,13 @@ export async function notificarRankingPublicado(
               title: `${MEDALHA[i]} Você ficou em ${ORDINAL[i]} lugar!`,
               body: `${comp.nome} · ${rotulo}: ${pontos}. Toque para ver o ranking.`,
               url: `/atleta?guia=competicoes&competicao=${comp.id}`,
-              tag: `ranking-${comp.id}`,
+              tag: manual ? tagAvisoManual(`ranking-${comp.id}`) : `ranking-${comp.id}-${fingerprint}`,
             }
           : {
               title: "🏆 Prova encerrada",
               body: `${comp.nome} · ${rotulo}: ranking publicado, você fez ${pontos}. Toque para ver sua posição.`,
               url: `/atleta?guia=competicoes&competicao=${comp.id}`,
-              tag: `ranking-${comp.id}`,
+              tag: manual ? tagAvisoManual(`ranking-${comp.id}`) : `ranking-${comp.id}-${fingerprint}`,
             };
         // Atleta em duas categorias: fica a melhor posição (pódio
         // vence aviso comum) para não receber duas notificações.
