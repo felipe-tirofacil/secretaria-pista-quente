@@ -1658,7 +1658,7 @@ const NAV_ICONS = {
 const TABS = [["inicio","🏠","Início"],["aprender","📖","Aprender"],["casa","🧹","Casa"],["artes","🎨","Artes"],["jogos","🎮","Jogos"],["premios","🏆","Prêmios"]];
 
 // ---------- Estado da tela ----------
-let role = null, S = null, tab = "inicio", day = 1;
+let role = null, parentPanel = false, S = null, tab = "inicio", day = 1;
 let profile = null, parentProfile = "yuna";
 const PROFILE_NAMES = { yuna: "Yuna", alicia: "Alícia" };
 let heard = new Set(), matchSel = null, matchDone = new Set(), sentencePicked = [], sentenceTiles = [];
@@ -2352,7 +2352,7 @@ function resetDayEphemeral() {
 }
 async function refresh() {
   const data = await api(role === "parent" ? `/api/state?perfil=${parentProfile}` : "/api/state");
-  role = data.role; S = data.state; applySoundSetting(); profile = data.profile;
+  role = data.role; parentPanel = Boolean(data.parentPanel); S = data.state; applySoundSetting(); profile = data.profile;
   if (role === "parent") parentProfile = data.profile;
   if (day > S.unlockedDay) day = S.unlockedDay;
   try {
@@ -2504,13 +2504,18 @@ async function doLogin() {
     toast(role === "parent" ? "Olá, Papai Otílio! Painel liberado no botão de engrenagem." : "Que bom te ver, " + PROFILE_NAMES[profile] + "! Vamos explorar? 🌟");
   } catch (e) { toast(e.message); }
 }
+async function closeParentPanel() {
+  try { await post("/api/panel-logout"); } catch {}
+  parentPanel = false; closeModal(); await refresh(); renderApp();
+  toast("Painel fechado. Você continua como " + (role === "parent" ? "pai/mãe" : "criança") + ".");
+}
 async function doLogout() {
   krStopRace();
   musicMode = null; stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); stopSpeak();
   if (typeof resetSalinha === "function") resetSalinha();
   photoDrafts = {}; photoErrors = {};
   try { await post("/api/logout"); } catch {}
-  role = null; S = null; profile = null; loginRole = "yuna"; renderLogin();
+  role = null; parentPanel = false; S = null; profile = null; loginRole = "yuna"; renderLogin();
 }
 
 // ---------- Estrutura do app ----------
@@ -2605,7 +2610,7 @@ function viewHome() {
   return `
   <section class="hero">
     <img class="hero-img" src="/coruja-exploradora.webp" alt="Corujinha exploradora com estrela dourada sobre ilhas flutuantes">
-    <button class="lock" title="Painel do Papai Otílio" aria-label="Painel do Papai Otílio" onclick="${role === "parent" ? "openParent()" : "openParentLogin()"}">🔒</button>
+    <button class="lock" title="Painel do Papai Otílio" aria-label="Painel do Papai Otílio" onclick="${(role === "parent" || parentPanel) ? "openParent()" : "openParentLogin()"}">🔒</button>
     <div class="shade">
       <h2>Olá, ${name}!</h2>
       <p>${doneCount === rows.length ? "Você completou as missões deste mundo!" : `Sua missão de hoje é no mundo ${esc(d.name)}.`}</p>
@@ -7364,6 +7369,7 @@ function closeModal() {
 }
 function openParentPanel(html) { openModal("Painel do Otílio", html); }
 async function switchParentProfile(p) {
+  if (role !== "parent") { parentProfile = profile; toast("Neste celular o painel está no perfil da " + PROFILE_NAMES[profile] + ". Para ver a outra filha, saia e entre com a senha do Papai Otílio."); return; }
   parentProfile = p; ppDraft = null; ppNotice = null;
   if (typeof resetSalinha === "function") resetSalinha();
   await refresh(); day = S.unlockedDay; resetDayEphemeral(); renderAppKeepModal(); openParent();
@@ -7429,7 +7435,7 @@ async function loginAsParent(btn) {
   if (!code) return ppSetNotice("error", "Digite a senha do Papai Otílio.");
   if (btn) { btn.disabled = true; btn.textContent = "Entrando…"; }
   try {
-    await post("/api/login", { role: "parent", code });
+    await post("/api/login", { role: "parent", code, panelOnly: true }); parentPanel = true;
     // O pai entra vendo a filha que estava neste celular, para a partida
     // em dupla abrir no perfil certo sem misturar as irmãs.
     if (profile && PROFILE_NAMES[profile]) parentProfile = profile;
@@ -7501,7 +7507,7 @@ function ppAccordion(openIndex = -1) {
   });
 }
 function openParent(keepDraft = false) {
-  if (role !== "parent") return openParentLogin();
+  if (!parentPanel && role !== "parent") return openParentLogin();
   const ppOpenIndex = ppOpenSectionIndex(); // -1 ao abrir o painel: tudo fechado
   if (!keepDraft || !ppDraft) ppInitDraft();
   const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", korean: "🇰🇷 Coreano", history: "🇧🇷 História", word: "✨ Palavra do dia", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏡 São Pedro da Aldeia", game: "🎮 Jogos" };
@@ -7773,7 +7779,7 @@ function openParent(keepDraft = false) {
     <p class="muted" style="font-weight:600">Esta página controla o que acontece dentro dela: missões curtas, sem anúncios, sem chat e sem links para fora. Para limitar o aparelho inteiro (outros aplicativos e horários), combine com o controle dos pais do celular: Family Link, no Android, ou Tempo de Uso, no iPhone.</p>
   </div>
 
-  <p></p><button class="btn big soft" onclick="closeModal()">Fechar painel</button>
+  <p></p><button class="btn big soft" onclick="closeParentPanel()">Fechar painel e voltar</button>
   <p></p><button class="btn big pink" onclick="closeModal();doLogout()">Sair da página</button>`);
   ppAccordion(ppOpenIndex); ppLoadParentAvatar();
 }
