@@ -52,12 +52,29 @@ function formatarCnpj(valor?: string): string {
   return d.length === 14 ? `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}` : String(valor ?? "").trim();
 }
 
-async function bytesImagemPdf(url?: string | null): Promise<{ bytes: Uint8Array; tipo: "png" | "jpg" } | null> {
+async function bytesImagemPdf(url?: string | null, preservarOriginal = false): Promise<{ bytes: Uint8Array; tipo: "png" | "jpg" } | null> {
   if (!url) return null;
   try {
     const resp = await fetch(url);
     if (!resp.ok) return null;
     const bytes = new Uint8Array(await resp.arrayBuffer());
+    if (preservarOriginal) {
+      // Logo do clube exatamente como enviada: sem recortar a moldura
+      // e sem remover/tornar transparente o branco dela.
+      const ehPng = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+      const ehJpg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      if (ehPng) return { bytes, tipo: "png" };
+      if (ehJpg) return { bytes, tipo: "jpg" };
+      // WebP não entra direto no pdf-lib: converte a imagem inteira,
+      // sem recorte e sem mexer nos pixels/fundo.
+      const bitmapOriginal = await createImageBitmap(new Blob([bytes as BlobPart]));
+      const canvasOriginal = document.createElement("canvas");
+      canvasOriginal.width = bitmapOriginal.width;
+      canvasOriginal.height = bitmapOriginal.height;
+      canvasOriginal.getContext("2d")?.drawImage(bitmapOriginal, 0, 0);
+      const blobOriginal = await new Promise<Blob | null>((resolve) => canvasOriginal.toBlob(resolve, "image/png"));
+      return blobOriginal ? { bytes: new Uint8Array(await blobOriginal.arrayBuffer()), tipo: "png" } : null;
+    }
     // Recorta a moldura branca e torna o branco transparente: a logo
     // entra integrada ao azul do cabeçalho, sem quadrado branco.
     const bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
@@ -114,12 +131,15 @@ export async function gerarPdfRankingChaFraldas(
   doc.setSubject(`${subtitulo} — ${titulo}. ${abrangencia}.`);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const embutirLogo = async (url?: string | null) => {
-    const img = await bytesImagemPdf(url);
+  const embutirLogo = async (url?: string | null, preservarOriginal = false) => {
+    const img = await bytesImagemPdf(url, preservarOriginal);
     if (!img) return null;
     try { return img.tipo === "png" ? await doc.embedPng(img.bytes) : await doc.embedJpg(img.bytes); } catch { return null; }
   };
-  const [logoClube, logoTiroFacil] = await Promise.all([embutirLogo(opcoes.clubeLogoUrl), embutirLogo(opcoes.tiroFacilLogoUrl)]);
+  const [logoClube, logoTiroFacil] = await Promise.all([
+    embutirLogo(opcoes.clubeLogoUrl, true),
+    embutirLogo(opcoes.tiroFacilLogoUrl),
+  ]);
   const clubeNome = textoSeguro(opcoes.clubeNome ?? "");
   const clubeCnpj = formatarCnpj(opcoes.clubeCnpj);
 
@@ -185,7 +205,7 @@ export async function gerarPdfRankingChaFraldas(
     const alturaCabecalho = clubeNome || clubeCnpj ? 158 : 138;
     pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho, width: largura, height: alturaCabecalho, color: marinho });
     pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho - 6, width: largura, height: 6, color: laranja });
-    // Logo do clube integrada à esquerda, sem fundo branco.
+    // Logo do clube original à esquerda, com o fundo dela preservado.
     if (logoClube) {
       const escala = Math.min(118 / logoClube.width, 82 / logoClube.height);
       const w = logoClube.width * escala, h = logoClube.height * escala;
