@@ -1715,7 +1715,19 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           ))}
         </div>
         <div className={cardCls}>
-          <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Documentos pedindo atenção"
+          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
+          {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
+            <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
+              <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
+              <span className="min-w-0 flex-1"><strong className="block truncate">{c.nome}</strong>
+                <span className="text-sm text-[var(--dim)]">{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome}</span></span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--dim)]" />
+            </button>
+          ))}
+          {competitions.length === 0 && <p className="mt-3 text-sm text-[var(--dim)]">Nenhuma competição publicada neste clube ainda. Troque de clube no seletor do topo para ver as dos outros.</p>}
+        </div>
+        <div className={cardCls}>
+          <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Documentos a vencer"
             texto="Toque num alerta para abrir o documento." />
           {dash.alerts.length === 0
             ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-5 w-5" />Nenhum documento vencendo nos próximos 30 dias.</p>
@@ -1733,18 +1745,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 opacity-60" />
               </button>))}
-        </div>
-        <div className={cardCls}>
-          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
-          {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
-            <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
-              <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
-              <span className="min-w-0 flex-1"><strong className="block truncate">{c.nome}</strong>
-                <span className="text-sm text-[var(--dim)]">{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome}</span></span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--dim)]" />
-            </button>
-          ))}
-          {competitions.length === 0 && <p className="mt-3 text-sm text-[var(--dim)]">Nenhuma competição publicada neste clube ainda. Troque de clube no seletor do topo para ver as dos outros.</p>}
         </div>
       </section>}
 
