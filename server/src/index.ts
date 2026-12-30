@@ -537,7 +537,15 @@ const server = Bun.serve({
         if (index) return index;
       }
       const file = serveFile(join(CLIENT_DIST, path));
-      if (file) return file;
+      if (file) {
+        // Service worker nunca em cache (29/12/2026): sem este
+        // cabeçalho a Cloudflare guardava o atleta-sw.js por 4
+        // horas e o iPhone ficava com o worker antigo, sem as
+        // correções de notificação.
+        if (path === "/atleta-sw.js")
+          file.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        return file;
+      }
       const index = serveFile(join(CLIENT_DIST, "index.html"));
       if (index) return index;
     }
