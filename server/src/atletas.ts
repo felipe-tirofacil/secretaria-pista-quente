@@ -142,13 +142,26 @@ export async function athleteDashboard(athlete: AthleteRow) {
   const documents = await db.select().from(schema.athleteDocuments).where(eq(schema.athleteDocuments.athleteId, athlete.id)).orderBy(desc(schema.athleteDocuments.createdAt));
   const competitions = emails.length ? await db.select().from(schema.clubCompetitions).where(and(inArray(schema.clubCompetitions.subscriberEmail, emails), inArray(schema.clubCompetitions.status, ["publicada", "encerrada"]))).orderBy(asc(schema.clubCompetitions.data), asc(schema.clubCompetitions.hora)) : [];
   const registrations = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.athleteId, athlete.id)).orderBy(desc(schema.clubCompetitionRegistrations.createdAt));
+  // Colocação no Histórico (29/12/2026): posição dentro da categoria
+  // daquela prova, calculada com a mesma ordenação do ranking
+  // (pontos finais, depois menor tempo). Sem resultado, sem posição.
+  const compIds = [...new Set(registrations.map((r) => r.competitionId))];
+  const todasInscricoes = compIds.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, compIds)) : [];
+  const colocacaoPorInscricao = new Map<number, { colocacao: number; totalCategoria: number }>();
+  for (const compId of compIds) {
+    const comp = competitions.find((c) => c.id === compId);
+    const ranking = ordenarResultados(todasInscricoes.filter((r) => r.competitionId === compId && r.status !== "cancelado").map(publicRegistration), comp?.escopo === "interclubes");
+    const porCategoria = new Map<string, typeof ranking>();
+    for (const r of ranking) porCategoria.set(r.categoria, [...(porCategoria.get(r.categoria) ?? []), r]);
+    for (const rows of porCategoria.values()) rows.forEach((r, i) => colocacaoPorInscricao.set(r.id, { colocacao: i + 1, totalCategoria: rows.length }));
+  }
   return {
     athlete: publicAthlete(athlete), clubs,
     weapons: weapons.map(publicWeapon),
     documents: documents.map(publicDocument),
     alerts: documents.map(publicDocument).filter((d) => d.alerta.nivel),
     competitions: competitions.map((c) => publicCompetition(c, clubs.find((x) => x.subscriberEmail === c.subscriberEmail)?.nome)),
-    registrations: registrations.map((r) => { const c = competitions.find((x) => x.id === r.competitionId); return { ...publicRegistration(r), clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "", competicaoNome: c?.nome ?? "Competição", competicaoData: c?.data ?? "", competicaoHora: c?.hora ?? "" }; }),
+    registrations: registrations.map((r) => { const c = competitions.find((x) => x.id === r.competitionId); return { ...publicRegistration(r), colocacao: colocacaoPorInscricao.get(r.id)?.colocacao ?? null, totalCategoria: colocacaoPorInscricao.get(r.id)?.totalCategoria ?? null, clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "", competicaoNome: c?.nome ?? "Competição", competicaoData: c?.data ?? "", competicaoHora: c?.hora ?? "" }; }),
   };
 }
 export function publicWeapon(w: typeof schema.athleteWeapons.$inferSelect) {

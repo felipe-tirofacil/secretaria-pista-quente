@@ -1883,18 +1883,93 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto={`Quando ${clubeAtual?.nome ?? "o clube"} publicar uma prova, ela aparece aqui para inscrição.`} /></div>}
       </section>}
 
-      {tab === "historico" && <section className="mt-4 space-y-4">
+      {tab === "historico" && (() => {
+        const chaveData = (r: any) => `${r.competicaoData || compById.get(r.competitionId)?.data || ""}T${r.competicaoHora || compById.get(r.competitionId)?.hora || "00:00"}|${r.createdAt ?? ""}`;
+        const ordenadas = [...registrations].sort((a: any, b: any) => chaveData(b).localeCompare(chaveData(a)));
+        const comResultado = ordenadas.filter((r: any) => r.pontuacaoFinal !== null && r.status !== "cancelado");
+        const anteriorPorId = new Map<number, any>();
+        const cronologicas = [...comResultado].reverse();
+        cronologicas.forEach((r: any, i: number) => {
+          const anterior = [...cronologicas.slice(0, i)].reverse().find((x: any) => x.categoria === r.categoria);
+          if (anterior) anteriorPorId.set(r.id, anterior);
+        });
+        const fmtSeg = (ms: number) => `${Math.abs(ms / 1000).toFixed(2).replace(".", ",")}s`;
+        const medalha = (pos: number | null) => pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : "";
+        const resumos = CATS.map(([cat, label]) => {
+          const rows = comResultado.filter((r: any) => r.categoria === cat);
+          if (!rows.length) return null;
+          const ultimas = rows.slice(0, 3);
+          const tempos = rows.map((r: any) => r.tempoMs).filter((t: any) => t !== null);
+          const temposUltimas = ultimas.map((r: any) => r.tempoMs).filter((t: any) => t !== null);
+          return { cat, label, total: rows.length, melhorPontos: Math.max(...rows.map((r: any) => r.pontuacaoFinal)), melhorTempoMs: tempos.length ? Math.min(...tempos) : null,
+            mediaPontos: ultimas.reduce((a: number, r: any) => a + r.pontuacaoFinal, 0) / ultimas.length,
+            mediaTempoMs: temposUltimas.length ? temposUltimas.reduce((a: number, t: number) => a + t, 0) / temposUltimas.length : null,
+            cronologicas: [...rows].reverse().slice(-8),
+            sequenciaPodios: (() => { let n = 0; for (const r of rows) { if (r.colocacao && r.colocacao <= 3) n++; else break; } return n; })(),
+            ultima: rows[0] };
+        }).filter(Boolean);
+        return <section className="mt-4 space-y-3">
         <p className="px-1 text-sm font-bold text-[var(--dim)]">Histórico em {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
-        {registrations.map((r: any) => {
+        {resumos.length > 0 && <div className={`${cardCls} !p-3`}>
+          <p className="font-[family-name:var(--font-display)] font-extrabold">Sua evolução</p>
+          <div className="mt-2 grid gap-2">
+            {resumos.map((x: any) => <div key={x.cat} className="rounded-xl bg-[var(--bg)] px-3 py-2 text-sm">
+              <p className="font-extrabold">{x.label} <span className="font-semibold text-[var(--dim)]">· {x.total} prova{x.total > 1 ? "s" : ""}{x.ultima.colocacao ? ` · última: ${medalha(x.ultima.colocacao)} ${x.ultima.colocacao}º de ${x.ultima.totalCategoria}` : ""}</span></p>
+              <p className="text-[var(--dim)]">Melhor: <strong className="text-[var(--text)]">{x.melhorPontos} pts{x.melhorTempoMs !== null ? ` · ${fmtSeg(x.melhorTempoMs)}` : ""}</strong> · Média últimas {Math.min(3, x.total)}: <strong className="text-[var(--text)]">{x.mediaPontos.toFixed(1).replace(".", ",")} pts{x.mediaTempoMs !== null ? ` · ${fmtSeg(x.mediaTempoMs)}` : ""}</strong></p>
+
+              {(() => {
+                const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
+                const tempos = rows.map((r: any) => r.tempoMs).filter((t: any) => t !== null);
+                const minT = tempos.length ? Math.min(...tempos) : 0; const maxT = tempos.length ? Math.max(...tempos) : 1;
+                const pontosLinha = rows.map((r: any, i: number) => r.tempoMs === null ? null : `${rows.length === 1 ? 150 : 12 + i * (276 / (rows.length - 1))},${maxT === minT ? 22 : 6 + ((r.tempoMs - minT) / (maxT - minT)) * 32}`).filter(Boolean).join(" ");
+                const metaPontos = x.melhorPontos + 1;
+                const metaTempoMs = x.melhorTempoMs !== null ? Math.max(0, x.melhorTempoMs - 500) : null;
+                return <div className="mt-2">
+                  <div className="flex items-end gap-1.5" aria-label={`Gráfico de pontos em ${x.label}`}>
+                    {rows.map((r: any) => <div key={r.id} className="flex flex-1 flex-col items-center gap-0.5">
+                      <span className="text-[10px] font-extrabold">{r.pontuacaoFinal}</span>
+                      <div className={`w-full rounded-t-md ${r.id === x.ultima.id ? "bg-amber-400" : "bg-[#0b2239]"}`} style={{ height: `${Math.max(8, (r.pontuacaoFinal / maxP) * 44)}px` }} />
+                      <span className="text-[9px] text-[var(--dim)]">{fmtData(r.competicaoData || "").slice(0, 5)}</span>
+                    </div>)}
+                  </div>
+                  {tempos.length > 1 && <svg viewBox="0 0 300 46" className="mt-1 h-11 w-full" role="img" aria-label={`Gráfico de tempo em ${x.label}, menor é melhor`}>
+                    <polyline points={pontosLinha} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    {rows.map((r: any, i: number) => r.tempoMs === null ? null : <circle key={r.id} cx={rows.length === 1 ? 150 : 12 + i * (276 / (rows.length - 1))} cy={maxT === minT ? 22 : 6 + ((r.tempoMs - minT) / (maxT - minT)) * 32} r="4" fill="#16a34a" />)}
+                  </svg>}
+                  <p className="text-[11px] font-semibold text-[var(--dim)]">Barras: pontos · linha verde: tempo (mais baixo, melhor)</p>
+                  <p className="mt-1 text-sm font-bold">🏆 Recorde pessoal: {x.melhorPontos} pts{x.melhorTempoMs !== null ? ` · ${fmtSeg(x.melhorTempoMs)}` : ""}{x.sequenciaPodios > 1 ? ` · 🔥 ${x.sequenciaPodios} pódios seguidos` : x.sequenciaPodios === 1 ? " · você está no pódio" : ""}</p>
+                  <p className="text-sm font-semibold text-green-700">🎯 Próxima meta: fazer {metaPontos} pts{metaTempoMs !== null ? ` ou baixar o tempo para ${fmtSeg(metaTempoMs)}` : ""}. Você está perto — uma prova de cada vez.</p>
+                </div>;
+              })()}            </div>)}
+          </div>
+        </div>}
+        {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
+          return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-left font-bold text-white shadow">
+            🏁 Próxima competição: {proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}
+            <span className="block text-sm font-semibold text-amber-300">Entre, dispute sua meta e veja sua evolução subir. Toque para ver em Provas.</span>
+          </button> : null; })()}
+        {ordenadas.map((r: any) => {
           const c = compById.get(r.competitionId);
+          const anterior = anteriorPorId.get(r.id);
+          const dPontos = anterior ? r.pontuacaoFinal - anterior.pontuacaoFinal : null;
+          const dTempo = anterior && r.tempoMs !== null && anterior.tempoMs !== null ? r.tempoMs - anterior.tempoMs : null;
+          const dPos = anterior && r.colocacao && anterior.colocacao ? anterior.colocacao - r.colocacao : null;
           return (
-            <article key={r.id} className={cardCls}>
+            <article key={r.id} className={`${cardCls} !p-3`}>
               <div className="flex items-start gap-3">
                 <Icone tom="verde"><History className="h-5 w-5" /></Icone>
-                <div className="min-w-0">
-                  <p className="font-[family-name:var(--font-display)] font-extrabold">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-[family-name:var(--font-display)] font-extrabold leading-tight">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
+                    {r.colocacao && <span className="shrink-0 rounded-full bg-[#0b2239] px-2.5 py-1 text-xs font-extrabold text-amber-300">{medalha(r.colocacao)} {r.colocacao}º de {r.totalCategoria}</span>}
+                  </div>
                   <p className="text-sm text-[var(--dim)]">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel} · {descricaoArma(r)}</p>
-                  <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : r.status === "finalizado" ? "Resultado finalizado" : "Inscrito, aguardando check-in"}</p>
+                  <p className="mt-1 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}` : r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito, aguardando check-in"}</p>
+                  {anterior && <p className="mt-1 text-xs font-semibold text-[var(--dim)]">Vs. prova anterior ({anterior.categoriaLabel}):{" "}
+                    <span className={dPontos! > 0 ? "text-green-600" : dPontos! < 0 ? "text-red-600" : ""}>{dPontos! > 0 ? "▲" : dPontos! < 0 ? "▼" : "="} {dPontos! > 0 ? "+" : ""}{dPontos} pts</span>
+                    {dTempo !== null && <> · <span className={dTempo < 0 ? "text-green-600" : dTempo > 0 ? "text-red-600" : ""}>{dTempo < 0 ? "▲" : dTempo > 0 ? "▼" : "="} {dTempo > 0 ? "+" : dTempo < 0 ? "−" : ""}{fmtSeg(dTempo)} no tempo</span></>}
+                    {dPos !== null && dPos !== 0 && <> · <span className={dPos > 0 ? "text-green-600" : "text-red-600"}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{dPos === 1 || dPos === -1 ? "ão" : "ões"}</span></>}
+                  </p>}
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
                 </div>
               </div>
@@ -1902,7 +1977,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           );
         })}
         {registrations.length === 0 && <div className={cardCls}><TituloSecao icone={<History className="h-5 w-5" />} titulo="Sem participações ainda" texto={`Você ainda não participou de competições em ${clubeAtual?.nome ?? "este clube"} pelo aplicativo.`} /></div>}
-      </section>}
+      </section>;
+      })()}
 
       {tab === "instalar" && <section className="mt-4">
         <GuiaInstalar instalado={pwa.instalado} aoInstalar={() => pwa.instalar()} />

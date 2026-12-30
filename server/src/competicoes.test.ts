@@ -146,6 +146,8 @@ describe("competição do clube — fluxo completo", () => {
     const historico = me.data.registrations.find((r: any) => r.competitionId === compId);
     expect(historico.competicaoNome).toBe("Prova Teste Fluxo");
     expect(historico.pontuacaoFinal).toBe(90);
+    expect(historico.colocacao).toBe(2);
+    expect(historico.totalCategoria).toBe(2);
     expect(historico.checkinAt).toBeTruthy();
 
     // Cancelado não recebe resultado nem volta pelo check-in.
