@@ -524,6 +524,17 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 .freq-mes .freq-dia-num.vazio{background:transparent}
 .freq-mes .freq-total{margin:8px 0 0;text-align:center;font-size:.78rem;font-weight:800;color:var(--terra)}
 </style>
+
+<style>
+.freq-share-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.freq-share-btn{border:0;border-radius:999px;padding:14px 10px;font:inherit;font-weight:800;font-size:.95rem;line-height:1.2;min-height:52px;cursor:pointer;background:var(--terra);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.freq-share-btn svg{width:19px;height:19px;flex:none}
+.freq-share-btn.secundario{background:var(--card);color:var(--terra);border:1.5px solid var(--terra)}
+.freq-share-btn:disabled{opacity:.55;cursor:wait}
+.freq-share-aviso{min-height:1.3em;text-align:center;color:var(--muted);font-weight:700;font-size:.86rem;margin-top:6px}
+.obs-acoes{grid-template-columns:1fr!important}
+.obs-salvar{width:100%;min-height:52px;border-radius:999px!important;font-size:1rem!important}
+</style>
 </head>
 <body>
 <div class="capa-wrap">
@@ -577,7 +588,12 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
   <section aria-labelledby="freq-ano-titulo">
     <h2 id="freq-ano-titulo">Minha frequência</h2>
     <p class="sec-intro">Seus dias treinados ficam guardados aqui, incluindo os dias que você já tinha treinado antes desta página. <strong id="freqAnoTotal">Carregando seus dias...</strong></p>
-    <div class="freq-ano" id="freqAno"></div>
+    <div class="freq-share-acoes">
+      <button type="button" class="freq-share-btn" data-freq-share="mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Compartilhar o mês</button>
+      <button type="button" class="freq-share-btn secundario" data-freq-share="ano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Compartilhar o ano</button>
+    </div>
+    <div class="freq-share-aviso" id="freqShareAviso" role="status" aria-live="polite"></div>
+        <div class="freq-ano" id="freqAno"></div>
   </section>
   <section aria-labelledby="regras-titulo">
     <h2 id="regras-titulo">Regras do método</h2>
@@ -651,8 +667,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
       <label class="hidden" for="obsTexto">Observação sobre o treino</label>
       <textarea class="obs-campo" id="obsTexto" maxlength="2000" placeholder="Ex.: terminei bem, só senti um pouco de cansaço nas pernas..."></textarea>
       <div class="obs-acoes">
-        <button type="button" class="obs-salvar" id="obsSalvar">Salvar observação</button>
-        <button type="button" class="obs-enviar" id="obsEnviar">Enviar para o Felipe</button>
+        <button type="button" class="obs-salvar" id="obsSalvar">Salvar mensagem</button>
       </div>
       <div class="obs-aviso" id="obsAviso" role="status" aria-live="polite"></div>
       <div class="obs-lista" id="obsLista"></div>
@@ -1218,10 +1233,9 @@ document.addEventListener('click',function(ev){
 (function(){
   var campo=document.getElementById('obsTexto');
   var salvar=document.getElementById('obsSalvar');
-  var enviar=document.getElementById('obsEnviar');
   var aviso=document.getElementById('obsAviso');
   var lista=document.getElementById('obsLista');
-  if(!campo||!salvar||!enviar||!lista)return;
+  if(!campo||!salvar||!lista)return;
   function mostrar(observacoes){
     lista.innerHTML='';
     var titulo=document.createElement('h4');
@@ -1247,26 +1261,25 @@ document.addEventListener('click',function(ev){
     .then(function(r){return r.json();})
     .then(function(d){mostrar(d.observacoes||[]);})
     .catch(function(){mostrar([]);});
-  function mandarObs(paraOFelipe){
+  function mandarObs(){
     var texto=campo.value.trim();
-    if(!texto){aviso.textContent='Escreva uma observação antes de '+(paraOFelipe?'enviar.':'salvar.');campo.focus();return;}
+    if(!texto){aviso.textContent='Escreva uma mensagem antes de salvar.';campo.focus();return;}
     var aba=document.querySelector('.tab[aria-selected="true"]');
     var treino=aba?aba.dataset.tab:'';
-    salvar.disabled=true;enviar.disabled=true;
-    aviso.textContent=paraOFelipe?'Enviando para o Felipe...':'Salvando...';
-    fetch('/api/observacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto,treino:treino,enviar:paraOFelipe})})
+    salvar.disabled=true;
+    aviso.textContent='Salvando...';
+    fetch('/api/observacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto,treino:treino,enviar:true})})
       .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
       .then(function(res){
         if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
         mostrar(res.d.observacoes||[]);
         campo.value='';
-        aviso.textContent=paraOFelipe?(res.d.notificado?'Observação enviada. Ela aparece na notificação do Felipe.':'Observação salva. O Felipe ainda não ativou as notificações.'):'Observação salva.';
+        aviso.textContent=res.d.notificado?'Mensagem salva. Ela aparece na notificação do Felipe.':'Mensagem salva. O Felipe ainda não ativou as notificações.';
       })
       .catch(function(e){aviso.textContent=e.message||'Não consegui salvar agora. Tente de novo.';})
-      .finally(function(){salvar.disabled=false;enviar.disabled=false;});
+      .finally(function(){salvar.disabled=false;});
   }
-  salvar.addEventListener('click',function(){mandarObs(false);});
-  enviar.addEventListener('click',function(){mandarObs(true);});
+  salvar.addEventListener('click',mandarObs);
 })();
 
 
@@ -2252,6 +2265,187 @@ var fotoAtual=null,logoAtual=null;
     }
   });
   restaurarEstado();
+})();
+</script>
+
+<script>
+/* compartilhar frequência no status/story: arte 1080x1920 no tema do aluno,
+   com calendário, total, sequência e carimbo do treinador MAGO */
+(function(){
+  var botoes=document.querySelectorAll('[data-freq-share]');if(!botoes.length)return;
+  var aviso=document.getElementById('freqShareAviso');
+  var nomes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var feitos=null;
+  function chave(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function carregar(){
+    if(feitos)return Promise.resolve(feitos);
+    return fetch('/api/treinos',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){
+      feitos={};
+      (d.registros||[]).forEach(function(r){if(r.status==='finalizado')feitos[chave(new Date(r.inicio))]=1;});
+      if(d.ativo)feitos[chave(new Date(d.ativo.inicio))]=1;
+      return feitos;
+    });
+  }
+  /* calendário do ano para quem ainda não tinha a seção */
+  var caixa=document.getElementById('freqAno');
+  if(caixa&&caixa.dataset.shareCalendar){
+    var totalEl=document.getElementById('freqAnoTotal');
+    carregar().then(function(f){
+      var ano=new Date().getFullYear();
+      var total=Object.keys(f).filter(function(k){return k.indexOf(ano+'-')===0;}).length;
+      if(totalEl)totalEl.textContent='Você treinou '+total+(total===1?' dia':' dias')+' em '+ano+'.';
+      var html='';
+      for(var m=0;m<12;m++){
+        var primeiro=new Date(ano,m,1),diasNoMes=new Date(ano,m+1,0).getDate();
+        var desloc=(primeiro.getDay()+6)%7,totalMes=0,cels='';
+        for(var i=0;i<desloc;i++)cels+='<span class="freq-dia-num vazio"></span>';
+        for(var dia=1;dia<=diasNoMes;dia++){
+          var k=ano+'-'+String(m+1).padStart(2,'0')+'-'+String(dia).padStart(2,'0');
+          var feito=!!f[k];if(feito)totalMes++;
+          cels+='<span class="freq-dia-num'+(feito?' feito':'')+'">'+dia+'</span>';
+        }
+        html+='<div class="freq-mes"><h3>'+nomes[m]+'</h3><div class="freq-dias-grade">'+cels+'</div><p class="freq-total">'+totalMes+(totalMes===1?' dia treinado':' dias treinados')+'</p></div>';
+      }
+      caixa.innerHTML=html;
+    }).catch(function(){if(totalEl)totalEl.textContent='Não consegui carregar seus dias agora.';});
+  }
+  function cor(nome,padrao){
+    var v=getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+    return v||padrao;
+  }
+  function nomeAluno(){
+    var el=document.querySelector('.hero-sub');
+    var t=el?el.textContent.trim():'';
+    return t.split('·')[0].trim()||'Aluno TEAM MAGO';
+  }
+  function sequencias(f,inicio,fim){
+    var maior=0,atual=0,d=new Date(inicio);
+    while(d<=fim){
+      if(f[chave(d)]){atual++;if(atual>maior)maior=atual;}else atual=0;
+      d.setDate(d.getDate()+1);
+    }
+    return maior;
+  }
+  function rr(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+  function circulo(ctx,x,y,r,corFundo,corTexto,texto,fonte){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=corFundo;ctx.fill();
+    if(texto){ctx.fillStyle=corTexto;ctx.font=fonte;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(texto,x,y+2);}
+  }
+  function arte(modo,f){
+    return new Promise(function(resolve){
+      var hoje=new Date(),ano=hoje.getFullYear(),mes=hoje.getMonth();
+      var accent=cor('--terra','#1f8fe8'),soft=cor('--terra-soft','#e1f0fd');
+      var ink='#17293d',muted='#5b6b7d';
+      var c=document.createElement('canvas');c.width=1080;c.height=1920;
+      var ctx=c.getContext('2d');
+      var g=ctx.createLinearGradient(0,0,0,1920);
+      g.addColorStop(0,soft);g.addColorStop(.55,'#ffffff');g.addColorStop(1,soft);
+      ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
+      ctx.globalAlpha=.10;circulo(ctx,980,240,300,accent);circulo(ctx,60,1620,260,accent);ctx.globalAlpha=1;
+      var logo=new Image();
+      logo.onload=function(){desenhar(logo);};
+      logo.onerror=function(){desenhar(null);};
+      logo.src='assets/logo-mago.png';
+      function carimbo(y){
+        if(logo&&logo.complete&&logo.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.arc(540,y,86,0,Math.PI*2);ctx.clip();
+          ctx.drawImage(logo,454,y-86,172,172);ctx.restore();
+          ctx.beginPath();ctx.arc(540,y,86,0,Math.PI*2);ctx.lineWidth=6;ctx.strokeStyle='#d4af37';ctx.stroke();
+        }
+      }
+      function desenhar(img){
+        logo=img;
+        carimbo(255);
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle=accent;ctx.font='800 40px Manrope, Arial, sans-serif';
+        ctx.fillText('T E A M   M A G O',540,405);
+        ctx.fillStyle=ink;ctx.font='800 76px Manrope, Arial, sans-serif';
+        ctx.fillText('Minha frequência',540,490);
+        ctx.fillStyle=accent;ctx.font='800 54px Manrope, Arial, sans-serif';
+        ctx.fillText(modo==='mes'?nomes[mes]+' de '+ano:'Ano de '+ano,540,570);
+        ctx.fillStyle=muted;ctx.font='700 42px Manrope, Arial, sans-serif';
+        var nome=nomeAluno();
+        ctx.fillText(nome.length>34?nome.slice(0,34):nome,540,635);
+        var inicio=modo==='mes'?new Date(ano,mes,1):new Date(ano,0,1);
+        var fim=modo==='mes'?new Date(ano,mes+1,0):new Date(ano,11,31);
+        var total=0,d=new Date(inicio);
+        while(d<=fim){if(f[chave(d)])total++;d.setDate(d.getDate()+1);}
+        var maiorSeq=sequencias(f,inicio,hoje<fim?hoje:fim);
+        /* cartão do calendário */
+        rr(ctx,70,690,940,740,48);ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
+        ctx.lineWidth=3;ctx.strokeStyle=accent;ctx.globalAlpha=.45;ctx.stroke();ctx.globalAlpha=1;
+        if(modo==='mes'){
+          var diasNoMes=fim.getDate(),desloc=(inicio.getDay()+6)%7;
+          var letras=['S','T','Q','Q','S','S','D'];
+          ctx.fillStyle=muted;ctx.font='800 34px Manrope, Arial, sans-serif';
+          for(var i=0;i<7;i++)ctx.fillText(letras[i],175+i*122,765);
+          for(var dia=1;dia<=diasNoMes;dia++){
+            var pos=desloc+dia-1,col=pos%7,lin=Math.floor(pos/7);
+            var x=175+col*122,y=855+lin*100;
+            var k=ano+'-'+String(mes+1).padStart(2,'0')+'-'+String(dia).padStart(2,'0');
+            if(f[k])circulo(ctx,x,y,46,accent,'#fff',String(dia),'800 40px Manrope, Arial, sans-serif');
+            else circulo(ctx,x,y,46,soft,muted,String(dia),'700 38px Manrope, Arial, sans-serif');
+          }
+        }else{
+          for(var m=0;m<12;m++){
+            var cx=95+(m%3)*310,cy=745+Math.floor(m/3)*172;
+            ctx.fillStyle=ink;ctx.font='800 34px Manrope, Arial, sans-serif';ctx.textAlign='left';
+            ctx.fillText(nomes[m].slice(0,3),cx,cy);
+            var dm=new Date(ano,m+1,0).getDate(),des=(new Date(ano,m,1).getDay()+6)%7,tm=0;
+            for(var dia2=1;dia2<=dm;dia2++){
+              var p=des+dia2-1,px=cx+18+(p%7)*38,py=cy+52+Math.floor(p/7)*38;
+              var k2=ano+'-'+String(m+1).padStart(2,'0')+'-'+String(dia2).padStart(2,'0');
+              if(f[k2]){tm++;circulo(ctx,px,py,15,accent);}
+              else circulo(ctx,px,py,15,soft);
+            }
+            ctx.fillStyle=accent;ctx.font='800 32px Manrope, Arial, sans-serif';
+            ctx.fillText(tm+(tm===1?' dia':' dias'),cx+150,cy);
+          }
+          ctx.textAlign='center';
+        }
+        /* números */
+        ctx.fillStyle=ink;ctx.font='800 118px Manrope, Arial, sans-serif';
+        ctx.fillText(String(total),330,1545);
+        ctx.font='800 118px Manrope, Arial, sans-serif';
+        ctx.fillText(String(maiorSeq),750,1545);
+        ctx.fillStyle=muted;ctx.font='700 36px Manrope, Arial, sans-serif';
+        ctx.fillText(total===1?'dia treinado':'dias treinados',330,1622);
+        ctx.fillText(maiorSeq===1?'dia de sequência':'dias de sequência',750,1622);
+        ctx.fillStyle=accent;ctx.font='800 42px Manrope, Arial, sans-serif';
+        ctx.fillText('Constância vence talento.',540,1705);
+        /* carimbo do treinador */
+        ctx.fillStyle=ink;ctx.font='800 40px Manrope, Arial, sans-serif';
+        ctx.fillText('Felipe Cruz · Treinador MAGO',540,1785);
+        c.toBlob(function(b){resolve(b);},'image/png');
+      }
+    });
+  }
+  botoes.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var modo=btn.dataset.freqShare;
+      botoes.forEach(function(b){b.disabled=true;});
+      if(aviso)aviso.textContent='Criando sua arte...';
+      carregar().then(function(f){return arte(modo,f);}).then(function(blob){
+        if(!blob)throw new Error('arte');
+        var arquivo=new File([blob],'frequencia-mago-'+modo+'.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+          return navigator.share({files:[arquivo],title:'Minha frequência — TEAM MAGO'}).then(function(){
+            if(aviso)aviso.textContent='Pronto! É só postar no seu status.';
+          });
+        }
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);a.download=arquivo.name;a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+        if(aviso)aviso.textContent='Arte baixada. É só postar no seu status.';
+      }).catch(function(e){
+        if(aviso)aviso.textContent=(e&&e.name==='AbortError')?'':'Não consegui criar a arte agora. Tente de novo.';
+      }).finally(function(){botoes.forEach(function(b){b.disabled=false;});});
+    });
+  });
 })();
 </script>
 </body>
