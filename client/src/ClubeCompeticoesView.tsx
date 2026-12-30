@@ -314,12 +314,12 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm font-semibold">Inscrição
             <select className={inputCls} value={valor} onChange={(e) => setValor(e.target.value)}>
-              {TABELA_INSCRICAO.map(([v, tf]) => <option key={v} value={v}>{v === 0 ? "Grátis" : `${fmtBRL(v)} — clube ${fmtBRL(v - tf)} · Tiro Fácil ${fmtBRL(tf)}`}</option>)}
+              {TABELA_INSCRICAO.map(([v]) => <option key={v} value={v}>{v === 0 ? "Grátis" : fmtBRL(v)}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">Vagas<input inputMode="numeric" className={inputCls} value={vagas} onChange={(e) => setVagas(e.target.value)} placeholder="Sem limite" /></label>
         </div>
-        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Por inscrição: {fmtBRL(d.valorCentavos)} no total · {fmtBRL(d.parteClubeCentavos)} do clube · {fmtBRL(d.parteTiroFacilCentavos)} da Tiro Fácil, registrados como saldo devido para cobrança mensal.</p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
+        {(() => { const d = divisaoValor(Number(valor) || 0); return d && d.valorCentavos > 0 ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Tiro Fácil {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : <p className="rounded-xl bg-[var(--bg)] p-3 text-center text-sm font-semibold text-[var(--dim)]">Inscrição gratuita: nenhum lançamento financeiro é gerado.</p>; })()}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={interclubes} onChange={(e) => setInterclubes(e.target.checked)} /> Competição entre clubes</label>
         {interclubes && <div className="space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
           <p className="text-sm font-extrabold">Competição entre clubes</p>
