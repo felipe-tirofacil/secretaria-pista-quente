@@ -1560,9 +1560,17 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
   return molde(
     <>
-      <section className="mt-4 overflow-hidden rounded-[20px] bg-[#0b2239] text-center text-white shadow-lg">
-        <div className="h-0.5 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
-        <div className="px-4 py-3.5">
+      <section className="relative mt-4 overflow-hidden rounded-[20px] bg-[#0b2239] text-center text-white shadow-lg">
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -right-[100px] top-1/2 h-[200px] w-[200px] -translate-y-1/2 text-amber-300 opacity-[0.14]">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" strokeWidth="3" />
+          <circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" strokeWidth="2.5" />
+          <circle cx="100" cy="100" r="44" fill="none" stroke="currentColor" strokeWidth="2.5" />
+          <circle cx="100" cy="100" r="20" fill="none" stroke="currentColor" strokeWidth="2.5" />
+          <circle cx="100" cy="100" r="5" fill="currentColor" />
+          <path d="M100 0v42M100 158v42M0 100h42M158 100h42" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+        <div className="relative h-0.5 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="relative px-4 py-3.5">
           <p className="flex items-center justify-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300"><Crosshair className="h-3.5 w-3.5" />Aplicativo do atleta</p>
           <h1 className="mt-1 font-[family-name:var(--font-display)] text-xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
           <label className="mt-2.5 block">
