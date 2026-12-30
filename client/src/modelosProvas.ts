@@ -116,7 +116,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     resumo:
       "Silhueta humanoide padrão SAT de prova de laudo de tiro: acertos na zona central valem mais, no ritmo de um duelo regional.",
     passos: [
-      "Use o alvo de silhueta humanoide oficial, tamanho padrão SAT de prova de laudo de tiro, a 7 metros da linha de tiro, bem preso para não balançar. Ele não cabe em folha A4 — diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova.",
+      "Use o alvo de silhueta humanoide oficial, tamanho padrão SAT de prova de laudo de tiro, a 7 metros da linha de tiro, bem preso para não balançar.",
       "Explique as zonas: elipse central vale 10, restante da silhueta vale 5 e fora da silhueta não pontua.",
       "Ao comando “carregar”, o atirador alimenta a pistola e aguarda apontado para o alvo.",
       "Ao comando “fogo”, ele dispara 5 tiros em até 20 segundos, buscando a zona central.",
@@ -127,10 +127,10 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
       "10 pontos por furo na elipse central, 5 por furo no restante da silhueta, 0 fora dela. Máximo: 100 pontos. Desempate: maior número de furos na zona central.",
     pontuacaoMaxima: 100,
     alvo: "silhueta",
-    alvoNome: "Alvo de silhueta humanoide padrão SAT — tamanho de prova de laudo (não cabe em A4)",
+    alvoNome: "Alvo de silhueta humanoide padrão SAT — tamanho de prova de laudo",
     alvoA4: false,
     alvoOficial:
-      "Silhueta humanoide padrão SAT/ANP/PF, zonas de pontuação de 5 a 0 pontos — tamanho padrão de prova de laudo de tiro. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
+      "Silhueta humanoide padrão SAT/ANP/PF, zonas de pontuação de 5 a 0 pontos — tamanho padrão de prova de laudo de tiro, a 7 metros.",
   },
   {
     id: "quatro-cores",
@@ -143,7 +143,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     resumo:
       "O instrutor comanda a cor e o atirador responde: atenção, leitura do alvo e tiro certo na cor certa.",
     passos: [
-      "Use o alvo oficial de quatro cores (amarelo, vermelho, azul e verde), tamanho padrão SAT/ANP de 46 cm x 64 cm, a 7 metros da linha de tiro. Ele não cabe em folha A4 — diminuir para caber em A4 muda o tamanho dos quadrantes e não tem sentido para a prova.",
+      "Use o alvo oficial de quatro cores (amarelo, vermelho, azul e verde), tamanho padrão SAT/ANP de 46 cm x 64 cm, a 7 metros da linha de tiro.",
       "Explique a prova: 4 séries de 3 tiros. Antes de cada série, o instrutor sorteia e anuncia UMA cor.",
       "Ao comando “carregar”, o atirador alimenta a arma e aguarda. O instrutor anuncia a cor da série (ex.: “COR: AZUL!”).",
       "Ao comando “fogo”, o atirador dispara os 3 tiros somente no quadrante da cor anunciada.",
@@ -154,10 +154,10 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
       "10 pontos por furo no quadrante da cor comandada, 5 por furo no círculo central, 0 em cor errada ou fora do alvo. Máximo: 120 pontos. Desempate: menos furos em cor errada.",
     pontuacaoMaxima: 120,
     alvo: "cores",
-    alvoNome: "Alvo de quatro cores padrão SAT/ANP — 46 cm x 64 cm (não cabe em A4)",
+    alvoNome: "Alvo de quatro cores padrão SAT/ANP — 46 cm x 64 cm",
     alvoA4: false,
     alvoOficial:
-      "Alvo de quatro cores, tipo fogo central, padrão SAT/ANP, medindo 46 cm x 64 cm — tamanho padrão de prova de laudo de tiro. Não existe versão em folha A4: diminuir para caber em A4 muda o tamanho dos quadrantes e não tem sentido para a prova. Use o alvo oficial.",
+      "Alvo de quatro cores, tipo fogo central, padrão SAT/ANP, medindo 46 cm x 64 cm — tamanho padrão de prova de laudo de tiro, a 7 metros.",
   },
   {
     id: "caca-circulos",
@@ -208,10 +208,10 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
       "Soma dos pontos dos 10 tiros nos dois alvos, menos a penalidade em pontos. Vence a maior pontuação final; no empate, ganha o menor tempo. Categorias separadas: Pistola, Revólver e Carabina/Fuzil, cada uma com seu ranking.",
     pontuacaoMaxima: 100,
     alvo: "silhueta",
-    alvoNome: "Dois alvos humanoides padrão SAT — alvo 1 a 4 metros, sentado; alvo 2 a 7 metros, de pé (não cabe em A4)",
+    alvoNome: "Dois alvos humanoides padrão SAT — alvo 1 a 4 metros, sentado; alvo 2 a 7 metros, de pé",
     alvoA4: false,
     alvoOficial:
-      "Alvo humanoide padrão SAT/ANP/PF, tamanho padrão de prova de laudo de tiro, um para cada etapa: alvo 1 a 4 metros, sentado, e alvo 2 a 7 metros, de pé. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
+      "Alvo humanoide padrão SAT/ANP/PF, tamanho padrão de prova de laudo de tiro, um para cada etapa: alvo 1 a 4 metros, sentado, e alvo 2 a 7 metros, de pé.",
     categorias: ["pistola", "revolver", "carabina-fuzil"],
   },
 
@@ -303,10 +303,9 @@ export function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string 
       .join("");
     desenho += `<circle cx="${cx}" cy="${cy}" r="90" fill="#ffffff" stroke="#b91c1c" stroke-width="5"/><line x1="${cx - 62}" y1="${cy - 62}" x2="${cx + 62}" y2="${cy + 62}" stroke="#b91c1c" stroke-width="12"/><line x1="${cx - 62}" y1="${cy + 62}" x2="${cx + 62}" y2="${cy - 62}" stroke="#b91c1c" stroke-width="12"/><text x="${cx}" y="${cy + 230}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="48" font-weight="800" fill="#b91c1c">X = +5</text>`;
   } else if (m.alvo === "silhueta" || m.alvo === "cores") {
-    // Sem versão em folha A4: silhueta e quatro cores são alvos
-    // padrão SAT de prova de laudo de tiro (o de quatro cores mede
-    // 46 cm x 64 cm) — diminuir para caber em A4 não tem sentido.
-    throw new Error("alvo sem versão em folha A4: usar o alvo oficial");
+    // Silhueta e quatro cores são alvos oficiais padrão SAT de prova
+    // de laudo de tiro (o de quatro cores mede 46 cm x 64 cm).
+    throw new Error("alvo oficial SAT: usar o alvo oficial");
   } else {
     // circulos: 10 círculos com valores 1..10 espalhados pela folha
     const valores = [5, 10, 6, 9, 3, 8, 4, 7, 2, 1];

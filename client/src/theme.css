@@ -277,8 +277,8 @@
 }
 
 /* Impressão na guia Clube de Tiro: ao imprimir, sai SÓ o documento
-   pedido — o Termo de Curso (termo-print-area), o ranking da prova
-   (ranking-print-area) ou as regras da modalidade (regras-print-area) —
+   pedido — o Termo de Curso (termo-print-area) ou as regras da
+   modalidade (regras-print-area) —
    em branco, sem guias, cartões ou botões.
    O termo cabe em 1 página A4: @page A4 com margem de 10 mm e o
    termo-print-area com largura fixa de 190 mm (a largura útil da A4).
@@ -303,7 +303,7 @@
    (`:has()`); a área volta ao fluxo normal, no topo da primeira
    página, com `min-height` e `padding` da raiz zerados. O botão que
    imprime marca no <html> qual documento é (print-termo /
-   print-ranking / print-regras) para só ele sair. O anexo em PDF não
+   print-regras) para só ele sair. O anexo em PDF não
    passa mais pelo pdfjs na impressão: o documento segue junto no botão
    "Baixar PDF do termo + documento", que copia as páginas originais
    com pdf-lib. */
@@ -314,11 +314,10 @@
   main.tf-main { padding: 0 !important; margin: 0 !important; }
   /* Só o documento pedido sai — o resto some da paginação. */
   html.print-termo body *:not(:has(.termo-print-area)):not(.termo-print-area):not(.termo-print-area *) { display: none !important; }
-  html.print-ranking body *:not(:has(.ranking-print-area)):not(.ranking-print-area):not(.ranking-print-area *) { display: none !important; }
   html.print-regras body *:not(:has(.regras-print-area)):not(.regras-print-area):not(.regras-print-area *) { display: none !important; }
   /* Sem marcação (impressão manual pelo menu do navegador): saem os
      documentos que estiverem na tela, como antes — mas sem o resto. */
-  html:not(.print-termo):not(.print-ranking):not(.print-regras) body *:not(:has(.termo-print-area, .ranking-print-area, .regras-print-area)):not(.termo-print-area):not(.ranking-print-area):not(.regras-print-area):not(.termo-print-area *):not(.ranking-print-area *):not(.regras-print-area *) { display: none !important; }
+  html:not(.print-termo):not(.print-regras) body *:not(:has(.termo-print-area, .regras-print-area)):not(.termo-print-area):not(.regras-print-area):not(.termo-print-area *):not(.regras-print-area *) { display: none !important; }
   /* Ancestrais do documento pedido: na impressão eles só servem para
      manter o documento no fluxo — borda, fundo, sombra, arredondamento,
      padding, margem e largura máxima deles NÃO podem sair. Sem isso, os
@@ -327,10 +326,8 @@
      da folha (foto do Felipe, 11/12/2026 19:29 -03 — "Continua ruim",
      depois de a logo já aparecer: as regras estavam dentro de 3
      cartões com borda arredondada + `px-4 pb-4` + `max-w-2xl` do
-     `main`, que encolhiam e emolduravam o documento). Vale para os 3
-     documentos, porque termo e ranking têm os mesmos cartões acima. */
+     `main`, que encolhiam e emolduravam o documento). */
   html.print-termo body *:has(.termo-print-area),
-  html.print-ranking body *:has(.ranking-print-area),
   html.print-regras body *:has(.regras-print-area) {
     display: block !important;
     width: auto !important;
@@ -345,13 +342,13 @@
     overflow: visible !important;
   }
   /* A logo sai em cor na impressão, não em cinza. */
-  .termo-print-area img, .ranking-print-area img, .regras-print-area img {
+  .termo-print-area img, .regras-print-area img {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
   }
   /* O documento volta ao fluxo normal, no topo da primeira página —
      nada de position: absolute ancorado no cartão. */
-  .termo-print-area, .ranking-print-area, .regras-print-area {
+  .termo-print-area, .regras-print-area {
     position: static !important;
     width: 190mm !important;
     max-width: 190mm !important;

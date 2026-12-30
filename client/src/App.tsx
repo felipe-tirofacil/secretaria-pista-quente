@@ -71,11 +71,9 @@ import {
   Shrink,
   Stamp,
   Target,
-  Trash2,
   Trophy,
   UserCheck,
   Users,
-  UserPlus,
   Wrench,
   X,
   type LucideIcon,
@@ -13363,14 +13361,14 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
   );
 });
 
-// Imprimir UM documento só (termo, ranking ou regras): marca no <html>
+// Imprimir UM documento só (termo ou regras): marca no <html>
 // qual é, para o CSS de impressão esconder todo o resto com
 // display: none, e tira a marca no afterprint (com um prazo de
 // segurança, porque no iOS o afterprint nem sempre dispara). Sem a
 // marca, o print do navegador imprimiria os três documentos juntos e
 // o conteúdo escondido com visibility voltaria a gerar páginas em
 // branco — foi o que deu 5 páginas no iPhone do Felipe.
-function imprimirDocumento(classe: "print-termo" | "print-ranking" | "print-regras"): void {
+function imprimirDocumento(classe: "print-termo" | "print-regras"): void {
   const raiz = document.documentElement;
   raiz.classList.add(classe);
   const limpar = () => raiz.classList.remove(classe);
@@ -13678,211 +13676,39 @@ const TERMO_STATUS_LABEL: Record<string, string> = {
 // passo a passo da prova na plataforma e, abaixo, o alvo da modalidade
 // para baixar/imprimir em A4 nas provas de anéis e círculos — o alvo
 // ocupa quase a folha inteira, com só um espaço pequeno para nome, data
-// e pontuação. Silhueta e quatro cores NÃO têm versão A4: são alvos
-// padrão SAT de prova de laudo de tiro (o de quatro cores mede 46 cm x
-// 64 cm) e usam o alvo oficial. Todo alvo A4 sai com o rodapé da
+// e pontuação. Na silhueta, nas quatro cores e na Reação no Boteco,
+// usa-se o alvo oficial padrão SAT de prova de laudo de tiro (o de
+// quatro cores mede 46 cm x 64 cm). Todo alvo A4 sai com o rodapé da
 // marca: logo da Tiro Fácil + tirofacil.com.br. Cada modalidade tem o
 // botão "Imprimir regras da prova / salvar em PDF": sai um documento só
 // com as regras (passo a passo + pontuação, nome do clube e rodapé da
-// marca, classe regras-print-area no CSS de impressão). Em cada
-// modalidade o clube pode (opcionalmente) registrar os inscritos da
-// prova — nome, data de início e término e pontuação — e gerar o ranking
-// pronto para publicar: texto de WhatsApp, imagem de Story (1080×1920) e
-// documento para imprimir/salvar em PDF. As provas ficam salvas neste
-// aparelho. TODOS os botões da guia Clube (esta ferramenta e o Termo de
+// marca, classe regras-print-area no CSS de impressão). Inscrições e
+// ranking ficam só nas competições reais, em Competições em Andamento —
+// dentro do modelo não há formulário de inscritos. TODOS os botões da
+// guia Clube (esta ferramenta e o Termo de
 // Curso) usam o padrão único clubeBtn*Cls definido junto de cursoCardCls.
 // ---------------------------------------------------------------------------
-type InscritoProva = { participante: string; pontos: string };
-type ProvaClube = {
-  dataInicio: string;
-  dataTermino: string;
-  inscritos: InscritoProva[];
-};
-
-const PROVA_VAZIA: ProvaClube = { dataInicio: "", dataTermino: "", inscritos: [] };
-
-function fmtDiaBR(iso: string): string {
-  const [y = "", mo = "", d = ""] = iso.split("-");
-  if (!y || !mo || !d) return "";
-  return `${d}/${mo}/${y}`;
-}
-
-function rankingDaProva(prova: ProvaClube): InscritoProva[] {
-  return [...prova.inscritos].sort(
-    (a, b) => (parseFloat(b.pontos) || 0) - (parseFloat(a.pontos) || 0),
-  );
-}
-
-function textoRankingWhatsApp(
-  m: ModalidadeProva,
-  prova: ProvaClube,
-  clubeNome: string,
-): string {
-  const ranking = rankingDaProva(prova);
-  const medalhas = ["🥇", "🥈", "🥉"];
-  const linhas = ranking.map((ins, i) => {
-    const pts = (parseFloat(ins.pontos) || 0).toLocaleString("pt-BR");
-    return `${medalhas[i] ?? `${i + 1}º`} ${ins.participante} — ${pts} pts`;
-  });
-  const periodo =
-    prova.dataInicio || prova.dataTermino
-      ? `\n📅 ${fmtDiaBR(prova.dataInicio) || "…"} a ${fmtDiaBR(prova.dataTermino) || "…"}`
-      : "";
-  return `🏆 *RANKING — ${m.nome.toUpperCase()}*\n${clubeNome || "Clube de tiro"} • Prova regional a 7 metros${periodo}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
-}
-
-// Imagem de Story (1080×1920) com o ranking, no padrão visual da marca:
-// fundo azul-marinho, filete dourado, logo oficial e tirofacil.com.br no
-// rodapé. Devolve o canvas pronto para baixar/compartilhar.
-async function desenharStoryRanking(
-  m: ModalidadeProva,
-  prova: ProvaClube,
-  clubeNome: string,
-): Promise<HTMLCanvasElement> {
-  const W = 1080;
-  const H = 1920;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas indisponível");
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#061627");
-  grad.addColorStop(0.5, "#0b2239");
-  grad.addColorStop(1, "#173d5f");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  const logo = await new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = tiroFacilLogoUrl;
-  });
-  if (logo) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(W / 2, 190, 92, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(logo, W / 2 - 92, 98, 184, 184);
-    ctx.restore();
-  }
-  ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(W / 2 - 90, 322, 180, 6);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 64px Archivo, Arial, sans-serif";
-  ctx.fillText("RANKING", W / 2, 420);
-  ctx.font = "800 56px Archivo, Arial, sans-serif";
-  ctx.fillStyle = "#f59e0b";
-  const nomeMod = m.nome.toUpperCase();
-  ctx.fillText(
-    nomeMod.length > 24 ? `${nomeMod.slice(0, 23)}…` : nomeMod,
-    W / 2,
-    492,
-  );
-  ctx.font = "600 36px Archivo, Arial, sans-serif";
-  ctx.fillStyle = "#cfe0ee";
-  if (clubeNome) ctx.fillText(clubeNome, W / 2, 552);
-  const periodo =
-    prova.dataInicio || prova.dataTermino
-      ? `${fmtDiaBR(prova.dataInicio) || "…"} a ${fmtDiaBR(prova.dataTermino) || "…"} • 7 metros`
-      : "Prova regional • 7 metros";
-  ctx.font = "500 32px Archivo, Arial, sans-serif";
-  ctx.fillStyle = "#9db4c6";
-  ctx.fillText(periodo, W / 2, 606);
-
-  const ranking = rankingDaProva(prova).slice(0, 12);
-  const medalhaCor = ["#f59e0b", "#c0c8d0", "#d08a4e"];
-  let y = 720;
-  ranking.forEach((ins, i) => {
-    const cor = medalhaCor[i];
-    ctx.textAlign = "left";
-    if (cor) {
-      ctx.beginPath();
-      ctx.arc(120, y - 16, 34, 0, Math.PI * 2);
-      ctx.fillStyle = cor;
-      ctx.fill();
-      ctx.fillStyle = "#0b2239";
-      ctx.font = "800 38px Archivo, Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(String(i + 1), 120, y - 3);
-      ctx.textAlign = "left";
-    } else {
-      ctx.fillStyle = "#9db4c6";
-      ctx.font = "800 38px Archivo, Arial, sans-serif";
-      ctx.fillText(`${i + 1}º`, 92, y - 3);
-    }
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 42px Archivo, Arial, sans-serif";
-    const nome = ins.participante.length > 24 ? `${ins.participante.slice(0, 23)}…` : ins.participante;
-    ctx.fillText(nome, 185, y);
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#f59e0b";
-    ctx.font = "800 42px Archivo, Arial, sans-serif";
-    ctx.fillText(
-      `${(parseFloat(ins.pontos) || 0).toLocaleString("pt-BR")} pts`,
-      W - 80,
-      y,
-    );
-    ctx.textAlign = "left";
-    y += 86;
-  });
-  if (rankingDaProva(prova).length > 12) {
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#9db4c6";
-    ctx.font = "500 30px Archivo, Arial, sans-serif";
-    ctx.fillText(
-      `+ ${rankingDaProva(prova).length - 12} participantes no ranking completo`,
-      W / 2,
-      y + 6,
-    );
-  }
-
-  ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(W / 2 - 90, H - 218, 180, 6);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 46px Archivo, Arial, sans-serif";
-  ctx.fillText("TIRO FÁCIL", W / 2, H - 148);
-  ctx.fillStyle = "#f59e0b";
-  ctx.font = "700 40px Archivo, Arial, sans-serif";
-  ctx.fillText("tirofacil.com.br", W / 2, H - 92);
-  return canvas;
-}
-
-// Painel de uma modalidade aberta: passo a passo, alvo A4 para baixar e
-// o registro opcional da prova (datas, inscritos e pontuação) com o
-// ranking pronto para WhatsApp, Story e PDF.
+// Painel de uma modalidade aberta: passo a passo, regras para imprimir
+// e o alvo da modalidade (A4 para baixar nas provas de anéis e círculos;
+// alvo oficial padrão SAT nas demais).
 function ModalidadePanel({
   mod,
   clubeNome,
-  prova,
-  onProvaChange,
   logoDataUrl,
 }: {
   mod: ModalidadeProva;
   clubeNome: string;
-  prova: ProvaClube;
-  onProvaChange: (p: ProvaClube) => void;
   logoDataUrl: string;
 }) {
-  const { copied, copy } = useCopyText();
-  const [atirador, setAtirador] = useState("");
-  const [novoPontos, setNovoPontos] = useState("");
-  const [inscError, setInscError] = useState("");
   const [alvoImg, setAlvoImg] = useState<{ url: string; blob: Blob } | null>(null);
-  const [storyImg, setStoryImg] = useState<{ url: string; blob: Blob } | null>(null);
   const [gerando, setGerando] = useState("");
   const [genError, setGenError] = useState("");
   const [printRegras, setPrintRegras] = useState(false);
-  const storyRef = useRef<HTMLDivElement | null>(null);
 
   // Imprimir as regras: o documento das regras (regras-print-area) só
   // entra na tela quando o botão é tocado; a impressão abre em seguida
   // e o documento sai da tela no "afterprint", para nunca vazar para a
-  // impressão do ranking ou do termo.
+  // impressão do termo.
   // A logo do cabeçalho é a única imagem do documento e a área fica
   // oculta na tela (hidden) até imprimir: sem esperar, o window.print()
   // abria no frame seguinte e a impressão saía com o círculo da logo
@@ -13923,7 +13749,6 @@ function ModalidadePanel({
     };
   }, [printRegras]);
 
-  const ranking = rankingDaProva(prova);
   const alvoSvg = mod.alvoA4 ? buildTargetSvg(mod, logoDataUrl) : "";
   const alvoPreviewUrl = mod.alvoA4
     ? `data:image/svg+xml;utf8,${encodeURIComponent(alvoSvg)}`
@@ -13965,29 +13790,6 @@ function ModalidadePanel({
     }
   }
 
-  async function gerarStory() {
-    setGerando("story");
-    setGenError("");
-    try {
-      const canvas = await desenharStoryRanking(mod, prova, clubeNome);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png"),
-      );
-      if (!blob) throw new Error("blob");
-      if (storyImg) URL.revokeObjectURL(storyImg.url);
-      setStoryImg({ url: URL.createObjectURL(blob), blob });
-      requestAnimationFrame(() =>
-        storyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-      );
-    } catch {
-      setGenError(
-        "Não consegui gerar a imagem do ranking agora. Toque de novo para tentar outra vez.",
-      );
-    } finally {
-      setGerando("");
-    }
-  }
-
   async function compartilhar(img: { url: string; blob: Blob }, nomeArquivo: string) {
     const file = new File([img.blob], nomeArquivo, { type: "image/png" });
     const nav = navigator as Navigator & {
@@ -14001,28 +13803,6 @@ function ModalidadePanel({
       }
     }
   }
-
-  function adicionarInscrito() {
-    const nome = atirador.trim();
-    const pontos = novoPontos.trim().replace(",", ".");
-    if (!nome) {
-      setInscError("Informe o nome do inscrito.");
-      return;
-    }
-    if (!pontos || Number.isNaN(parseFloat(pontos))) {
-      setInscError("Informe a pontuação do inscrito (só números).");
-      return;
-    }
-    setInscError("");
-    onProvaChange({
-      ...prova,
-      inscritos: [...prova.inscritos, { participante: nome, pontos }],
-    });
-    setAtirador("");
-    setNovoPontos("");
-  }
-
-  const textoWhats = textoRankingWhatsApp(mod, prova, clubeNome);
 
   return (
     <div className="mt-4 border-t border-[var(--border)] pt-4">
@@ -14164,249 +13944,11 @@ function ModalidadePanel({
             Alvo da prova — tamanho padrão SAT
           </h4>
           <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-            <p className="text-sm font-semibold">Sem versão em folha A4</p>
-            <p className="mt-1 text-sm leading-relaxed">{mod.alvoOficial}</p>
+            <p className="text-sm leading-relaxed">{mod.alvoOficial}</p>
           </div>
         </>
       )}
 
-      <h4 className="mt-6 font-[family-name:var(--font-display)] text-base font-extrabold">
-        Inscrições e ranking desta prova (opcional)
-      </h4>
-      <p className="mt-1 text-sm text-[var(--dim)]">
-        Se quiser, registre a prova do seu clube: datas de início e término,
-        nome e pontuação de cada inscrito. O ranking se monta sozinho, do
-        maior para o menor, pronto para publicar.
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`prova-inicio-${mod.id}`} className="text-sm font-medium">
-            Data de início
-          </label>
-          <input
-            id={`prova-inicio-${mod.id}`}
-            type="date"
-            aria-label={`Data de início da prova ${mod.nome}`}
-            value={prova.dataInicio}
-            onChange={(e) => onProvaChange({ ...prova, dataInicio: e.target.value })}
-            className={cursoInputCls}
-          />
-        </div>
-        <div>
-          <label htmlFor={`prova-termino-${mod.id}`} className="text-sm font-medium">
-            Data de término
-          </label>
-          <input
-            id={`prova-termino-${mod.id}`}
-            type="date"
-            aria-label={`Data de término da prova ${mod.nome}`}
-            value={prova.dataTermino}
-            onChange={(e) => onProvaChange({ ...prova, dataTermino: e.target.value })}
-            className={cursoInputCls}
-          />
-        </div>
-      </div>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <label htmlFor={`inscrito-atirador-${mod.id}`} className="text-sm font-medium">
-            Inscrito
-          </label>
-          <input
-            id={`inscrito-atirador-${mod.id}`}
-            value={atirador}
-            onChange={(e) => setAtirador(e.target.value)}
-            placeholder="Ex.: Carlos Mendes"
-            className={cursoInputCls}
-          />
-        </div>
-        <div className="sm:w-32">
-          <label htmlFor={`inscrito-pontuacao-${mod.id}`} className="text-sm font-medium">
-            Pontuação
-          </label>
-          <input
-            id={`inscrito-pontuacao-${mod.id}`}
-            value={novoPontos}
-            onChange={(e) => setNovoPontos(e.target.value)}
-            placeholder="Pontos"
-            inputMode="decimal"
-            className={cursoInputCls}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={adicionarInscrito}
-          className={clubeBtnPrimaryCls}
-        >
-          <UserPlus aria-hidden="true" className="h-4 w-4" />
-          Adicionar
-        </button>
-      </div>
-      {inscError && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">
-          {inscError}
-        </p>
-      )}
-
-      {prova.inscritos.length === 0 ? (
-        <p className="mt-3 text-sm text-[var(--dim)]">
-          Nenhum inscrito registrado ainda nesta prova.
-        </p>
-      ) : (
-        <>
-          <ol className="mt-3 flex flex-col gap-2">
-            {ranking.map((ins, i) => (
-              <li
-                key={`${ins.participante}-${i}`}
-                className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-sm"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-[family-name:var(--font-display)] text-sm font-extrabold ${
-                    i === 0
-                      ? "bg-[var(--brand-orange)] text-[#0b2239]"
-                      : "bg-[var(--bg)] text-[var(--dim)]"
-                  }`}
-                >
-                  {i + 1}º
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold">
-                  {ins.participante}
-                </span>
-                <span className="shrink-0 text-sm font-extrabold">
-                  {(parseFloat(ins.pontos) || 0).toLocaleString("pt-BR")} pts
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remover ${ins.participante} da prova ${mod.nome}`}
-                  onClick={() =>
-                    onProvaChange({
-                      ...prova,
-                      inscritos: prova.inscritos.filter((x) => x !== ins),
-                    })
-                  }
-                  className="shrink-0 rounded-lg border border-[var(--border)] p-2 text-[var(--dim)]"
-                >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
-          </ol>
-
-          <div className={`ranking-print-area mt-4 rounded-xl bg-white p-5 text-black shadow-inner ${printRegras ? "print:hidden" : ""}`}>
-            <div className="flex items-center gap-3 border-b-2 border-black pb-3">
-              <img
-                src={tiroFacilLogoUrl}
-                alt="Logo da Tiro Fácil"
-                className="h-11 w-11 rounded-full bg-white ring-1 ring-black/20"
-              />
-              <div>
-                <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-wide">
-                  RANKING — {mod.nome.toUpperCase()}
-                </p>
-                <p className="text-xs">
-                  {clubeNome || "Clube de tiro"} • Prova regional a 7 metros
-                  {prova.dataInicio || prova.dataTermino
-                    ? ` • ${fmtDiaBR(prova.dataInicio) || "…"} a ${fmtDiaBR(prova.dataTermino) || "…"}`
-                    : ""}
-                </p>
-              </div>
-            </div>
-            <ol className="mt-3 flex flex-col gap-1.5 text-sm">
-              {ranking.map((ins, i) => (
-                <li key={`doc-${ins.participante}-${i}`} className="flex items-baseline gap-2">
-                  <strong className="w-8 shrink-0">{i + 1}º</strong>
-                  <span className="flex-1">{ins.participante}</span>
-                  <strong>{(parseFloat(ins.pontos) || 0).toLocaleString("pt-BR")} pts</strong>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 border-t border-black/30 pt-2 text-center text-xs font-bold">
-              TIRO FÁCIL • tirofacil.com.br
-            </p>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-2">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => void copy(`ranking-${mod.id}`, textoWhats)}
-                className={`${clubeBtnSecondaryCls} flex-1`}
-              >
-                {copied === `ranking-${mod.id}` ? "Ranking copiado ✓" : "Copiar ranking (WhatsApp)"}
-              </button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(textoWhats)}`}
-                target="_blank"
-                rel="noreferrer"
-                className={`${clubeBtnWhatsCls} flex-1`}
-              >
-                Enviar ranking no WhatsApp
-              </a>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => void gerarStory()}
-                disabled={gerando === "story"}
-                className={`${clubeBtnPrimaryCls} flex-1`}
-              >
-                {gerando === "story" ? "Gerando a imagem…" : "Gerar imagem do ranking (Story)"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (printRegras) {
-                    setPrintRegras(false);
-                    window.setTimeout(() => imprimirDocumento("print-ranking"), 60);
-                  } else {
-                    imprimirDocumento("print-ranking");
-                  }
-                }}
-                className={`${clubeBtnSecondaryCls} flex-1`}
-              >
-                <Printer aria-hidden="true" className="h-4 w-4" />
-                Imprimir ranking / salvar em PDF
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => onProvaChange(PROVA_VAZIA)}
-              className={`${clubeBtnSecondarySmCls} self-start`}
-            >
-              Limpar esta prova (datas e inscritos)
-            </button>
-          </div>
-
-          {storyImg && (
-            <div ref={storyRef} className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-              <p className="text-sm font-semibold">
-                Imagem do ranking pronta, no formato de Story (1080×1920):
-              </p>
-              <img
-                src={storyImg.url}
-                alt={`Imagem de Story com o ranking da prova ${mod.nome}`}
-                className="mx-auto mt-2 max-h-[420px] w-auto rounded-lg shadow"
-              />
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <a
-                  href={storyImg.url}
-                  download={`ranking-story-${mod.id}.png`}
-                  className={`${clubeBtnPrimaryCls} flex-1`}
-                >
-                  Baixar a imagem agora
-                </a>
-                <button
-                  type="button"
-                  onClick={() => void compartilhar(storyImg, `ranking-story-${mod.id}.png`)}
-                  className={`${clubeBtnSecondaryCls} flex-1`}
-                >
-                  Salvar imagem no aparelho
-                </button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
       {genError && (
         <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
           {genError}
@@ -14418,8 +13960,7 @@ function ModalidadePanel({
 
 // Seção do acervo de competições dentro da guia Clube de Tiro: cartões
 // grandes recolhíveis, um por modalidade, no mesmo padrão das guias
-// Cursos e Marketing. As provas registradas ficam neste aparelho
-// (localStorage "iat-competicoes-clube").
+// Cursos e Marketing.
 function CompeticoesSection({
   clubeNome,
   open,
@@ -14442,32 +13983,6 @@ function CompeticoesSection({
   // agrupa as 6 modalidades; começa fechado, como todos os cartões.
   const [tiposOpen, setTiposOpen] = useState(false);
   const [logoDataUrl, setLogoDataUrl] = useState("");
-  const [provas, setProvas] = useState<Record<string, ProvaClube>>(() => {
-    try {
-      const raw = window.localStorage.getItem("iat-competicoes-clube");
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          return parsed as Record<string, ProvaClube>;
-        }
-      }
-    } catch {
-      // sem provas salvas
-    }
-    return {};
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        "iat-competicoes-clube",
-        JSON.stringify(provas),
-      );
-    } catch {
-      // aparelho sem espaço de salvamento: a prova vale só nesta abertura
-    }
-  }, [provas]);
-
   // A logo entra no rodapé do alvo embutida como data URL, para o SVG
   // (prévia e PNG) ser um arquivo completo, sem depender de endereço.
   useEffect(() => {
@@ -14513,7 +14028,7 @@ function CompeticoesSection({
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
             Modalidades de prova — alvo em folha A4 nas provas de
             anéis e círculos e alvo oficial SAT na silhueta e nas quatro
-            cores — regras para imprimir e ranking pronto para publicar
+            cores — regras para imprimir
           </span>
         </span>
         <ChevronDown
@@ -14528,11 +14043,9 @@ function CompeticoesSection({
         com passo a passo pronto na tela, as regras de
         cada prova para imprimir e o alvo para baixar e imprimir nas
         provas de anéis e círculos — o alvo ocupa quase a folha A4
-        inteira. Na silhueta e nas quatro cores, usa-se o alvo oficial
-        em tamanho padrão SAT de prova de laudo de tiro, que não cabe em
-        folha A4. Em cada modalidade, você pode registrar os inscritos
-        com datas e pontuação e gerar o ranking pronto para publicar no
-        WhatsApp e no Story.
+        inteira. Na silhueta, nas quatro cores e na Reação no Boteco,
+        usa-se o alvo oficial em tamanho padrão SAT de prova de laudo
+        de tiro.
       </p>
       {/* Cartão pai "Tipos de provas" (11/12/2026, pedido do Felipe):
           agrupa as 6 modalidades — Precisão Clássica, Série Relâmpago,
@@ -14564,8 +14077,6 @@ function CompeticoesSection({
       <div className="flex flex-col gap-3">
         {MODALIDADES_PROVA.map((m) => {
           const open = openId === m.id;
-          const prova = provas[m.id] ?? PROVA_VAZIA;
-          const nInscritos = prova.inscritos.length;
           return (
             <div
               key={m.id}
@@ -14588,7 +14099,6 @@ function CompeticoesSection({
                   <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
                     {m.arma} • {m.tiros} • {m.tempo} •{" "}
                     {m.alvoA4 ? "alvo A4 a 7 m" : `alvo oficial SAT · ${m.distanciaCurta ?? "7 m"}`}
-                    {nInscritos > 0 ? ` • ${nInscritos} inscrito(s) registrado(s)` : ""}
                   </span>
                 </span>
                 <ChevronDown
@@ -14602,11 +14112,7 @@ function CompeticoesSection({
                   <ModalidadePanel
                     mod={m}
                     clubeNome={clubeNome}
-                    prova={prova}
                     logoDataUrl={logoDataUrl}
-                    onProvaChange={(p) =>
-                      setProvas((prev) => ({ ...prev, [m.id]: p }))
-                    }
                   />
                 </div>
               )}
@@ -17822,7 +17328,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Clube de Tiro",
     comoUsar:
-      "Ferramentas do clube em cartões separados lado a lado, em grade de 2 colunas no celular e 3 no computador, com ícone e título centralizados, igual aos cartões do Início do aplicativo do atleta; tocando num cartão, a ferramenta abre abaixo do painel: Termo de Curso de Fundamentos Práticos, Modelos de Provas. Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nEm Modelos de Provas fica também a Reação no Boteco, a antiga Prova Interna Chá de Fraldas: o atirador começa sentado; na pistola e na carabina/fuzil, com a arma descarregada sobre a mesa e um carregador com 10 munições ao lado, e no revólver com o tambor cheio e aberto e as munições restantes soltas sobre a mesa ou no jet loader; ao bipe, insere o carregador e alimenta a arma — no revólver, fecha o tambor —, dispara 4 tiros sentado no alvo 1, a 4 metros, levanta e dispara 6 tiros de pé no alvo 2, a 7 metros, com o tempo total cronometrado. Vence a maior pontuação final, com a penalidade tirando pontos, e no empate ganha o menor tempo; as categorias Pistola, Revólver e Carabina/Fuzil têm rankings separados. Para usar um modelo, toque no cartão à parte Cadastrar competição nova, escolha o modelo em Modelo de prova e o nome, a descrição com as regras e as categorias já vêm preenchidos — é só conferir data, hora, local e inscrição e publicar.\n\nNo painel do clube, Aplicativo do Atleta e Financeiro ficam em cartões à parte, fora de Competições em Andamento, que fica só com os lançamentos — inscritos, check-in, resultados e ranking; cadastrar prova é no cartão à parte Cadastrar competição nova, e ao salvar ela abre nos lançamentos. No Financeiro ficam juntos os comprovantes aguardando aprovação, com ver comprovante, aprovar e negar — aprovar comprovante é só no Financeiro; no cartão do inscrito aguardando liberação aparece só o nome do atleta, a mensagem Aguardando liberação da Secretaria e os botões de check-in e resultado apagados, o Pix do clube, o saldo devido, a taxa do aplicativo e o histórico de lançamentos. O QR Code grande do link único de cadastro aparece na tela: baixe a imagem ou toque em Imprimir para a recepção e deixe na recepção para o atleta apontar a câmera do celular; também dá para copiar o link ou enviar no WhatsApp: cada atleta tem uma conta única multi-clubes: cadastra uma vez com nome, WhatsApp e e-mail, cria a senha dele e entra no aplicativo; a identidade é uma só por e-mail/WhatsApp normalizados, então a mesma pessoa abrindo o link de clubes diferentes cai sempre na mesma conta, sem cadastro duplicado. Já logado, ao abrir o link de outro clube ele confirma “Adicionar clube” e o clube entra para a conta sem novo cadastro; deslogado, entra com e-mail ou WhatsApp e a senha (o código dele) e encontra a conta única com todos os clubes dela. No Início do aplicativo, Documentos, Minhas armas, Competições e Instalar Aplicativo são quatro cartões em grade 2 por 2, centralizados, só com ícone e título, sem descrição; tocando, abre a guia correspondente; abaixo dos cartões, Próximas competições vem antes de Documentos a vencer. No topo do aplicativo, o cartão de boas-vindas é estreito e centralizado, com metade do alvo dourado translúcido cortado na borda direita como detalhe, atrás do texto, e com o seletor de clube e o nome do clube inteiro cabendo sem cortar, sem repetir o nome do clube nas linhas entre o cartão do topo e o conteúdo das guias: documentos, armas pelo CRAF, GTs e alertas são da conta e valem para todos os clubes, enquanto competições, inscrições e histórico ficam separados por clube, conforme o clube selecionado; ao abrir Início, Provas ou Histórico, o aplicativo busca de novo, então check-in e resultado lançados pelo clube aparecem sem fechar o aplicativo. O clube não vê documentos privados do atleta (nem arquivo, nem tipo/validade na lista de atletas): só nome e WhatsApp para selecionar e os dados necessários da inscrição. Lá, na guia Documentos, ele cadastra a arma pelo CRAF e guarda CR e guia de trânsito em PDF ou foto da frente e do verso (a foto é lida no aparelho com ajuste de contraste, escala, recorte e rotação quando precisa; no CR antigo escaneado, número, titular, expedição — inclusive por extenso no rodapé — e validade vêm preenchidos e editáveis, marcados “Confira”): na guia, a conferência principal mostra só a validade (vencimento — fim do período, não a expedição), o endereço completo de origem, o endereço completo de destino e a arma vinculada automaticamente pelo número de série lido na tabela de produtos; número, titular, expedição, finalidade e as partes do endereço ficam em Detalhes opcionais, fechado. Ele confere e corrige o que estiver marcado “Confira” antes de guardar. CR e CRAF avisam faltando 60 dias, depois 30 dias e depois de 5 em 5 dias até vencer e já vencido; GT avisa faltando 37, 15, 7, 2 e 1 dia, no dia do vencimento e vencido; quem ativou as notificações também recebe no celular, sem número do documento, e tocando abre o documento para marcar Já protocolei meu processo e parar os avisos daquele documento, com desfazer no cartão: o botão Já protocolei só aparece quando o documento entra no prazo de vencimento (CR e CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já vencido) e some do cartão e do detalhe fora desse prazo, mantendo o desfazer se já estiver protocolado; os arquivos são privados e só o atleta abre. A arma é cadastrada pelo CRAF na guia Documentos (em Armas fica só o mapa): o atleta envia o CRAF em PDF ou foto da frente e do verso, o aplicativo lê os campos no aparelho dele, ele confere e corrige o que estiver marcado “Confira” e, ao salvar, a arma aparece direto no mapa de armas com o CRAF guardado — não precisa cadastrar a arma separadamente depois. A guia de trânsito pode ser anexada junto ou depois, na arma correspondente. Na guia Armas, cada arma é um cartão compacto com o ícone da arma em linha dourada conforme o tipo lido do CRAF (pistola, revólver, carabina/fuzil ou espingarda), com CRAF e todas as guias de trânsito dela no mesmo cartão — uma arma pode ter várias GTs para locais diferentes: o resumo mostra quantas são e o vencimento mais próximo, cada GT aparece só com o vencimento, sem o destino na tela inicial, e tocando no cartão ele expande com origem, destino completo, validade e botão Abrir de cada GT, além de editar dados e abrir o CRAF. Cada GT gera seu próprio alerta de vencimento. Na guia Documentos, os documentos guardados aparecem em cartões compactos com miniatura ou ícone, tipo, arma, validade e status, vários por tela; tocando num cartão, o detalhe abre sobre a lista com a visualização do arquivo, os campos lidos e Abrir/Excluir, sem ocupar a tela inteira. Na guia Documentos, os cartões ficam em pirâmide, nas seções CR, CRAF e GT, nessa ordem, cada uma com ícone e contagem: o CR, que é um só, fica fixo no centro da tela num cartão um pouco mais largo, e abaixo os CRAF e as GT ficam dois por linha no celular, em cartões do mesmo desenho com ícone próprio do tipo (CR carteira, CRAF mira, GT rota), sem escrito PDF, com a foto quando o documento é foto, título cabendo em até duas linhas, validade sempre numa linha só, altura do cartão conforme o conteúdo, sem espaço branco entre o título e a validade, e botões Abrir e Excluir alinhados na mesma linha; tocando no cartão ou no olho, o documento abre dentro do próprio aplicativo, e os alertas do Início são curtos (GT com nome da arma, destino curto e vencimento; CR/CRAF com tipo/arma e vencimento) e também abrem o documento ao tocar. Na guia Instalar Aplicativo, o atleta vê o ícone próprio Atleta Tiro Fácil e o passo a passo compacto em imagens, cabendo numa tela de celular, para deixar o aplicativo na tela inicial do iPhone (Safari) e do Android (Chrome), com botão de instalar quando o aparelho oferece; abrindo pelo ícone, ele cai direto no aplicativo do atleta, já no clube dele e com a sessão dele, nunca na Secretaria. O botão Atualizar fica visível no topo de todas as telas do aplicativo do atleta: ao tocar nele, aparece a animação do alvo (círculos acendendo de fora para dentro e o sinal de certo dourado no centro) por 2,5 segundos, uma vez só, enquanto o aplicativo atualiza e recarrega — depois de recarregar a animação não repete; na abertura normal não há atraso artificial — a mesma animação aparece só enquanto carrega de verdade e some assim que fica pronto, sem travar a entrada, e fica parada e discreta se o aparelho estiver com redução de movimento ativada. Na engrenagem de Ajustes ao lado do cadeado no topo, o atleta encontra os dados do cadastro, as notificações e a trava de segurança em cartões compactados e fechados, com título, estado e seta — tocando abre, tocando de novo fecha, um aberto por vez: em Dados do cadastro ele edita nome, WhatsApp e e-mail e envia para a Secretaria do clube selecionado autorizar — nada muda até aprovar; no painel do clube, no cartão à parte Aplicativo do Atleta, o pedido aparece com antes e depois campo a campo, Aprovar e aplicar muda o cadastro e avisa o atleta, Negar e manter conserva os dados atuais, e o atleta vê o status em Ajustes; documentos privados nunca aparecem nesse pedido. Lá ele também ativa a trava por aparelho/perfil com PIN + Face ID/passkey: ao trocar de tela, ir para segundo plano ou fechar, tem 15 minutos de tolerância para voltar direto; passou desse tempo, o servidor bloqueia documentos e armas até desbloquear com Face ID ou PIN. Ao tocar em Ativar trava com PIN, o resultado aparece no próprio cartão de Segurança, com sucesso ou o motivo do erro; dá para bloquear na hora, trocar o PIN e desativar a trava com o PIN atual; se esquecer o PIN, ele sai e entra de novo com e-mail ou WhatsApp e a senha da conta única. Para criar uma prova, toque no cartão à parte Cadastrar competição nova e cadastre nome, data, hora, local, descrição, categorias (Pistola, Revólver, Carabina/Fuzil e Espingarda), vagas e escolha a inscrição gratuita ou um valor da tabela fixa (R$ 30, R$ 40, R$ 50, R$ 60, R$ 70, R$ 80, R$ 90 ou R$ 100) no seletor, que mostra só Grátis e os valores, e confira logo abaixo do campo o resumo claro “Você recebe” e “Taxa do aplicativo” por inscrição, e publique: cadastre uma vez o Pix do clube (chave, nome do recebedor e cidade) no cartão à parte Financeiro e toque em Salvar Pix do clube: o selo verde “✓ Pix salvo”, com a data e a hora, confirma que a chave ficou gravada no servidor; se você mexer em algum campo depois, o selo vira “Alterações ainda não salvas” até salvar de novo: ao tocar em Inscrever-se em prova paga, abre a página exclusiva do Pix no aplicativo do atleta, com QR Code e copia e cola no valor exato: tocando em Copiar Pix copia e cola, o botão confirma “✓ Pix copiado!” para colar no banco; se o iPhone bloquear a cópia automática, o código aparece selecionado para segurar e tocar em Copiar; ele paga direto para o clube e só sai dessa página enviando o comprovante em foto ou PDF, ou cancelando a reserva; comprovante enviado libera a inscrição aguardando sua confirmação e já libera a próxima inscrição — o atleta pode inscrever várias vezes na mesma prova, com a mesma arma ou outras, pagando cada uma, e cada inscrição fica separada, com check-in, resultado, ranking e taxa próprios; só uma reserva Pix pendente por vez, sem comprovante no prazo de 24 horas a vaga libera, e cada inscrição só confirma quando você conferir o comprovante privado no cartão dela e tocar em Aprovar e confirmar — negar libera a vaga e devolve qualquer crédito usado; sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo, e enquanto o pagamento estiver pendente, os campos de tempo, pontos e penalidade e os botões de check-in e lançar resultado ficam travados no cartão do inscrito, e check-in e resultado só liberam depois do pagamento confirmado. Cada inscrição confirmada, paga ou gratuita, pelo aplicativo ou inscrita na hora, gera um lançamento no Financeiro das competições com a divisão da tabela; a taxa do aplicativo fica como saldo devido do clube para cobrança mensal posterior, cancelar a inscrição estorna o lançamento pendente; na inscrição gratuita o atleta não paga nada e o clube paga a taxa mínima do aplicativo de R$ 10,00 por inscrição confirmada, que só aparece na Secretaria, nunca no aplicativo do atleta. Falta: o atleta que não vai poder ir toca em Não vou poder ir — avisar falta no aplicativo antes da prova; se você aprovar em Conceder crédito, o valor pago vira crédito dele neste clube, com histórico para os dois lados, e a próxima inscrição usa o saldo parcial ou total automaticamente — cobrindo tudo confirma na hora, cobrindo parte ele paga só a diferença no Pix, e a taxa nova do aplicativo cai na proporção do Pix porque o crédito já gerou a parte dela quando foi pago; faltou sem avisar, use Registrar falta e o valor fica com o clube, sem crédito. O atleta é avisado por notificação quando o pagamento é aprovado ou negado e quando o crédito é liberado. ela aparece no aplicativo dos atletas vinculados ao seu clube. O atleta se inscreve com arma própria cadastrada ou arma cedida pelo clube escolhendo a categoria; na arma cedida pelo clube, modelo e calibre são obrigatórios para fechar a inscrição (o calibre não muda a categoria da prova), e na arma própria o modelo e o calibre do cadastro ficam guardados na inscrição. Na tela do clube, cada inscrito mostra categoria, arma, situação em português, código de check-in, data e hora da inscrição e do check-in e o WhatsApp quando houver, sem repetir “arma cedida pelo clube”. No dia, selecione o atleta já cadastrado ou inscreva na hora pelo nome e WhatsApp informando modelo e calibre da arma, faça check-in e lance tempo, pontos e penalidade nos campos com rótulo; inscrição antiga com arma cedida sem modelo/calibre completa os dois no cartão do inscrito antes do check-in; inscrições múltiplas do mesmo competidor são aceitas, cada uma separada e pagando a sua; prova encerrada e vagas esgotadas são recusadas, e resultado de inscrição cancelada não é aceito. O resultado entra no ranking e no histórico dele: no Histórico do aplicativo, cada prova mostra a colocação do atleta na categoria (por exemplo 2º de 3, com medalha no pódio), pontos, tempo e penalidade, a evolução contra a prova anterior da mesma categoria (pontos, tempo e posição, com seta) e, no topo, o cartão Sua evolução em azul-marinho e dourado, com abas por categoria, números grandes de recorde, melhor tempo e média, gráfico de barras verticais de pontos por prova (barra dourada é a última, tempo embaixo da data), recorde e próxima meta em cartões de destaque e chamada para a próxima competição publicada; cada prova do histórico mostra Pontos, Tempo e Posição em números grandes. No Histórico, o atleta compartilha no Instagram em artes de story separadas: Compartilhar colocação, com ícones próprios do Instagram e do WhatsApp em linha dourada no botão, em cada prova com resultado gera a imagem da colocação com pontos e tempo, e Compartilhar evolução, também com os ícones próprios do Instagram e do WhatsApp em linha dourada, no cartão Sua evolução gera a imagem da evolução igual à do aplicativo, com medalha da colocação, troféu do recorde, alvo da próxima meta e chama dos pódios seguidos; as duas levam no rodapé, acima da área inferior do story, a logo oficial da Tiro Fácil e Conheça a tirofacil.com.br, e abrem a folha de compartilhamento do celular (sem suporte, a imagem baixa para postar manualmente). No Histórico, título, abas de categoria, legenda do gráfico, recorde, próxima meta e chamada da próxima competição ficam centralizados, com botões de categoria do mesmo tamanho e texto numa linha só. Recorde, próxima meta, sequência de pódios e medalha de colocação usam ícones próprios em linha dourada e azul, sem emoji; a comparação com a prova anterior e a penalidade aparecem em vinho discreto, sem vermelho vivo destoando do cartão. Os textos do Histórico e dos cartões de Provas são curtos, em linhas planejadas e com fonte que se ajusta à largura do celular, sem palavra solta pulando para a linha de baixo. Na guia Treinos do aplicativo do atleta, no cartão Competição entre amigos, ficam todos os modelos de provas criados na Secretaria — Precisão Clássica, Série Relâmpago, Desafio do Centro, Duelo na Silhueta, Quatro Cores sob Comando, Caça-Círculos e Reação no Boteco — em cartões compactos fechados: tocando, o atleta vê arma, tiros, tempo, distância de cada modelo — na Reação no Boteco, alvo 1 a 4 metros e alvo 2 a 7 metros —, passo a passo de como treinar, pontuação e o alvo; nas provas de anéis e círculos ele baixa o alvo em folha A4 para imprimir e treinar, com as linhas de todos os anéis visíveis — brancas dentro da área preta do alvo de precisão, na silhueta e nas quatro cores o aplicativo explica o alvo oficial SAT sem versão A4, e em todas ele imprime as regras ou salva em PDF, sem inscrição. Cada modelo tem o botão Cronômetro da prova, em tela cheia com números grandes: ao iniciar, conta 4 segundos com bipes, o bip em volume máximo marca o fogo, o tempo da série corre regressivo e o bip de fim, também em volume máximo e com vibração, encerra, com pausar, continuar, reiniciar e próxima série nas provas de mais de uma série; na Quatro Cores, sem tempo fixo na regra, o tempo da série é ajustável no cronômetro. Em cada modelo, o atleta toca em Marcar treino feito e registra a data, a pontuação (com o máximo daquele modelo), a foto do alvo e uma observação opcional: na página do modelo ficam só os botões Marcar treino feito e Minha evolução, e no cartão fechado de cada modelo o botão Evolução, com ícone de gráfico e o nome pequeno embaixo, com respiro nas bordas, abre a evolução direto, sem abrir a prova, enquanto tocar no resto do cartão abre o modelo: tocando em Minha evolução abre a janela flutuante com quantos treinos fez, o recorde, a média, o último resultado contra o anterior, o gráfico de evolução da pontuação, o histórico e a galeria de fotos dos alvos, com edição e exclusão de cada registro, e fechando volta para a página limpa; sem treino registrado, o botão Simular 3 resultados mostra o gráfico analítico de evolução com três resultados de exemplo marcados como SIMULAÇÃO, sem salvar nada, e o atleta pode voltar ou marcar o treino de verdade; pontuação e foto são privadas, só o próprio atleta vê. A foto é guardada leve, com até 300 KB, e ficam as últimas 50 fotos por atleta, sem contador nem oferta aparecendo antes do limite: ao tentar guardar a foto seguinte, abre a janela de decisão e só apaga a foto mais antiga se o atleta escolher isso, mantendo o treino e a pontuação dela; para manter todas as fotos, ele assina no cartão de crédito, com cobrança recorrente pelo Asaas de R$ 9,90 por mês ou R$ 59,90 por ano, liberado só depois da confirmação do pagamento e com cancelamento valendo até o fim do período já pago. A janela Minha evolução rola por dentro no celular, acima do menu inferior, com o fechar sempre visível. Na guia Provas, cada competição fica num cartão compacto fechado com o título inteiro na própria linha, sem reticências, a data e a hora com o selo pequeno Encerrada ou Em andamento ao lado, as categorias em selinhos que quebram de linha dentro do cartão sem vazar para a direita, o clube ou local em linha curta própria sem cortar e a inscrição resumida; tocando no cartão abrem regras, detalhes e inscrição, o botão Ranking é pequeno e abre o ranking; tocando de novo em Fechar ranking, com o olho riscado, ele fecha e as competições encerradas ficam recolhidas atrás do botão estreito Competições encerradas, em destaque azul-marinho e dourado com ícone de troféu. Depois de encerrar a prova, ela sai da lista principal e fica recolhida no botão Competições executadas: toque nesse botão para abrir as provas já realizadas e, tocando numa delas, ver inscritos, resultados, ranking e gerar o PDF. O ranking mostra o selo Prova em andamento enquanto a prova está publicada (ranking parcial) e Prova encerrada depois de encerrar (ranking final), no aplicativo do atleta, na Secretaria e no PDF, com modelo e calibre da arma de cada atleta em linha pequena e organizada. No Ranking toque em Gerar PDF do ranking para baixar o PDF por categoria, com modelo e calibre, pontos, penalidade, pontuação final e tempo, ou em Compartilhar PDF no WhatsApp para enviar o arquivo ao grupo de Filiados; o PDF traz no cabeçalho o nome completo e o CNPJ do clube cadastrados nas configurações, a logo do clube quando houver e a logo da Tiro Fácil, e não leva CR nem WhatsApp dos atletas. No aplicativo do atleta, em Ajustes (engrenagem ao lado do cadeado no topo) e em Provas, o botão Ativar notificações liga os avisos naquele aparelho (no iPhone, só com o aplicativo instalado na tela inicial e aberto pelo ícone Atleta): CR e CRAF vencendo avisam faltando 60 dias, depois 30 dias e de 5 em 5 dias até vencer e já vencido; GT avisa faltando 37, 15, 7, 2 e 1 dia, no dia e vencido; sem número do documento, tocando abre o documento para marcar Já protocolei e parar os avisos, com desfazer — o botão Já protocolei só aparece no prazo de vencimento (CR e CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já vencido) e some do cartão e do detalhe fora desse prazo, mantendo o desfazer se já estiver protocolado; ao publicar uma competição, os atletas vinculados ao clube que ativaram são avisados e tocando na notificação o aplicativo abre a guia Provas já no clube daquela competição, mesmo se o seletor do topo estava em outro clube; ao encerrar a prova, o ranking publicado avisa os inscritos com resultado e quem ficou em 1º, 2º ou 3º de cada categoria recebe a própria posição e os pontos na notificação. Quem não ativar não recebe, e dá para desativar no mesmo cartão. Na tela da competição publicada, o clube vê quantos atletas vinculados ativaram as notificações e pode tocar em Avisar atletas para avisar de novo quem ativou depois da publicação, no máximo uma vez a cada 10 minutos; ao criar já publicada ou publicar, a tela informa quantos receberam o aviso ou se ninguém ativou ainda. Se um atleta ativou e não recebe, peça para abrir o aplicativo do atleta pelo ícone instalado: ao abrir, ele ressincroniza a assinatura daquele aparelho sozinho e o cartão de Notificações fica em Ajustes, fora da tela de Início, e é compacto, com o estado numa linha (Ativadas, Desativadas ou Reativar) e os botões Enviar teste, Reativar e Desativar pequenos e lado a lado; o estado real do servidor (conta, clube vinculado, aparelhos salvos e se aquele aparelho está confirmado) fica atrás de Detalhes do servidor, no próprio cartão; se não estiver confirmado, o botão Reativar refaz a assinatura e o botão Enviar teste manda a notificação só para aquele aparelho: feche ou minimize o aplicativo e confira a faixa ou a Central de Notificações, porque com o aplicativo aberto o iPhone pode guardar o aviso sem mostrar a faixa. Reativar no mesmo aparelho não cria aparelho novo na contagem. Cada clube assinante tem link, provas e rankings isolados; o atleta pode estar em vários clubes com a mesma conta, e um clube não enxerga as provas, inscrições ou histórico dele em outro clube. Para competição entre clubes, cada clube cadastra sua prova local marcando Competição entre clubes com o mesmo código de grupo, adiciona o vídeo das regras da prova por link ou arquivo enviado e informa o IAT e a Portaria. O atleta assiste ao vídeo das regras e vê o IAT e a Portaria no aplicativo. Ao lançar tempo, pontuação e penalidade de uma prova entre clubes, envie também a foto do alvo e toque em Finalizar resultado: sem a foto, o resultado não finaliza. O ranking conjunto entre clubes só conta resultados finalizados com foto do alvo; a foto pode ser aberta no ranking e no histórico.",  },
+      "Ferramentas do clube em cartões separados lado a lado, em grade de 2 colunas no celular e 3 no computador, com ícone e título centralizados, igual aos cartões do Início do aplicativo do atleta; tocando num cartão, a ferramenta abre abaixo do painel: Termo de Curso de Fundamentos Práticos, Modelos de Provas. Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nEm Modelos de Provas fica também a Reação no Boteco, a antiga Prova Interna Chá de Fraldas: o atirador começa sentado; na pistola e na carabina/fuzil, com a arma descarregada sobre a mesa e um carregador com 10 munições ao lado, e no revólver com o tambor cheio e aberto e as munições restantes soltas sobre a mesa ou no jet loader; ao bipe, insere o carregador e alimenta a arma — no revólver, fecha o tambor —, dispara 4 tiros sentado no alvo 1, a 4 metros, levanta e dispara 6 tiros de pé no alvo 2, a 7 metros, com o tempo total cronometrado. Vence a maior pontuação final, com a penalidade tirando pontos, e no empate ganha o menor tempo; as categorias Pistola, Revólver e Carabina/Fuzil têm rankings separados. Para usar um modelo, toque no cartão à parte Cadastrar competição nova, escolha o modelo em Modelo de prova e o nome, a descrição com as regras e as categorias já vêm preenchidos — é só conferir data, hora, local e inscrição e publicar.\n\nNo painel do clube, Aplicativo do Atleta e Financeiro ficam em cartões à parte, fora de Competições em Andamento, que fica só com os lançamentos — inscritos, check-in, resultados e ranking; cadastrar prova é no cartão à parte Cadastrar competição nova, e ao salvar ela abre nos lançamentos. No Financeiro ficam juntos os comprovantes aguardando aprovação, com ver comprovante, aprovar e negar — aprovar comprovante é só no Financeiro; no cartão do inscrito aguardando liberação aparece só o nome do atleta, a mensagem Aguardando liberação da Secretaria e os botões de check-in e resultado apagados, o Pix do clube, o saldo devido, a taxa do aplicativo e o histórico de lançamentos. O QR Code grande do link único de cadastro aparece na tela: baixe a imagem ou toque em Imprimir para a recepção e deixe na recepção para o atleta apontar a câmera do celular; também dá para copiar o link ou enviar no WhatsApp: cada atleta tem uma conta única multi-clubes: cadastra uma vez com nome, WhatsApp e e-mail, cria a senha dele e entra no aplicativo; a identidade é uma só por e-mail/WhatsApp normalizados, então a mesma pessoa abrindo o link de clubes diferentes cai sempre na mesma conta, sem cadastro duplicado. Já logado, ao abrir o link de outro clube ele confirma “Adicionar clube” e o clube entra para a conta sem novo cadastro; deslogado, entra com e-mail ou WhatsApp e a senha (o código dele) e encontra a conta única com todos os clubes dela. No Início do aplicativo, Documentos, Minhas armas, Competições e Instalar Aplicativo são quatro cartões em grade 2 por 2, centralizados, só com ícone e título, sem descrição; tocando, abre a guia correspondente; abaixo dos cartões, Próximas competições vem antes de Documentos a vencer. No topo do aplicativo, o cartão de boas-vindas é estreito e centralizado, com metade do alvo dourado translúcido cortado na borda direita como detalhe, atrás do texto, e com o seletor de clube e o nome do clube inteiro cabendo sem cortar, sem repetir o nome do clube nas linhas entre o cartão do topo e o conteúdo das guias: documentos, armas pelo CRAF, GTs e alertas são da conta e valem para todos os clubes, enquanto competições, inscrições e histórico ficam separados por clube, conforme o clube selecionado; ao abrir Início, Provas ou Histórico, o aplicativo busca de novo, então check-in e resultado lançados pelo clube aparecem sem fechar o aplicativo. O clube não vê documentos privados do atleta (nem arquivo, nem tipo/validade na lista de atletas): só nome e WhatsApp para selecionar e os dados necessários da inscrição. Lá, na guia Documentos, ele cadastra a arma pelo CRAF e guarda CR e guia de trânsito em PDF ou foto da frente e do verso (a foto é lida no aparelho com ajuste de contraste, escala, recorte e rotação quando precisa; no CR antigo escaneado, número, titular, expedição — inclusive por extenso no rodapé — e validade vêm preenchidos e editáveis, marcados “Confira”): na guia, a conferência principal mostra só a validade (vencimento — fim do período, não a expedição), o endereço completo de origem, o endereço completo de destino e a arma vinculada automaticamente pelo número de série lido na tabela de produtos; número, titular, expedição, finalidade e as partes do endereço ficam em Detalhes opcionais, fechado. Ele confere e corrige o que estiver marcado “Confira” antes de guardar. CR e CRAF avisam faltando 60 dias, depois 30 dias e depois de 5 em 5 dias até vencer e já vencido; GT avisa faltando 37, 15, 7, 2 e 1 dia, no dia do vencimento e vencido; quem ativou as notificações também recebe no celular, sem número do documento, e tocando abre o documento para marcar Já protocolei meu processo e parar os avisos daquele documento, com desfazer no cartão: o botão Já protocolei só aparece quando o documento entra no prazo de vencimento (CR e CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já vencido) e some do cartão e do detalhe fora desse prazo, mantendo o desfazer se já estiver protocolado; os arquivos são privados e só o atleta abre. A arma é cadastrada pelo CRAF na guia Documentos (em Armas fica só o mapa): o atleta envia o CRAF em PDF ou foto da frente e do verso, o aplicativo lê os campos no aparelho dele, ele confere e corrige o que estiver marcado “Confira” e, ao salvar, a arma aparece direto no mapa de armas com o CRAF guardado — não precisa cadastrar a arma separadamente depois. A guia de trânsito pode ser anexada junto ou depois, na arma correspondente. Na guia Armas, cada arma é um cartão compacto com o ícone da arma em linha dourada conforme o tipo lido do CRAF (pistola, revólver, carabina/fuzil ou espingarda), com CRAF e todas as guias de trânsito dela no mesmo cartão — uma arma pode ter várias GTs para locais diferentes: o resumo mostra quantas são e o vencimento mais próximo, cada GT aparece só com o vencimento, sem o destino na tela inicial, e tocando no cartão ele expande com origem, destino completo, validade e botão Abrir de cada GT, além de editar dados e abrir o CRAF. Cada GT gera seu próprio alerta de vencimento. Na guia Documentos, os documentos guardados aparecem em cartões compactos com miniatura ou ícone, tipo, arma, validade e status, vários por tela; tocando num cartão, o detalhe abre sobre a lista com a visualização do arquivo, os campos lidos e Abrir/Excluir, sem ocupar a tela inteira. Na guia Documentos, os cartões ficam em pirâmide, nas seções CR, CRAF e GT, nessa ordem, cada uma com ícone e contagem: o CR, que é um só, fica fixo no centro da tela num cartão um pouco mais largo, e abaixo os CRAF e as GT ficam dois por linha no celular, em cartões do mesmo desenho com ícone próprio do tipo (CR carteira, CRAF mira, GT rota), sem escrito PDF, com a foto quando o documento é foto, título cabendo em até duas linhas, validade sempre numa linha só, altura do cartão conforme o conteúdo, sem espaço branco entre o título e a validade, e botões Abrir e Excluir alinhados na mesma linha; tocando no cartão ou no olho, o documento abre dentro do próprio aplicativo, e os alertas do Início são curtos (GT com nome da arma, destino curto e vencimento; CR/CRAF com tipo/arma e vencimento) e também abrem o documento ao tocar. Na guia Instalar Aplicativo, o atleta vê o ícone próprio Atleta Tiro Fácil e o passo a passo compacto em imagens, cabendo numa tela de celular, para deixar o aplicativo na tela inicial do iPhone (Safari) e do Android (Chrome), com botão de instalar quando o aparelho oferece; abrindo pelo ícone, ele cai direto no aplicativo do atleta, já no clube dele e com a sessão dele, nunca na Secretaria. O botão Atualizar fica visível no topo de todas as telas do aplicativo do atleta: ao tocar nele, aparece a animação do alvo (círculos acendendo de fora para dentro e o sinal de certo dourado no centro) por 2,5 segundos, uma vez só, enquanto o aplicativo atualiza e recarrega — depois de recarregar a animação não repete; na abertura normal não há atraso artificial — a mesma animação aparece só enquanto carrega de verdade e some assim que fica pronto, sem travar a entrada, e fica parada e discreta se o aparelho estiver com redução de movimento ativada. Na engrenagem de Ajustes ao lado do cadeado no topo, o atleta encontra os dados do cadastro, as notificações e a trava de segurança em cartões compactados e fechados, com título, estado e seta — tocando abre, tocando de novo fecha, um aberto por vez: em Dados do cadastro ele edita nome, WhatsApp e e-mail e envia para a Secretaria do clube selecionado autorizar — nada muda até aprovar; no painel do clube, no cartão à parte Aplicativo do Atleta, o pedido aparece com antes e depois campo a campo, Aprovar e aplicar muda o cadastro e avisa o atleta, Negar e manter conserva os dados atuais, e o atleta vê o status em Ajustes; documentos privados nunca aparecem nesse pedido. Lá ele também ativa a trava por aparelho/perfil com PIN + Face ID/passkey: ao trocar de tela, ir para segundo plano ou fechar, tem 15 minutos de tolerância para voltar direto; passou desse tempo, o servidor bloqueia documentos e armas até desbloquear com Face ID ou PIN. Ao tocar em Ativar trava com PIN, o resultado aparece no próprio cartão de Segurança, com sucesso ou o motivo do erro; dá para bloquear na hora, trocar o PIN e desativar a trava com o PIN atual; se esquecer o PIN, ele sai e entra de novo com e-mail ou WhatsApp e a senha da conta única. Para criar uma prova, toque no cartão à parte Cadastrar competição nova e cadastre nome, data, hora, local, descrição, categorias (Pistola, Revólver, Carabina/Fuzil e Espingarda), vagas e escolha a inscrição gratuita ou um valor da tabela fixa (R$ 30, R$ 40, R$ 50, R$ 60, R$ 70, R$ 80, R$ 90 ou R$ 100) no seletor, que mostra só Grátis e os valores, e confira logo abaixo do campo o resumo claro “Você recebe” e “Taxa do aplicativo” por inscrição, e publique: cadastre uma vez o Pix do clube (chave, nome do recebedor e cidade) no cartão à parte Financeiro e toque em Salvar Pix do clube: o selo verde “✓ Pix salvo”, com a data e a hora, confirma que a chave ficou gravada no servidor; se você mexer em algum campo depois, o selo vira “Alterações ainda não salvas” até salvar de novo: ao tocar em Inscrever-se em prova paga, abre a página exclusiva do Pix no aplicativo do atleta, com QR Code e copia e cola no valor exato: tocando em Copiar Pix copia e cola, o botão confirma “✓ Pix copiado!” para colar no banco; se o iPhone bloquear a cópia automática, o código aparece selecionado para segurar e tocar em Copiar; ele paga direto para o clube e só sai dessa página enviando o comprovante em foto ou PDF, ou cancelando a reserva; comprovante enviado libera a inscrição aguardando sua confirmação e já libera a próxima inscrição — o atleta pode inscrever várias vezes na mesma prova, com a mesma arma ou outras, pagando cada uma, e cada inscrição fica separada, com check-in, resultado, ranking e taxa próprios; só uma reserva Pix pendente por vez, sem comprovante no prazo de 24 horas a vaga libera, e cada inscrição só confirma quando você conferir o comprovante privado no cartão dela e tocar em Aprovar e confirmar — negar libera a vaga e devolve qualquer crédito usado; sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo, e enquanto o pagamento estiver pendente, os campos de tempo, pontos e penalidade e os botões de check-in e lançar resultado ficam travados no cartão do inscrito, e check-in e resultado só liberam depois do pagamento confirmado. Cada inscrição confirmada, paga ou gratuita, pelo aplicativo ou inscrita na hora, gera um lançamento no Financeiro das competições com a divisão da tabela; a taxa do aplicativo fica como saldo devido do clube para cobrança mensal posterior, cancelar a inscrição estorna o lançamento pendente; na inscrição gratuita o atleta não paga nada e o clube paga a taxa mínima do aplicativo de R$ 10,00 por inscrição confirmada, que só aparece na Secretaria, nunca no aplicativo do atleta. Falta: o atleta que não vai poder ir toca em Não vou poder ir — avisar falta no aplicativo antes da prova; se você aprovar em Conceder crédito, o valor pago vira crédito dele neste clube, com histórico para os dois lados, e a próxima inscrição usa o saldo parcial ou total automaticamente — cobrindo tudo confirma na hora, cobrindo parte ele paga só a diferença no Pix, e a taxa nova do aplicativo cai na proporção do Pix porque o crédito já gerou a parte dela quando foi pago; faltou sem avisar, use Registrar falta e o valor fica com o clube, sem crédito. O atleta é avisado por notificação quando o pagamento é aprovado ou negado e quando o crédito é liberado. ela aparece no aplicativo dos atletas vinculados ao seu clube. O atleta se inscreve com arma própria cadastrada ou arma cedida pelo clube escolhendo a categoria; na arma cedida pelo clube, modelo e calibre são obrigatórios para fechar a inscrição (o calibre não muda a categoria da prova), e na arma própria o modelo e o calibre do cadastro ficam guardados na inscrição. Na tela do clube, cada inscrito mostra categoria, arma, situação em português, código de check-in, data e hora da inscrição e do check-in e o WhatsApp quando houver, sem repetir “arma cedida pelo clube”. No dia, selecione o atleta já cadastrado ou inscreva na hora pelo nome e WhatsApp informando modelo e calibre da arma, faça check-in e lance tempo, pontos e penalidade nos campos com rótulo; inscrição antiga com arma cedida sem modelo/calibre completa os dois no cartão do inscrito antes do check-in; inscrições múltiplas do mesmo competidor são aceitas, cada uma separada e pagando a sua; prova encerrada e vagas esgotadas são recusadas, e resultado de inscrição cancelada não é aceito. O resultado entra no ranking e no histórico dele: no Histórico do aplicativo, cada prova mostra a colocação do atleta na categoria (por exemplo 2º de 3, com medalha no pódio), pontos, tempo e penalidade, a evolução contra a prova anterior da mesma categoria (pontos, tempo e posição, com seta) e, no topo, o cartão Sua evolução em azul-marinho e dourado, com abas por categoria, números grandes de recorde, melhor tempo e média, gráfico de barras verticais de pontos por prova (barra dourada é a última, tempo embaixo da data), recorde e próxima meta em cartões de destaque e chamada para a próxima competição publicada; cada prova do histórico mostra Pontos, Tempo e Posição em números grandes. No Histórico, o atleta compartilha no Instagram em artes de story separadas: Compartilhar colocação, com ícones próprios do Instagram e do WhatsApp em linha dourada no botão, em cada prova com resultado gera a imagem da colocação com pontos e tempo, e Compartilhar evolução, também com os ícones próprios do Instagram e do WhatsApp em linha dourada, no cartão Sua evolução gera a imagem da evolução igual à do aplicativo, com medalha da colocação, troféu do recorde, alvo da próxima meta e chama dos pódios seguidos; as duas levam no rodapé, acima da área inferior do story, a logo oficial da Tiro Fácil e Conheça a tirofacil.com.br, e abrem a folha de compartilhamento do celular (sem suporte, a imagem baixa para postar manualmente). No Histórico, título, abas de categoria, legenda do gráfico, recorde, próxima meta e chamada da próxima competição ficam centralizados, com botões de categoria do mesmo tamanho e texto numa linha só. Recorde, próxima meta, sequência de pódios e medalha de colocação usam ícones próprios em linha dourada e azul, sem emoji; a comparação com a prova anterior e a penalidade aparecem em vinho discreto, sem vermelho vivo destoando do cartão. Os textos do Histórico e dos cartões de Provas são curtos, em linhas planejadas e com fonte que se ajusta à largura do celular, sem palavra solta pulando para a linha de baixo. Na guia Treinos do aplicativo do atleta, no cartão Competição entre amigos, ficam todos os modelos de provas criados na Secretaria — Precisão Clássica, Série Relâmpago, Desafio do Centro, Duelo na Silhueta, Quatro Cores sob Comando, Caça-Círculos e Reação no Boteco — em cartões compactos fechados: tocando, o atleta vê arma, tiros, tempo, distância de cada modelo — na Reação no Boteco, alvo 1 a 4 metros e alvo 2 a 7 metros —, passo a passo de como treinar, pontuação e o alvo; nas provas de anéis e círculos ele baixa o alvo em folha A4 para imprimir e treinar, com as linhas de todos os anéis visíveis — brancas dentro da área preta do alvo de precisão, na silhueta e nas quatro cores ele indica o alvo oficial padrão SAT, e em todas ele imprime as regras ou salva em PDF, sem inscrição. Cada modelo tem o botão Cronômetro da prova, em tela cheia com números grandes: ao iniciar, conta 4 segundos com bipes, o bip em volume máximo marca o fogo, o tempo da série corre regressivo e o bip de fim, também em volume máximo e com vibração, encerra, com pausar, continuar, reiniciar e próxima série nas provas de mais de uma série; na Quatro Cores, sem tempo fixo na regra, o tempo da série é ajustável no cronômetro. Em cada modelo, o atleta toca em Marcar treino feito e registra a data, a pontuação (com o máximo daquele modelo), a foto do alvo e uma observação opcional: na página do modelo ficam só os botões Marcar treino feito e Minha evolução, e no cartão fechado de cada modelo o botão Evolução, com ícone de gráfico e o nome pequeno embaixo, com respiro nas bordas, abre a evolução direto, sem abrir a prova, enquanto tocar no resto do cartão abre o modelo: tocando em Minha evolução abre a janela flutuante com quantos treinos fez, o recorde, a média, o último resultado contra o anterior, o gráfico de evolução da pontuação, o histórico e a galeria de fotos dos alvos, com edição e exclusão de cada registro, e fechando volta para a página limpa; sem treino registrado, o botão Simular 3 resultados mostra o gráfico analítico de evolução com três resultados de exemplo marcados como SIMULAÇÃO, sem salvar nada, e o atleta pode voltar ou marcar o treino de verdade; pontuação e foto são privadas, só o próprio atleta vê. A foto é guardada leve, com até 300 KB, e ficam as últimas 50 fotos por atleta, sem contador nem oferta aparecendo antes do limite: ao tentar guardar a foto seguinte, abre a janela de decisão e só apaga a foto mais antiga se o atleta escolher isso, mantendo o treino e a pontuação dela; para manter todas as fotos, ele assina no cartão de crédito, com cobrança recorrente pelo Asaas de R$ 9,90 por mês ou R$ 59,90 por ano, liberado só depois da confirmação do pagamento e com cancelamento valendo até o fim do período já pago. A janela Minha evolução rola por dentro no celular, acima do menu inferior, com o fechar sempre visível. Na guia Provas, cada competição fica num cartão compacto fechado com o título inteiro na própria linha, sem reticências, a data e a hora com o selo pequeno Encerrada ou Em andamento ao lado, as categorias em selinhos que quebram de linha dentro do cartão sem vazar para a direita, o clube ou local em linha curta própria sem cortar e a inscrição resumida; tocando no cartão abrem regras, detalhes e inscrição, o botão Ranking é pequeno e abre o ranking; tocando de novo em Fechar ranking, com o olho riscado, ele fecha e as competições encerradas ficam recolhidas atrás do botão estreito Competições encerradas, em destaque azul-marinho e dourado com ícone de troféu. Depois de encerrar a prova, ela sai da lista principal e fica recolhida no botão Competições executadas: toque nesse botão para abrir as provas já realizadas e, tocando numa delas, ver inscritos, resultados, ranking e gerar o PDF. O ranking mostra o selo Prova em andamento enquanto a prova está publicada (ranking parcial) e Prova encerrada depois de encerrar (ranking final), no aplicativo do atleta, na Secretaria e no PDF, com modelo e calibre da arma de cada atleta em linha pequena e organizada. No Ranking toque em Gerar PDF do ranking para baixar o PDF por categoria, com modelo e calibre, pontos, penalidade, pontuação final e tempo, ou em Compartilhar PDF no WhatsApp para enviar o arquivo ao grupo de Filiados; o PDF traz no cabeçalho o nome completo e o CNPJ do clube cadastrados nas configurações, a logo do clube quando houver e a logo da Tiro Fácil, e não leva CR nem WhatsApp dos atletas. No aplicativo do atleta, em Ajustes (engrenagem ao lado do cadeado no topo) e em Provas, o botão Ativar notificações liga os avisos naquele aparelho (no iPhone, só com o aplicativo instalado na tela inicial e aberto pelo ícone Atleta): CR e CRAF vencendo avisam faltando 60 dias, depois 30 dias e de 5 em 5 dias até vencer e já vencido; GT avisa faltando 37, 15, 7, 2 e 1 dia, no dia e vencido; sem número do documento, tocando abre o documento para marcar Já protocolei e parar os avisos, com desfazer — o botão Já protocolei só aparece no prazo de vencimento (CR e CRAF faltando 60 dias ou menos, GT faltando 37 dias ou menos, ou já vencido) e some do cartão e do detalhe fora desse prazo, mantendo o desfazer se já estiver protocolado; ao publicar uma competição, os atletas vinculados ao clube que ativaram são avisados e tocando na notificação o aplicativo abre a guia Provas já no clube daquela competição, mesmo se o seletor do topo estava em outro clube; ao encerrar a prova, o ranking publicado avisa os inscritos com resultado e quem ficou em 1º, 2º ou 3º de cada categoria recebe a própria posição e os pontos na notificação. Quem não ativar não recebe, e dá para desativar no mesmo cartão. Na tela da competição publicada, o clube vê quantos atletas vinculados ativaram as notificações e pode tocar em Avisar atletas para avisar de novo quem ativou depois da publicação, no máximo uma vez a cada 10 minutos; ao criar já publicada ou publicar, a tela informa quantos receberam o aviso ou se ninguém ativou ainda. Se um atleta ativou e não recebe, peça para abrir o aplicativo do atleta pelo ícone instalado: ao abrir, ele ressincroniza a assinatura daquele aparelho sozinho e o cartão de Notificações fica em Ajustes, fora da tela de Início, e é compacto, com o estado numa linha (Ativadas, Desativadas ou Reativar) e os botões Enviar teste, Reativar e Desativar pequenos e lado a lado; o estado real do servidor (conta, clube vinculado, aparelhos salvos e se aquele aparelho está confirmado) fica atrás de Detalhes do servidor, no próprio cartão; se não estiver confirmado, o botão Reativar refaz a assinatura e o botão Enviar teste manda a notificação só para aquele aparelho: feche ou minimize o aplicativo e confira a faixa ou a Central de Notificações, porque com o aplicativo aberto o iPhone pode guardar o aviso sem mostrar a faixa. Reativar no mesmo aparelho não cria aparelho novo na contagem. Cada clube assinante tem link, provas e rankings isolados; o atleta pode estar em vários clubes com a mesma conta, e um clube não enxerga as provas, inscrições ou histórico dele em outro clube. Para competição entre clubes, cada clube cadastra sua prova local marcando Competição entre clubes com o mesmo código de grupo, adiciona o vídeo das regras da prova por link ou arquivo enviado e informa o IAT e a Portaria. O atleta assiste ao vídeo das regras e vê o IAT e a Portaria no aplicativo. Ao lançar tempo, pontuação e penalidade de uma prova entre clubes, envie também a foto do alvo e toque em Finalizar resultado: sem a foto, o resultado não finaliza. O ranking conjunto entre clubes só conta resultados finalizados com foto do alvo; a foto pode ser aberta no ranking e no histórico.",  },
   {
     guia: "Despachante",
     comoUsar:
