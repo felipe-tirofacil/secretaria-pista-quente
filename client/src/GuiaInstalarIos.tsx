@@ -57,7 +57,73 @@ function SetaNumerada({ n, esquerda }: { n: number; esquerda: string }) {
   );
 }
 
+// Chrome no iPhone (30/12/2026, cliente de Felipe usa Chrome como
+// padrao): o Compartilhar fica a direita do endereco, sem o passo do
+// menu do Safari. Safari continua exatamente como estava.
+export function ehChromeIos() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) && /CriOS/i.test(navigator.userAgent);
+}
+
 export function CartaoInstalarIos({ nomeApp, aoFechar }: { nomeApp: string; aoFechar: () => void }) {
+  const chrome = ehChromeIos();
+  if (chrome) {
+    return (
+      <div className="instv-card" role="dialog" aria-label="Instalar no iPhone pelo Chrome">
+        <style>{CSS}</style>
+        <div className="instv-topo">
+          <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={26} /></span>
+          <h3>Instalar no iPhone pelo Chrome</h3>
+          <button type="button" className="instv-fechar" aria-label="Fechar" onClick={aoFechar}>×</button>
+        </div>
+
+        <div className="instv-passo">
+          <div className="instv-rotulo"><span className="instv-num">1</span>Compartilhar <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={22} /></span></div>
+          <div className="instv-foto">
+            <SetaNumerada n={1} esquerda="90%" />
+            <div className="instv-barra" aria-label="Barra de endereço do Chrome no iPhone, com o Compartilhar à direita do endereço">
+              <span className="instv-capsula">
+                <span className="instv-dominio">endereço do site</span>
+              </span>
+              <span className="instv-circulo instv-alvo" style={{ color: "#007aff" }}>
+                <IconeCompartilharIos tamanho={22} />
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="instv-passo">
+          <div className="instv-rotulo"><span className="instv-num">2</span>Adicionar à Tela de Início</div>
+          <div className="instv-foto">
+            <SetaNumerada n={2} esquerda="86%" />
+            <div className="instv-linha">
+              <span>Adicionar à Tela de Início</span>
+              <span className="instv-icone-alvo instv-alvo">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="instv-passo">
+          <div className="instv-rotulo"><span className="instv-num">3</span>Adicionar</div>
+          <div className="instv-foto">
+            <SetaNumerada n={3} esquerda="82%" />
+            <div className="instv-topobarra">
+              <span style={{ color: "#007aff", fontSize: 16 }}>Cancelar</span>
+              <span className="instv-adicionar instv-alvo">Adicionar</span>
+            </div>
+            <div className="instv-app">
+              <span className="instv-app-icone" aria-hidden="true" />
+              <span style={{ fontWeight: 800 }}>{nomeApp}</span>
+            </div>
+          </div>
+        </div>
+
+        <p className="instv-obs">Não apareceu Adicionar à Tela de Início? Atualize o Chrome na App Store e repita — ou abra esta página no Safari e instale por lá.</p>
+        <button type="button" className="instv-entendi" onClick={aoFechar}>Entendi</button>
+      </div>
+    );
+  }
   return (
     <div className="instv-card" role="dialog" aria-label="Instalar no iPhone pelo Safari">
       <style>{CSS}</style>

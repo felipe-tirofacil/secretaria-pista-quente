@@ -13,7 +13,7 @@ import {
   Trophy, Upload, X,
 } from "lucide-react";
 import iconeAtletaUrl from "./assets/icone-atleta.png";
-import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
+import { CartaoInstalarIos, IconeCompartilharIos, ehChromeIos } from "./GuiaInstalarIos";
 import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
 import { IconeArma, tipoIconeArma } from "./IconesArmas";
@@ -663,6 +663,7 @@ function GuiaInstalar({ instalado, aoInstalar }: {
   instalado: boolean; aoInstalar: () => Promise<string>;
 }) {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const chromeIos = ehChromeIos();
   const [setaIos, setSetaIos] = useState(false);
   const passo = (n: number, texto: React.ReactNode) => (
     <li key={n} className="flex items-start gap-3">
@@ -701,17 +702,32 @@ function GuiaInstalar({ instalado, aoInstalar }: {
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
             Android: toque e confirme. iPhone: toque e siga as imagens.
           </p>
-          <ol className="mt-4 space-y-2">
-            {passo(1, <><strong>iPhone:</strong> toque no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari.</>)}
-            {passo(2, <>Toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={19} /></span>.</>)}
-            {passo(3, <>Toque em <strong>Adicionar à Tela de Início</strong>.</>)}
-            {passo(4, <>Toque em <strong>Adicionar</strong>. Pronto: abra pelo ícone <strong>Atleta</strong>.</>)}
-          </ol>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Compartilhar direto na barra ou ⋯? Toque nele e vá ao passo 2.
-            Android sem confirmação: três pontinhos do navegador, depois <strong>Instalar aplicativo</strong>.
-            Abriu pelo WhatsApp ou Instagram? Abra no Safari ou no navegador e repita.
-          </p>
+          {chromeIos ? (
+            <>
+              <ol className="mt-4 space-y-2">
+                {passo(1, <><strong>iPhone pelo Chrome:</strong> toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={19} /></span>, à direita do endereço.</>)}
+                {passo(2, <>Toque em <strong>Adicionar à Tela de Início</strong>.</>)}
+                {passo(3, <>Toque em <strong>Adicionar</strong>. Pronto: abra pelo ícone <strong>Atleta</strong>.</>)}
+              </ol>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+                Não apareceu Adicionar à Tela de Início? Atualize o Chrome na App Store e repita — ou abra esta página no Safari e instale por lá.
+              </p>
+            </>
+          ) : (
+            <>
+              <ol className="mt-4 space-y-2">
+                {passo(1, <><strong>iPhone:</strong> toque no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari.</>)}
+                {passo(2, <>Toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={19} /></span>.</>)}
+                {passo(3, <>Toque em <strong>Adicionar à Tela de Início</strong>.</>)}
+                {passo(4, <>Toque em <strong>Adicionar</strong>. Pronto: abra pelo ícone <strong>Atleta</strong>.</>)}
+              </ol>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+                Compartilhar direto na barra ou ⋯? Toque nele e vá ao passo 2.
+                Android sem confirmação: três pontinhos do navegador, depois <strong>Instalar aplicativo</strong>.
+                Abriu pelo WhatsApp ou Instagram? Abra no Safari ou no navegador e repita.
+              </p>
+            </>
+          )}
           <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-[var(--dim)]">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
             Instalar não apaga nada da sua conta.
