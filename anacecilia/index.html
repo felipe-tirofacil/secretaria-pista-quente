@@ -390,7 +390,8 @@ html[data-tema] .ex-feito-btn.done{background:var(--terra)}
 .obs-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
 @media(min-width:640px){.obs-acoes{grid-template-columns:1fr 1fr}}
 .obs-salvar{border:0;border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:var(--terra);color:#fff;cursor:pointer}
-.obs-whats{border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:#1faa55;color:#fff;text-decoration:none;display:grid;place-items:center}
+.obs-enviar{border:0;cursor:pointer;font-family:inherit;border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:#1faa55;color:#fff;text-decoration:none;display:grid;place-items:center}
+.obs-salvar:disabled,.obs-enviar:disabled{opacity:.55;cursor:wait}
 .obs-aviso{min-height:1.2em;color:var(--sage);font-weight:800;font-size:.86rem;margin-top:6px}
 .obs-lista{margin-top:10px;text-align:left;display:grid;gap:7px}
 .obs-lista h4{text-align:center;margin:0;color:var(--plum);font-size:.95rem}
@@ -646,12 +647,12 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
     </div>
     <div class="obs-card" aria-labelledby="obsTitulo">
       <h3 id="obsTitulo">Terminou o treino?</h3>
-      <p>Conte como foi: se sentiu dor, cansaço, facilidade ou qualquer outra coisa. Sua observação fica guardada aqui, com a data.</p>
+      <p>Conte como foi: se sentiu dor, cansaço, facilidade ou qualquer outra coisa. Sua observação fica guardada aqui, com a data. Tocando em <strong>Enviar para o Felipe</strong>, ela aparece na notificação dele.</p>
       <label class="hidden" for="obsTexto">Observação sobre o treino</label>
       <textarea class="obs-campo" id="obsTexto" maxlength="2000" placeholder="Ex.: terminei bem, só senti um pouco de cansaço nas pernas..."></textarea>
       <div class="obs-acoes">
         <button type="button" class="obs-salvar" id="obsSalvar">Salvar observação</button>
-        <a class="obs-whats" id="obsWhats" href="https://wa.me/5522988388160" target="_blank" rel="noopener">Enviar para o Felipe</a>
+        <button type="button" class="obs-enviar" id="obsEnviar">Enviar para o Felipe</button>
       </div>
       <div class="obs-aviso" id="obsAviso" role="status" aria-live="polite"></div>
       <div class="obs-lista" id="obsLista"></div>
@@ -1217,15 +1218,10 @@ document.addEventListener('click',function(ev){
 (function(){
   var campo=document.getElementById('obsTexto');
   var salvar=document.getElementById('obsSalvar');
-  var whats=document.getElementById('obsWhats');
+  var enviar=document.getElementById('obsEnviar');
   var aviso=document.getElementById('obsAviso');
   var lista=document.getElementById('obsLista');
-  if(!campo||!salvar||!whats||!lista)return;
-  function atualizarWhats(){
-    var texto=campo.value.trim();
-    var msg='Oi, Felipe! Sou a Ana Cecília. Terminei o treino e minha observação é: '+(texto||'');
-    whats.href='https://wa.me/5522988388160?text='+encodeURIComponent(msg);
-  }
+  if(!campo||!salvar||!enviar||!lista)return;
   function mostrar(observacoes){
     lista.innerHTML='';
     var titulo=document.createElement('h4');
@@ -1242,32 +1238,35 @@ document.addEventListener('click',function(ev){
       var item=document.createElement('div');item.className='obs-item';
       var quando=document.createElement('time');
       var data=new Date(obs.criadoEm);
-      quando.textContent=isNaN(data)?'':data.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      quando.textContent=(isNaN(data)?'':data.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))+(obs.treino?' · Treino '+obs.treino:'');
       var texto=document.createElement('p');texto.textContent=obs.texto||'';
       item.appendChild(quando);item.appendChild(texto);lista.appendChild(item);
     });
   }
-  campo.addEventListener('input',atualizarWhats);
-  atualizarWhats();
   fetch('/api/observacoes',{credentials:'same-origin'})
     .then(function(r){return r.json();})
     .then(function(d){mostrar(d.observacoes||[]);})
     .catch(function(){mostrar([]);});
-  salvar.addEventListener('click',function(){
+  function mandarObs(paraOFelipe){
     var texto=campo.value.trim();
-    if(!texto){aviso.textContent='Escreva uma observação antes de salvar.';campo.focus();return;}
-    salvar.disabled=true;aviso.textContent='Salvando...';
-    fetch('/api/observacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto})})
+    if(!texto){aviso.textContent='Escreva uma observação antes de '+(paraOFelipe?'enviar.':'salvar.');campo.focus();return;}
+    var aba=document.querySelector('.tab[aria-selected="true"]');
+    var treino=aba?aba.dataset.tab:'';
+    salvar.disabled=true;enviar.disabled=true;
+    aviso.textContent=paraOFelipe?'Enviando para o Felipe...':'Salvando...';
+    fetch('/api/observacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto,treino:treino,enviar:paraOFelipe})})
       .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
       .then(function(res){
         if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
         mostrar(res.d.observacoes||[]);
-        campo.value='';atualizarWhats();
-        aviso.textContent='Observação salva.';
+        campo.value='';
+        aviso.textContent=paraOFelipe?(res.d.notificado?'Observação enviada. Ela aparece na notificação do Felipe.':'Observação salva. O Felipe ainda não ativou as notificações.'):'Observação salva.';
       })
       .catch(function(e){aviso.textContent=e.message||'Não consegui salvar agora. Tente de novo.';})
-      .finally(function(){salvar.disabled=false;});
-  });
+      .finally(function(){salvar.disabled=false;enviar.disabled=false;});
+  }
+  salvar.addEventListener('click',function(){mandarObs(false);});
+  enviar.addEventListener('click',function(){mandarObs(true);});
 })();
 
 

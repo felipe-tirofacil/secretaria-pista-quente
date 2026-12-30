@@ -250,15 +250,18 @@ async function enviarPushMago(payload: { title: string; body: string; url: strin
 }
 // Aviso de ação do aluno: chave única gravada antes do envio, então
 // repetir a ação não duplica. Nunca derruba a ação do aluno.
-function notificarFelipe(dedupeKey: string, payload: { title: string; body: string; url: string; tag: string }) {
+function notificarFelipe(dedupeKey: string, payload: { title: string; body: string; url: string; tag: string }): boolean {
   try {
     const store = loadPush();
-    if (!store.subs.length) return;
-    if (store.eventos.includes(dedupeKey)) return;
+    if (!store.subs.length) return false;
+    if (store.eventos.includes(dedupeKey)) return true;
     store.eventos = [...store.eventos.slice(-499), dedupeKey];
     savePush(store);
     void enviarPushMago(payload).catch(() => {});
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 function fmtDuracaoPush(segundos: number) {
   if (!segundos) return "";
@@ -455,7 +458,7 @@ function registrarAparelho(req: Request, usuario: string) {
   } catch {}
 }
 
-type Observacao = { texto: string; criadoEm: string };
+type Observacao = { texto: string; criadoEm: string; treino?: string; enviada?: boolean };
 type Observacoes = Record<string, Observacao[]>;
 function loadObservacoes(): Observacoes {
   try {
@@ -2593,7 +2596,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-notificacoes-botoes-20261229", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-observacao-notificacao-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2962,13 +2965,13 @@ const server = Bun.serve({
             const todasObs = loadObservacoes();
             todasObs[usuario] = [
               ...(todasObs[usuario] ?? []),
-              { texto: observacao, criadoEm: fim.toISOString() },
+              { texto: observacao, criadoEm: fim.toISOString(), treino: registro.treino, enviada: true },
             ];
             saveObservacoes(todasObs);
           }
           notificarFelipe(`treino-finalizado:${registro.id}`, {
             title: "✅ Treino finalizado",
-            body: `${ALUNAS[usuario].nome} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Deixou observação." : ""}`,
+            body: `${ALUNAS[usuario].nome} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Observação: " + observacao.slice(0, 180) : ""}`,
             url: "/painel/", tag: `mago-treino-${usuario}`,
           });
           return json({ ok: true, registro });
@@ -3385,19 +3388,32 @@ const server = Bun.serve({
         return json({ ok: true, observacoes: loadObservacoes()[usuario] ?? [] });
       }
       if (req.method === "POST") {
-        const body = (await req.json().catch(() => ({}))) as { texto?: string };
+        const body = (await req.json().catch(() => ({}))) as { texto?: string; treino?: string; enviar?: boolean };
         const texto = String(body.texto ?? "").trim().slice(0, 2000);
         if (!texto) return json({ ok: false, message: "Escreva uma observação antes de salvar." }, 400);
+        const treinoPedido = String(body.treino ?? "").trim().toUpperCase();
+        const treino = ALUNAS[usuario].treinos.includes(treinoPedido) ? treinoPedido : "";
+        // "Salvar observação" só guarda; "Enviar para o Felipe" guarda e
+        // faz o texto aparecer na notificação do treinador (30/12/2026,
+        // pedido de Felipe: nada de abrir o WhatsApp do aluno).
+        const enviar = body.enviar === true;
         const todas = loadObservacoes();
-        const nova: Observacao = { texto, criadoEm: new Date().toISOString() };
+        const nova: Observacao = {
+          texto,
+          criadoEm: new Date().toISOString(),
+          ...(treino ? { treino } : {}),
+          ...(enviar ? { enviada: true } : {}),
+        };
         todas[usuario] = [...(todas[usuario] ?? []), nova];
         saveObservacoes(todas);
-        notificarFelipe(`observacao:${usuario}:${nova.criadoEm}`, {
-          title: "💬 Observação do aluno",
-          body: `${ALUNAS[usuario].nome}: ${texto.slice(0, 140)}`,
-          url: "/painel/", tag: `mago-obs-${usuario}`,
-        });
-        return json({ ok: true, observacao: nova, observacoes: todas[usuario] });
+        const notificado = enviar
+          ? notificarFelipe(`observacao:${usuario}:${nova.criadoEm}`, {
+              title: `💬 ${ALUNAS[usuario].nome}${treino ? " · Treino " + treino : ""}`,
+              body: texto.slice(0, 180),
+              url: "/painel/", tag: `mago-obs-${usuario}`,
+            })
+          : false;
+        return json({ ok: true, observacao: nova, observacoes: todas[usuario], notificado });
       }
       return json({ ok: false, message: "Método não permitido." }, 405);
     }
