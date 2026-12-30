@@ -85,7 +85,7 @@ button,input,textarea{font:inherit}button{-webkit-tap-highlight-color:transparen
 .info-form{margin-top:14px;padding:16px}.info-form textarea{min-height:82px;resize:vertical}.info-campos{display:grid;grid-template-columns:1fr;gap:0 12px}
 .info-acoes a{display:inline-flex;align-items:center;text-decoration:none}.info-acoes .info-whatsapp{border:0;background:#1faa55;color:#fff;box-shadow:0 8px 20px rgba(31,170,85,.20)}.info-acoes .info-whatsapp[aria-disabled="true"]{opacity:.45;pointer-events:none}.info-aviso b{color:var(--preto)}
 .g-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.g-btn{min-height:40px;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:800;border:1.5px solid var(--borda-dourada);background:#f7f2e4;color:var(--preto);text-decoration:none;display:inline-flex;align-items:center}
+.g-btn[hidden]{display:none!important}.g-btn{min-height:40px;border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:800;border:1.5px solid var(--borda-dourada);background:#f7f2e4;color:var(--preto);text-decoration:none;display:inline-flex;align-items:center}
 .g-btn.ok{border-color:#bfe5cd;background:var(--verde-fundo);color:var(--verde)}
 .g-btn.wa{border:0;background:#1faa55;color:#fff}
 .g-btn.perigo{border-color:#f3c4bd;background:#fff;color:var(--vermelho)}
@@ -801,6 +801,14 @@ document.addEventListener('click',function(ev){
     '<h1>TEAM MAGO — Relatório do aluno</h1>'+(caixa?caixa.innerHTML:'')+
     '<div class="assinatura">'+esc(gestao?gestao.ajustes.nomeProfissional:'Felipe Cruz')+'<br>Treinador Desportivo</div>'+
     '<script>document.querySelectorAll("button").forEach(function(b){b.remove();});window.onload=function(){window.print();};<\/script>
+
+</body></html>');
+    janela.document.close();
+  }
+});
+carregarGestao();
+</script>
+
 <script>
 (function(){
 var statusEl=document.getElementById('notif-status'),btnAtivar=document.getElementById('notif-ativar'),btnTeste=document.getElementById('notif-teste'),btnDes=document.getElementById('notif-desativar');
@@ -872,13 +880,6 @@ btnDes.addEventListener('click',async function(){
 conferir();
 })();
 </script>
-</body></html>');
-    janela.document.close();
-  }
-});
-carregarGestao();
-</script>
-
 <nav class="barra-baixo" aria-label="Navegação do painel">
   <button type="button" class="on" data-ir="topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/></svg>Início</button>
   <button type="button" data-ir="alunos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c.9-3 3.1-4.5 6-4.5s5.1 1.5 6 4.5M16.5 5.6a3.5 3.5 0 0 1 0 5.9M18.6 15.9c1.3.7 2.1 1.9 2.4 4.1"/></svg>Alunos</button>
