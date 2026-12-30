@@ -300,6 +300,20 @@ function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolea
   );
 }
 
+// Cabeçalho compacto dos Ajustes: título, estado e seta; toque abre/fecha.
+function CabecalhoAjuste({ icone, titulo, estado, aberto, onToggle }: { icone: React.ReactNode; titulo: string; estado?: React.ReactNode; aberto: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} aria-expanded={aberto} className="flex w-full items-center gap-3 text-left">
+      <Icone>{icone}</Icone>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-[family-name:var(--font-display)] text-base font-extrabold leading-tight">{titulo}</span>
+        {estado && <span className="block truncate text-xs font-bold text-[var(--dim)]">{estado}</span>}
+      </span>
+      <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${aberto ? "rotate-180" : ""}`} />
+    </button>
+  );
+}
+
 // --- Notificações do atleta (29/12/2026) ------------------------------
 // Botão de opt-in: competição nova do clube e ranking publicado,
 // com posição para 1º, 2º e 3º. No iPhone, só funciona com o
@@ -308,7 +322,7 @@ function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolea
 // aparelho está confirmado lá): permissão local sozinha não é
 // "ativado" — foi assim que o Felipe ativou e não recebeu.
 type EstadoServidorPush = { conta: string; aparelhos: number; clubes: string[]; confirmado: boolean };
-function CartaoNotificacoes() {
+function CartaoNotificacoes({ aberto = true, onToggle }: { aberto?: boolean; onToggle?: () => void } = {}) {
   const [estado, setEstado] = useState<"carregando" | "ativar" | "ativado" | "reativar" | "negado" | "sem-suporte">("carregando");
   const [servidor, setServidor] = useState<EstadoServidorPush | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -519,14 +533,11 @@ function CartaoNotificacoes() {
   );
 
   return (
-    <section className="tf-card rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-3.5">
-      <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b2239] text-amber-300">
-          <BellRing className="h-4 w-4" />
-        </span>
-        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--font-display)] text-base font-extrabold leading-tight">Notificações</h2>
-        {seloEstado}
-      </div>
+    <section className="tf-card rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4">
+      {onToggle
+        ? <CabecalhoAjuste icone={<BellRing className="h-5 w-5" />} titulo="Notificações" estado={seloEstado} aberto={aberto} onToggle={onToggle} />
+        : <div className="flex items-center gap-2"><span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b2239] text-amber-300"><BellRing className="h-4 w-4" /></span><h2 className="min-w-0 flex-1 truncate font-[family-name:var(--font-display)] text-base font-extrabold leading-tight">Notificações</h2>{seloEstado}</div>}
+      {aberto && <>
       <p className="mt-1 text-[13px] leading-snug text-[var(--dim)]">
         Documentos vencendo, competição nova e ranking; em 1º, 2º ou 3º, mostra a sua posição.
       </p>
@@ -570,6 +581,7 @@ function CartaoNotificacoes() {
         </p>
       )}
       {aviso && <p className="mt-2 text-xs font-semibold leading-snug">{aviso}</p>}
+      </>}
     </section>
   );
 }
@@ -577,7 +589,7 @@ function CartaoNotificacoes() {
 
 // Dados do cadastro em Ajustes (30/12/2026): atleta edita, mas nada
 // muda até a Secretaria do clube aprovar comparando antes/depois.
-function CadastroAjustes({ athlete, clube, pedidos, mutate }: { athlete: any; clube: any; pedidos: any[]; mutate: any }) {
+function CadastroAjustes({ athlete, clube, pedidos, mutate, aberto, onToggle }: { athlete: any; clube: any; pedidos: any[]; mutate: any; aberto: boolean; onToggle: () => void }) {
   const [nome, setNome] = useState(athlete?.nome ?? "");
   const [whatsapp, setWhatsapp] = useState(athlete?.whatsapp ?? "");
   const [email, setEmail] = useState(athlete?.email ?? "");
@@ -590,9 +602,12 @@ function CadastroAjustes({ athlete, clube, pedidos, mutate }: { athlete: any; cl
     <p key={titulo} className="text-sm leading-snug"><strong>{titulo}:</strong> <span className="line-through opacity-60">{antes || "—"}</span> → <strong>{depois || "—"}</strong></p>
   );
   return (
-    <section className={cardCls}>
-      <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Dados do cadastro"
-        texto={`Edite e envie para a Secretaria${clube?.nome ? ` do ${clube.nome}` : " do clube"} autorizar. Seus dados só mudam depois da aprovação.`} />
+    <section className={`${cardCls} !p-4`}>
+      <CabecalhoAjuste icone={<IdCard className="h-5 w-5" />} titulo="Dados do cadastro"
+        estado={pendente ? "Aguardando a Secretaria" : ultimo ? rotulo(ultimo.status) : `${athlete?.nome ?? ""} · toque para editar`}
+        aberto={aberto} onToggle={onToggle} />
+      {aberto && <>
+      <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">Edite e envie para a Secretaria{clube?.nome ? ` do ${clube.nome}` : " do clube"} autorizar. Seus dados só mudam depois da aprovação.</p>
       {ultimo && (
         <div className={`mt-4 rounded-2xl p-4 ${ultimo.status === "pendente" ? "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100" : ultimo.status === "aprovado" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-200"}`}>
           <p className="font-[family-name:var(--font-display)] font-extrabold">{rotulo(ultimo.status)}</p>
@@ -613,6 +628,7 @@ function CadastroAjustes({ athlete, clube, pedidos, mutate }: { athlete: any; cl
         </button>
         {!clube && <p className="text-sm text-[var(--dim)]">Vincule um clube pelo link dele para pedir alteração.</p>}
       </div>
+      </>}
     </section>
   );
 }
@@ -1293,6 +1309,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const pwa = useAtletaPwa(inviteToken);
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
+  const [ajusteAberto, setAjusteAberto] = useState<string | null>(null);
   const [tab, setTab] = useState<Guia>(() => new URLSearchParams(window.location.search).get("guia") === "documentos" ? "documentos" : "inicio");
   const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
@@ -2090,11 +2107,14 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "ajustes" && <section className="mt-4 space-y-4">
         <h2 className="flex items-center gap-2 px-1 font-[family-name:var(--font-display)] text-xl font-extrabold"><Settings className="h-6 w-6 text-amber-600" />Ajustes</h2>
-        <CadastroAjustes athlete={dash.athlete} clube={clubeAtual} pedidos={dash.cadastroPedidos ?? []} mutate={mutate} />
-        <CartaoNotificacoes />
-        <div className={cardCls}>
-          <TituloSecao icone={<Lock className="h-5 w-5" />} titulo="Segurança neste aparelho"
-            texto="Trava com PIN + Face ID/passkey, só neste aparelho e só no seu perfil. Ao trocar de tela, ir para segundo plano ou fechar, você tem 15 minutos de tolerância: voltou dentro desse tempo, abre direto; passou, pede Face ID ou PIN e o servidor não entrega documentos nem armas antes de desbloquear." />
+        <CadastroAjustes athlete={dash.athlete} clube={clubeAtual} pedidos={dash.cadastroPedidos ?? []} mutate={mutate} aberto={ajusteAberto === "cadastro"} onToggle={() => setAjusteAberto(ajusteAberto === "cadastro" ? null : "cadastro")} />
+        <CartaoNotificacoes aberto={ajusteAberto === "notificacoes"} onToggle={() => setAjusteAberto(ajusteAberto === "notificacoes" ? null : "notificacoes")} />
+        <div className={`${cardCls} !p-4`}>
+          <CabecalhoAjuste icone={<Lock className="h-5 w-5" />} titulo="Segurança neste aparelho"
+            estado={security?.enabled ? `Trava ativada${security.hasPasskey ? " com Face ID" : ""}` : "Trava desativada · toque para ativar"}
+            aberto={ajusteAberto === "seguranca"} onToggle={() => setAjusteAberto(ajusteAberto === "seguranca" ? null : "seguranca")} />
+          {ajusteAberto === "seguranca" && <>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">Trava com PIN + Face ID/passkey, só neste aparelho e só no seu perfil. Ao trocar de tela, ir para segundo plano ou fechar, você tem 15 minutos de tolerância: voltou dentro desse tempo, abre direto; passou, pede Face ID ou PIN e o servidor não entrega documentos nem armas antes de desbloquear.</p>
           <div className="mt-4 space-y-2 rounded-2xl bg-[var(--bg)] p-4 text-sm font-semibold">
             <p>Trava: <strong>{security?.enabled ? "ativada ✅" : "desativada"}</strong></p>
             <p>Face ID/passkey: <strong>{security?.hasPasskey ? "cadastrado neste aparelho ✅" : "ainda não cadastrado"}</strong></p>
@@ -2145,6 +2165,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </div>
             </div>
           )}
+          </>}
         </div>
       </section>}
 
