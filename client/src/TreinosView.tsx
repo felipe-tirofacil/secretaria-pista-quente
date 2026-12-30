@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pencil, Printer, Target, Trash2, Trophy, X } from "lucide-react";
+import { BarChart3, Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pencil, Printer, Target, Trash2, Trophy, X } from "lucide-react";
 import { comprimirFotoTreino } from "./comprimirFoto";
 import { MODALIDADES_PROVA, buildTargetSvg, type ModalidadeProva } from "./modelosProvas";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
@@ -43,7 +43,7 @@ async function alvoPng(mod: ModalidadeProva, logoDataUrl: string) {
 }
 
 
-function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; registros: RegistroTreino[]; recarregar: (d: any) => void }) {
+function Registro({ mod, registros, recarregar, oculto = false, onFecharEvolucao }: { mod: ModalidadeProva; registros: RegistroTreino[]; recarregar: (d: any) => void; oculto?: boolean; onFecharEvolucao?: () => void }) {
   const hoje = new Date(); const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<RegistroTreino | null>(null);
@@ -55,7 +55,10 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const [fotoAberta, setFotoAberta] = useState<RegistroTreino | null>(null);
-  const [evolucaoAberta, setEvolucaoAberta] = useState(false);
+  const [evolucaoAberta, setEvolucaoAberta] = useState(oculto);
+  const fecharEvolucao = () => { setEvolucaoAberta(false); onFecharEvolucao?.(); };
+  const [decisaoFotos, setDecisaoFotos] = useState<{ corpo: any; antiga: string } | null>(null);
+  const [assinando, setAssinando] = useState("");
   const ordenados = [...registros].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
   const recorde = ordenados.length ? Math.max(...ordenados.map((r) => r.pontuacao)) : 0;
   const media = ordenados.length ? ordenados.reduce((s, r) => s + r.pontuacao, 0) / ordenados.length : 0;
@@ -74,18 +77,36 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
       let d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
         { method: editando ? "PATCH" : "POST", body: JSON.stringify(corpo) });
       if (!d.ok && d.codigo === "limite_fotos") {
-        const antiga = d.fotoAntiga?.data ? fmtData(d.fotoAntiga.data) : "mais antiga";
-        if (!window.confirm(`Você já guarda ${d.espaco?.limite ?? 50} fotos de treino.\n\nGuardar esta foto apaga a foto mais antiga, de ${antiga}. O treino e a pontuação dela continuam guardados.\n\nApagar a foto antiga e salvar?`)) {
-          setErro("Treino não salvo: nenhuma foto foi apagada. Você pode salvar sem foto ou manter todas com o espaço extra."); return;
-        }
-        corpo.confirmarApagarAntiga = true;
-        d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
-          { method: editando ? "PATCH" : "POST", body: JSON.stringify(corpo) });
+        setDecisaoFotos({ corpo, antiga: d.fotoAntiga?.data ? fmtData(d.fotoAntiga.data) : "mais antiga" });
+        return;
       }
       if (!d.ok) { setErro(d.message || "Não foi possível salvar o treino."); return; }
       recarregar(d); setFormAberto(false);
     } catch { setErro("Não foi possível salvar o treino. Confira a conexão e tente de novo."); }
     finally { setSalvando(false); }
+  }
+  async function apagarAntigaESalvar() {
+    if (!decisaoFotos) return;
+    setSalvando(true); setErro("");
+    try {
+      const d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
+        { method: editando ? "PATCH" : "POST", body: JSON.stringify({ ...decisaoFotos.corpo, confirmarApagarAntiga: true }) });
+      if (!d.ok) { setErro(d.message || "Não foi possível salvar o treino."); return; }
+      recarregar(d); setDecisaoFotos(null); setFormAberto(false);
+    } catch { setErro("Não foi possível salvar o treino. Confira a conexão e tente de novo."); }
+    finally { setSalvando(false); }
+  }
+  async function assinarManterTodas(plano: "mensal" | "anual") {
+    setAssinando(plano); setErro("");
+    try {
+      const d = await reqTreinos("/api/atleta/treinos/espaco-extra", { method: "POST", body: JSON.stringify({ plano }) });
+      recarregar(d);
+      if (d.checkoutUrl) {
+        window.open(d.checkoutUrl, "_blank");
+        setErro("Assinatura criada no cartão. Depois de pagar, toque em Salvar treino de novo: nenhuma foto será apagada.");
+      } else setErro(d.message || "Não foi possível criar a assinatura agora.");
+    } catch { setErro("Não foi possível criar a assinatura agora. Confira a conexão."); }
+    finally { setAssinando(""); }
   }
   async function excluir(r: RegistroTreino) {
     if (!window.confirm(`Excluir o treino de ${fmtData(r.data)} com ${fmtPontos(r.pontuacao)} pontos?`)) return;
@@ -118,23 +139,13 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
       </div>
     </div> : null;
 
-  return <div className="mt-5 border-t border-[var(--border)] pt-4">
-    <div className="flex gap-2">
-      <button type="button" onClick={abrirNovo} className={`${btn} bg-amber-400 text-[#0b2239]`}>
-        <CheckCircle2 className="h-5 w-5" />Marcar treino feito
-      </button>
-      <button type="button" onClick={() => setEvolucaoAberta(true)} className={`${btn} bg-[#0b2239] text-white`}>
-        <Trophy className="h-5 w-5 text-amber-300" />Minha evolução{ordenados.length ? ` (${ordenados.length})` : ""}
-      </button>
-    </div>
-    {!editando && formulario}
-    {erro && !formAberto && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
-    {evolucaoAberta && <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`Minha evolução — ${mod.nome}`}
-      onClick={() => setEvolucaoAberta(false)}>
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[20px] bg-[var(--surface)] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between gap-3">
+  const janelas = <>
+    {evolucaoAberta && <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 px-3 pt-3 sm:items-center" style={{ paddingBottom: "calc(92px + env(safe-area-inset-bottom))" }} role="dialog" aria-modal="true" aria-label={`Minha evolução — ${mod.nome}`}
+      onClick={fecharEvolucao}>
+      <div className="max-h-full w-full max-w-lg touch-pan-y overflow-y-auto overscroll-contain rounded-[20px] bg-[var(--surface)] px-4 pb-4 shadow-2xl" style={{ WebkitOverflowScrolling: "touch" }} onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-[var(--surface)] px-4 pb-2 pt-4">
           <h3 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Minha evolução</h3>
-          <button type="button" aria-label="Fechar minha evolução" onClick={() => setEvolucaoAberta(false)}
+          <button type="button" aria-label="Fechar minha evolução" onClick={fecharEvolucao}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)]"><X className="h-6 w-6" /></button>
         </div>
         <p className="mt-0.5 text-center text-sm font-bold text-[var(--dim)]">{mod.nome}</p>
@@ -190,7 +201,23 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
         <button type="button" aria-label={`Excluir treino de ${fmtData(r.data)}`} onClick={() => void excluir(r)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-red-600"><Trash2 className="h-4.5 w-4.5" /></button>
       </div>)}
     </div>}
-        <button type="button" onClick={() => setEvolucaoAberta(false)} className={`${btn} mt-4 w-full bg-[#0b2239] text-white`}>Fechar</button>
+        <div className="sticky bottom-0 -mx-4 bg-[var(--surface)] px-4 pb-1 pt-2"><button type="button" onClick={fecharEvolucao} className={`${btn} w-full bg-[#0b2239] text-white`}>Fechar</button></div>
+      </div>
+    </div>}
+    {decisaoFotos && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-3 pt-3 sm:items-center" style={{ paddingBottom: "calc(92px + env(safe-area-inset-bottom))" }} role="dialog" aria-modal="true" aria-label="Limite de fotos de treino">
+      <div className="max-h-full w-full max-w-lg touch-pan-y overflow-y-auto overscroll-contain rounded-[20px] bg-[var(--surface)] p-4 text-center shadow-2xl" style={{ WebkitOverflowScrolling: "touch" }}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-left font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Você chegou a 50 fotos</h3>
+          <button type="button" aria-label="Fechar decisão das fotos" onClick={() => setDecisaoFotos(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)]"><X className="h-6 w-6" /></button>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">Para guardar esta foto, escolha: apagar a foto mais antiga, de {decisaoFotos.antiga} — o treino e a pontuação dela continuam — ou manter todas as fotos com a assinatura no cartão de crédito, com cobrança recorrente e cancelamento quando quiser.</p>
+        {erro && <p role="alert" className="mt-2 text-sm font-semibold leading-relaxed text-red-600">{erro}</p>}
+        <div className="mt-4 space-y-2">
+          <button type="button" disabled={salvando || !!assinando} onClick={() => void assinarManterTodas("mensal")} className={`${btn} w-full bg-amber-400 text-[#0b2239] disabled:opacity-60`}>{assinando === "mensal" ? "Criando assinatura…" : "Manter todas · R$ 9,90/mês no cartão no cartão"}</button>
+          <button type="button" disabled={salvando || !!assinando} onClick={() => void assinarManterTodas("anual")} className={`${btn} w-full bg-[#0b2239] text-white disabled:opacity-60`}>{assinando === "anual" ? "Criando assinatura…" : "Manter todas · R$ 59,90/ano no cartão no cartão"}</button>
+          <button type="button" disabled={salvando || !!assinando} onClick={() => void apagarAntigaESalvar()} className={`${btn} w-full border border-[var(--border)] bg-[var(--surface)] disabled:opacity-60`}>{salvando ? "Salvando…" : "Apagar a foto antiga e salvar"}</button>
+          <button type="button" disabled={salvando || !!assinando} onClick={() => setDecisaoFotos(null)} className="w-full py-2 text-sm font-bold text-[var(--dim)]">Decidir depois</button>
+        </div>
       </div>
     </div>}
     {fotoAberta && <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4" role="dialog" aria-label="Foto do alvo">
@@ -201,6 +228,20 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
       <img src={fotoAberta.fotoUrl} alt={`Alvo da prova ${mod.nome} de ${fmtData(fotoAberta.data)}`} className="mx-auto mt-3 min-h-0 w-full flex-1 rounded-xl object-contain" />
       {fotoAberta.observacao && <p className="mt-3 text-center text-sm text-white/85">{fotoAberta.observacao}</p>}
     </div>}
+  </>;
+  if (oculto) return janelas;
+  return <div className="mt-5 border-t border-[var(--border)] pt-4">
+    <div className="flex gap-2">
+      <button type="button" onClick={abrirNovo} className={`${btn} bg-amber-400 text-[#0b2239]`}>
+        <CheckCircle2 className="h-5 w-5" />Marcar treino feito
+      </button>
+      <button type="button" onClick={() => setEvolucaoAberta(true)} className={`${btn} bg-[#0b2239] text-white`}>
+        <Trophy className="h-5 w-5 text-amber-300" />Minha evolução{ordenados.length ? ` (${ordenados.length})` : ""}
+      </button>
+    </div>
+    {!editando && formulario}
+    {erro && !formAberto && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+    {janelas}
   </div>;
 }
 
@@ -268,6 +309,7 @@ function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeP
 
 export function TreinosView() {
   const [aberto, setAberto] = useState("");
+  const [evolucaoCard, setEvolucaoCard] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [treinos, setTreinos] = useState<RegistroTreino[]>([]);
   const [espaco, setEspaco] = useState<EspacoFotos | null>(null);
@@ -310,7 +352,7 @@ export function TreinosView() {
         <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/75">Você vai ao clube e tá cansado<br />de usar o mesmo alvo?<br />Treine com nossos modelos de provas<br />e leve seu amigo pra competir com você.<br /><strong className="font-extrabold text-amber-200">Quem perder paga a conta! 💸</strong></p>
       </div>
     </div>
-    {espaco && <div className="tf-card rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-center">
+    {espaco && (espaco.extraAtivo || espaco.fotos >= espaco.limite) && <div className="tf-card rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-center">
       <p className="text-sm font-extrabold">Fotos de treino guardadas: {espaco.fotos}{espaco.extraAtivo ? "" : ` de ${espaco.limite}`}</p>
       {espaco.extraAtivo ? <>
         <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">Espaço extra ativo{espaco.plano ? ` (${espaco.plano})` : ""}: você mantém todas as fotos{espaco.pagoAte ? ` até ${fmtData(espaco.pagoAte.slice(0, 10))}` : ""}.</p>
@@ -318,8 +360,8 @@ export function TreinosView() {
       </> : <>
         <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">Sem o espaço extra, ficam as últimas {espaco.limite} fotos. Ao passar do limite, o aplicativo avisa antes e só apaga a foto mais antiga se você confirmar — o treino e a pontuação continuam.</p>
         <div className="mt-2.5 flex gap-2">
-          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("mensal")} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{assinando === "mensal" ? "Criando…" : "Manter todas · R$ 9,90/mês"}</button>
-          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("anual")} className={`${btn} bg-amber-400 text-[#0b2239] disabled:opacity-60`}>{assinando === "anual" ? "Criando…" : "Manter todas · R$ 59,90/ano"}</button>
+          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("mensal")} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{assinando === "mensal" ? "Criando…" : "Manter todas · R$ 9,90/mês no cartão"}</button>
+          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("anual")} className={`${btn} bg-amber-400 text-[#0b2239] disabled:opacity-60`}>{assinando === "anual" ? "Criando…" : "Manter todas · R$ 59,90/ano no cartão"}</button>
         </div>
       </>}
       {erroEspaco && <p role="alert" className="mt-2 text-[13px] font-semibold leading-relaxed text-red-600">{erroEspaco}</p>}
@@ -327,8 +369,9 @@ export function TreinosView() {
     {MODALIDADES_PROVA.map((mod) => {
       const open = aberto === mod.id;
       return <article key={mod.id} className="tf-card overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex w-full items-center gap-2 px-4 py-3.5">
         <button type="button" aria-expanded={open} onClick={() => setAberto(open ? "" : mod.id)}
-          className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+          className="flex min-w-0 flex-1 items-center gap-3 text-left">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-amber-300"><Crosshair className="h-6 w-6" /></span>
           <span className="min-w-0 flex-1">
             <strong className="block font-[family-name:var(--font-display)] leading-tight">{mod.nome}</strong>
@@ -340,6 +383,13 @@ export function TreinosView() {
           </span>
           <ChevronDown className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
+        <button type="button" aria-label={`Minha evolução em ${mod.nome}`} title="Minha evolução"
+          onClick={() => setEvolucaoCard(mod.id)}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-amber-300">
+          <BarChart3 className="h-5 w-5" />
+        </button>
+        </div>
+        {evolucaoCard === mod.id && <Registro mod={mod} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={aplicar} oculto onFecharEvolucao={() => setEvolucaoCard("")} />}
         {open && <Detalhe mod={mod} logoDataUrl={logoDataUrl} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={aplicar} />}
       </article>;
     })}

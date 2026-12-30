@@ -235,7 +235,7 @@ export async function criarAssinaturaEspacoExtra(args: { athleteId: number; nome
   const hoje = new Date();
   const vencimento = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
   const assinatura = await asaasCall("/subscriptions", { method: "POST", body: JSON.stringify({
-    customer: customerId, billingType: "UNDEFINED",
+    customer: customerId, billingType: "CREDIT_CARD",
     value: PRECOS_ESPACO_EXTRA[args.plano], nextDueDate: vencimento,
     cycle: args.plano === "anual" ? "YEARLY" : "MONTHLY",
     description: `Tiro Fácil Atleta — manter todas as fotos de treino (${args.plano})`,
@@ -253,7 +253,7 @@ export async function criarAssinaturaEspacoExtra(args: { athleteId: number; nome
     checkoutUrl = String(pagamentos?.data?.[0]?.invoiceUrl ?? "") || null;
   } catch {}
   return { ok: true, configured: true, checkoutUrl,
-    message: checkoutUrl ? "Cobrança criada. Pague para manter todas as fotos." : "Assinatura criada. A cobrança chega no seu e-mail." };
+    message: checkoutUrl ? "Assinatura criada. Cadastre o cartão para manter todas as fotos, com cobrança recorrente." : "Assinatura criada. A cobrança no cartão chega no seu e-mail." };
 }
 
 export async function cancelarAssinaturaEspacoExtra(athleteId: number) {
