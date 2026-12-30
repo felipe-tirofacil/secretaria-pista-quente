@@ -1590,16 +1590,16 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       )}
 
       {tab === "inicio" && <section className="mt-4 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {atalhos.map((a) => (
             <button key={a.guia} type="button" onClick={() => setTab(a.guia)} aria-label={a.rotulo}
-              className="group relative flex min-h-32 flex-col items-start justify-between gap-3 overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-white via-[var(--surface)] to-amber-50 p-4 text-left shadow-[0_20px_38px_-14px_rgba(180,130,30,0.55),0_6px_14px_rgba(11,34,57,0.14)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_26px_44px_-14px_rgba(180,130,30,0.65),0_8px_18px_rgba(11,34,57,0.16)] active:translate-y-0.5 active:scale-[0.98] dark:from-slate-900 dark:to-slate-800">
-              <span className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-b-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#123a5f] to-[#0b2239] text-amber-300 shadow-[0_10px_20px_-8px_rgba(11,34,57,0.8)] ring-1 ring-amber-300/50 transition group-active:scale-95 [&>svg]:h-6 [&>svg]:w-6">{a.icone}</span>
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(14px,4.1vw,18px)] font-extrabold leading-tight">{a.rotulo}</span>
-                <span className="mt-1 block whitespace-nowrap text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
+              className="group flex min-h-16 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-[0_2px_8px_rgba(11,34,57,0.08)] transition duration-150 hover:border-slate-300 hover:shadow-[0_4px_12px_rgba(11,34,57,0.12)] active:translate-y-px active:scale-[0.98] active:shadow-none dark:border-slate-700 dark:bg-slate-900">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-white transition group-active:scale-95 [&>svg]:h-5 [&>svg]:w-5">{a.icone}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(12.5px,3.7vw,16px)] font-extrabold leading-tight text-slate-900 dark:text-white">{a.rotulo}</span>
+                <span className="mt-0.5 block whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500 dark:text-slate-400">{a.texto}</span>
               </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
             </button>
           ))}
         </div>
