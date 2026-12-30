@@ -476,69 +476,91 @@ function CartaoNotificacoes() {
     } finally { setOcupado(false); }
   }
 
-  const linhaServidor = servidor && (
-    <p className="mt-3 rounded-2xl bg-[var(--bg)] p-3 text-sm font-semibold leading-relaxed">
-      Servidor: conta <strong>{servidor.conta || "do atleta"}</strong>
-      {servidor.clubes.length ? <> · clube(s): <strong>{servidor.clubes.join(", ")}</strong></> : <> · <strong>sem clube vinculado</strong></>}
-      {" "}· {servidor.aparelhos} aparelho(s) salvo(s)
-      {estado === "ativado" && servidor.confirmado ? " · este aparelho confirmado ✓" : ""}
-      {servidor.clubes.length === 0 ? ". Sem clube vinculado, o aviso de competição não sai: abra o link do clube para vincular." : ""}
-    </p>
+  // Cartão compacto (29/12/2026, pedido do Felipe com foto): título e
+  // estado numa linha, texto curto, detalhes do servidor escondidos
+  // atrás de "Detalhes" e botões pequenos lado a lado. O aviso de
+  // sem clube vinculado continua visível, porque sem ele o aviso de
+  // competição não sai.
+  const btnPequenoCls = "flex min-h-9 flex-1 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-[13px] font-bold text-[var(--text)] disabled:opacity-60";
+  const seloEstado = {
+    carregando: <span className="shrink-0 rounded-full bg-[var(--bg)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--dim)]">Conferindo…</span>,
+    ativar: <span className="shrink-0 rounded-full bg-[var(--bg)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--dim)]">Desativadas</span>,
+    ativado: <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold text-white"><CheckCircle2 className="h-3.5 w-3.5" />Ativadas</span>,
+    reativar: <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">Reativar</span>,
+    negado: <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">Bloqueadas</span>,
+    "sem-suporte": <span className="shrink-0 rounded-full bg-[var(--bg)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--dim)]">Instale o aplicativo</span>,
+  }[estado];
+  const detalhesServidor = servidor && (
+    <>
+      {servidor.clubes.length === 0 && (
+        <p className="mt-1.5 text-xs font-semibold leading-snug text-amber-700 dark:text-amber-300">
+          Sem clube vinculado, o aviso de competição não sai: abra o link do clube para vincular.
+        </p>
+      )}
+      <details className="mt-1.5">
+        <summary className="cursor-pointer text-xs font-bold text-[var(--dim)]">Detalhes do servidor</summary>
+        <p className="mt-1 rounded-lg bg-[var(--bg)] p-2 text-xs font-semibold leading-snug">
+          Conta <strong>{servidor.conta || "do atleta"}</strong>
+          {servidor.clubes.length ? <> · clube(s): <strong>{servidor.clubes.join(", ")}</strong></> : <> · <strong>sem clube vinculado</strong></>}
+          {" "}· {servidor.aparelhos} aparelho(s) salvo(s)
+          {estado === "ativado" && servidor.confirmado ? " · este aparelho confirmado ✓" : ""}
+        </p>
+      </details>
+    </>
   );
 
   return (
-    <section className={cardCls}>
-      <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Notificações"
-        texto="Aviso de competição nova do seu clube e do ranking publicado. Se você ficar em 1º, 2º ou 3º, a notificação mostra a sua posição." />
+    <section className="tf-card rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-3.5">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b2239] text-amber-300">
+          <BellRing className="h-4 w-4" />
+        </span>
+        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--font-display)] text-base font-extrabold leading-tight">Notificações</h2>
+        {seloEstado}
+      </div>
+      <p className="mt-1 text-[13px] leading-snug text-[var(--dim)]">
+        Competição nova e ranking do seu clube; em 1º, 2º ou 3º, mostra a sua posição.
+      </p>
       {estado === "ativado" ? (
-        <>
-          <button type="button" disabled className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-white">
-            <CheckCircle2 className="h-6 w-6 shrink-0" />🔔 Notificações ativadas neste aparelho
+        <div className="mt-2.5 flex gap-1.5">
+          <button type="button" disabled={ocupado} onClick={() => void testar()} className={btnPequenoCls}>
+            {ocupado ? "Enviando…" : "Enviar teste"}
           </button>
-          {linhaServidor}
-          <button type="button" disabled={ocupado} onClick={() => void testar()} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
-            {ocupado ? "Enviando…" : "Enviar notificação de teste"}
+          <button type="button" disabled={ocupado} onClick={() => void ativar(true)} className={btnPequenoCls}>
+            Reativar
           </button>
-          <button type="button" disabled={ocupado} onClick={() => void ativar(true)} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
-            Reativar neste aparelho
+          <button type="button" disabled={ocupado} onClick={() => void desativar()} className={btnPequenoCls}>
+            Desativar
           </button>
-          <button type="button" disabled={ocupado} onClick={() => void desativar()} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
-            Desativar neste aparelho
-          </button>
-        </>
+        </div>
       ) : estado === "reativar" ? (
-        <>
-          {linhaServidor}
-          <button type="button" disabled={ocupado} onClick={() => void ativar(true)}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
-            <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Reativando…" : "Reativar notificações neste aparelho"}
-          </button>
-        </>
+        <button type="button" disabled={ocupado} onClick={() => void ativar(true)}
+          className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-extrabold text-[var(--on-accent)] disabled:opacity-60">
+          <BellRing className="h-4 w-4 shrink-0" />{ocupado ? "Reativando…" : "Reativar neste aparelho"}
+        </button>
       ) : estado === "negado" ? (
-        <p className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm font-semibold leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          As notificações estão bloqueadas para este aplicativo. Libere nos Ajustes do celular, em Notificações, e volte aqui.
+        <p className="mt-2 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold leading-snug text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          Bloqueadas para este aplicativo. Libere nos Ajustes do celular, em Notificações, e volte aqui.
         </p>
       ) : estado === "sem-suporte" ? (
-        <p className="mt-4 rounded-2xl bg-[var(--bg)] p-4 text-sm font-semibold leading-relaxed text-[var(--dim)]">
+        <p className="mt-2 rounded-lg bg-[var(--bg)] p-2.5 text-xs font-semibold leading-snug text-[var(--dim)]">
           {ios && !instalado
-            ? "No iPhone, primeiro instale o aplicativo na tela inicial e abra pelo ícone Atleta. Depois o botão de notificações aparece aqui."
+            ? "No iPhone, instale o aplicativo na tela inicial e abra pelo ícone Atleta para ativar aqui."
             : "Este navegador não oferece notificações. Abra pelo aplicativo instalado na tela inicial."}
         </p>
       ) : (
-        <>
-          {linhaServidor}
-          <button type="button" disabled={ocupado || estado === "carregando"} onClick={() => void ativar()}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
-            <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Ativando…" : "Ativar notificações"}
-          </button>
-        </>
+        <button type="button" disabled={ocupado || estado === "carregando"} onClick={() => void ativar()}
+          className="mt-2.5 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-extrabold text-[var(--on-accent)] disabled:opacity-60">
+          <BellRing className="h-4 w-4 shrink-0" />{ocupado ? "Ativando…" : "Ativar notificações"}
+        </button>
       )}
+      {detalhesServidor}
       {ios && !instalado && estado !== "sem-suporte" && (
-        <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-          No iPhone, instale o aplicativo e abra pelo ícone <strong>Atleta</strong> para receber os avisos.
+        <p className="mt-1.5 text-xs leading-snug text-[var(--dim)]">
+          No iPhone, abra pelo ícone <strong>Atleta</strong> para receber os avisos.
         </p>
       )}
-      {aviso && <p className="mt-3 text-sm font-semibold leading-relaxed">{aviso}</p>}
+      {aviso && <p className="mt-2 text-xs font-semibold leading-snug">{aviso}</p>}
     </section>
   );
 }
