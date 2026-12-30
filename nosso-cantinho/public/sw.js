@@ -1,4 +1,4 @@
-/* Nosso Cantinho nosso-cantinho-editar-data-20261229
+/* Nosso Cantinho nosso-cantinho-notificacoes-desativar-20261230
    Service worker sem cache: nunca guarda pagina nem API, para o
    iPhone/PWA nao prender uma versao velha. Tudo vem da rede. */
 self.addEventListener("install", function (e) { self.skipWaiting(); });
