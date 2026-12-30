@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BarChart3, Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pencil, Printer, Target, Trash2, Trophy, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BarChart3, Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pause, Pencil, Play, Printer, RotateCcw, Target, Timer, Trash2, Trophy, X } from "lucide-react";
 import { comprimirFotoTreino } from "./comprimirFoto";
 import { MODALIDADES_PROVA, buildTargetSvg, type ModalidadeProva } from "./modelosProvas";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
@@ -245,6 +245,193 @@ function Registro({ mod, registros, recarregar, oculto = false, onFecharEvolucao
   </div>;
 }
 
+function Cronometro({ mod }: { mod: ModalidadeProva }) {
+  const [aberto, setAberto] = useState(false);
+  const [fase, setFase] = useState<"pronto" | "contagem" | "rodando" | "pausado" | "fim">("pronto");
+  const [serie, setSerie] = useState(1);
+  const [duracao, setDuracao] = useState(mod.tempoSegundos || 60);
+  const [restanteMs, setRestanteMs] = useState((mod.tempoSegundos || 60) * 1000);
+  const [contagem, setContagem] = useState(4);
+  const audioRef = useRef<AudioContext | null>(null);
+  const fimRef = useRef(0);
+  const restanteRef = useRef(restanteMs);
+  const timerRef = useRef<number | null>(null);
+  const ultimoBipRef = useRef(99);
+
+  function bip(frequencia: number, duracaoS: number, volume = 0.9) {
+    try {
+      const ctx = audioRef.current;
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const ganho = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = frequencia;
+      ganho.gain.setValueAtTime(volume, ctx.currentTime);
+      ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duracaoS);
+      osc.connect(ganho).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duracaoS);
+    } catch {}
+  }
+  function liberarAudio() {
+    try {
+      if (!audioRef.current) audioRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      void audioRef.current.resume();
+    } catch {}
+  }
+  function pararTimer() {
+    if (timerRef.current) { window.clearInterval(timerRef.current); timerRef.current = null; }
+  }
+  function iniciarContagem() {
+    liberarAudio();
+    pararTimer();
+    setFase("contagem");
+    setContagem(4);
+    ultimoBipRef.current = 4;
+    bip(880, 0.18);
+    const inicio = Date.now();
+    timerRef.current = window.setInterval(() => {
+      const passado = (Date.now() - inicio) / 1000;
+      const falta = 4 - passado;
+      if (falta <= 0) {
+        pararTimer();
+        bip(1568, 0.9, 1); // bip alto e longo: fogo
+        try { navigator.vibrate?.(200); } catch {}
+        comecarSerie(duracao * 1000);
+        return;
+      }
+      const inteiro = Math.ceil(falta);
+      setContagem(inteiro);
+      if (inteiro !== ultimoBipRef.current) { ultimoBipRef.current = inteiro; bip(880, 0.18); }
+    }, 50);
+  }
+  function comecarSerie(ms: number) {
+    restanteRef.current = ms;
+    setRestanteMs(ms);
+    fimRef.current = Date.now() + ms;
+    setFase("rodando");
+    pararTimer();
+    timerRef.current = window.setInterval(() => {
+      const falta = fimRef.current - Date.now();
+      if (falta <= 0) {
+        pararTimer();
+        restanteRef.current = 0;
+        setRestanteMs(0);
+        setFase("fim");
+        bip(1046, 0.35, 1);
+        window.setTimeout(() => bip(1046, 0.7, 1), 420);
+        try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch {}
+        return;
+      }
+      restanteRef.current = falta;
+      setRestanteMs(falta);
+    }, 50);
+  }
+  function pausar() {
+    pararTimer();
+    setRestanteMs(restanteRef.current);
+    setFase("pausado");
+  }
+  function continuar() {
+    liberarAudio();
+    comecarSerie(restanteRef.current);
+  }
+  function reiniciar() {
+    pararTimer();
+    setSerie(1);
+    setFase("pronto");
+    restanteRef.current = duracao * 1000;
+    setRestanteMs(duracao * 1000);
+  }
+  function proximaSerie() {
+    setSerie((s) => Math.min(mod.series, s + 1));
+    restanteRef.current = duracao * 1000;
+    setRestanteMs(duracao * 1000);
+    setFase("pronto");
+  }
+  function fechar() {
+    pararTimer();
+    setAberto(false);
+    reiniciar();
+  }
+  useEffect(() => () => pararTimer(), []);
+
+  const totalSeg = Math.ceil(restanteMs / 1000);
+  const mm = String(Math.floor(totalSeg / 60)).padStart(2, "0");
+  const ss = String(totalSeg % 60).padStart(2, "0");
+  const decimos = Math.floor((restanteMs % 1000) / 100);
+  const livre = mod.tempoSegundos === 0;
+
+  return <>
+    <button type="button" onClick={() => { liberarAudio(); setAberto(true); }}
+      className={`${btn} mt-3 w-full bg-amber-400 text-[#0b2239]`}>
+      <Timer className="h-5 w-5" />Cronômetro da prova
+    </button>
+    {aberto && <div className="fixed inset-0 z-50 flex flex-col bg-[#0b2239] text-white" role="dialog" aria-modal="true" aria-label={`Cronômetro — ${mod.nome}`}
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="flex items-center justify-between gap-3 px-4 pt-4">
+        <div className="min-w-0">
+          <p className="truncate font-[family-name:var(--font-display)] font-extrabold">{mod.nome}</p>
+          <p className="text-xs font-bold text-white/65">{mod.tempo}{mod.series > 1 ? ` · Série ${serie} de ${mod.series}` : ""}</p>
+        </div>
+        <button type="button" aria-label="Fechar cronômetro" onClick={fechar}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/12"><X className="h-6 w-6" /></button>
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+        {fase === "contagem" ? <>
+          <p className="text-sm font-extrabold uppercase tracking-[0.25em] text-amber-300">Prepare-se</p>
+          <p className="mt-2 font-[family-name:var(--font-display)] text-[150px] font-extrabold leading-none text-amber-300">{contagem}</p>
+          <p className="text-sm font-bold text-white/70">O bip alto é o comando de fogo</p>
+        </> : fase === "fim" ? <>
+          <p className="text-sm font-extrabold uppercase tracking-[0.25em] text-red-300">Tempo encerrado</p>
+          <p className="mt-2 font-[family-name:var(--font-display)] text-[110px] font-extrabold leading-none">00:00</p>
+          <p className="text-sm font-bold text-white/70">{serie < mod.series ? `Fim da série ${serie}` : "Fim da prova"}</p>
+        </> : <>
+          <p className="text-sm font-extrabold uppercase tracking-[0.25em] text-amber-300">
+            {fase === "rodando" ? "Valendo" : fase === "pausado" ? "Pausado" : "Pronto para começar"}
+          </p>
+          <p className={`mt-2 font-[family-name:var(--font-display)] font-extrabold leading-none ${restanteMs <= 5000 && fase === "rodando" ? "text-red-300" : ""}`}
+            style={{ fontSize: "clamp(84px, 24vw, 150px)" }}>
+            {mm}:{ss}<span className="text-[0.38em] text-white/60">,{decimos}</span>
+          </p>
+          {livre && fase === "pronto" && <div className="mt-4 flex items-center gap-3">
+            <button type="button" aria-label="Diminuir tempo" onClick={() => { const d = Math.max(10, duracao - 10); setDuracao(d); setRestanteMs(d * 1000); restanteRef.current = d * 1000; }}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-xl font-extrabold">−</button>
+            <span className="text-sm font-bold text-white/75">Tempo livre: ajuste a série</span>
+            <button type="button" aria-label="Aumentar tempo" onClick={() => { const d = Math.min(600, duracao + 10); setDuracao(d); setRestanteMs(d * 1000); restanteRef.current = d * 1000; }}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-xl font-extrabold">+</button>
+          </div>}
+        </>}
+      </div>
+
+      <div className="space-y-2 px-4 pb-5">
+        {fase === "pronto" && <button type="button" onClick={iniciarContagem}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 text-lg font-extrabold text-[#0b2239]">
+          <Play className="h-6 w-6" />Iniciar em 4 segundos
+        </button>}
+        {fase === "rodando" && <button type="button" onClick={pausar}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/14 text-lg font-extrabold">
+          <Pause className="h-6 w-6" />Pausar
+        </button>}
+        {fase === "pausado" && <button type="button" onClick={continuar}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 text-lg font-extrabold text-[#0b2239]">
+          <Play className="h-6 w-6" />Continuar
+        </button>}
+        {fase === "fim" && serie < mod.series && <button type="button" onClick={proximaSerie}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 text-lg font-extrabold text-[#0b2239]">
+          <Play className="h-6 w-6" />Próxima série
+        </button>}
+        {fase !== "contagem" && <button type="button" onClick={reiniciar}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/25 font-extrabold">
+          <RotateCcw className="h-5 w-5" />Reiniciar
+        </button>}
+        <p className="pt-1 text-center text-xs font-semibold text-white/55">Suba o volume do celular: bip alto no início e no fim do tempo.</p>
+      </div>
+    </div>}
+  </>;
+}
+
 function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeProva; logoDataUrl: string; registros: RegistroTreino[]; recarregar: (d: any) => void }) {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
@@ -274,6 +461,7 @@ function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeP
         </div>)}
     </div>
     <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[13px] font-bold"><Clock3 className="h-4 w-4 text-amber-600" />{mod.tempo}</p>
+    <Cronometro mod={mod} />
 
     <h3 className="mt-4 text-center font-[family-name:var(--font-display)] font-extrabold">Como treinar</h3>
     <ol className="mt-2 space-y-2">

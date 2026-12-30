@@ -14,6 +14,8 @@ export type ModalidadeProva = {
   arma: string;
   tiros: string;
   tempo: string;
+  tempoSegundos: number; // cronômetro por série (0 = tempo livre ajustável)
+  series: number;
   resumo: string;
   passos: string[];
   pontuacao: string;
@@ -31,6 +33,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola ou revólver",
     tiros: "10 tiros",
     tempo: "2 séries de 5, até 5 min por série",
+    tempoSegundos: 300,
+    series: 2,
     resumo:
       "A prova de precisão pura do clube: agrupar e somar pontos no alvo de anéis, sem pressa de cronômetro.",
     passos: [
@@ -54,6 +58,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola ou revólver",
     tiros: "5 tiros",
     tempo: "1 série única, até 10 segundos",
+    tempoSegundos: 10,
+    series: 1,
     resumo:
       "Cinco tiros contra o relógio em anéis grandes: velocidade com controle, no formato que anima qualquer etapa regional.",
     passos: [
@@ -77,6 +83,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola ou revólver",
     tiros: "5 tiros",
     tempo: "1 série, até 3 minutos",
+    tempoSegundos: 180,
+    series: 1,
     resumo:
       "Poucos tiros e muita mira: vence quem mais se aproxima do X central do alvo.",
     passos: [
@@ -100,6 +108,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola",
     tiros: "10 tiros",
     tempo: "2 séries de 5, até 20 s por série",
+    tempoSegundos: 20,
+    series: 2,
     resumo:
       "Silhueta humanoide padrão SAT de prova de laudo de tiro: acertos na zona central valem mais, no ritmo de um duelo regional.",
     passos: [
@@ -125,6 +135,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola ou revólver",
     tiros: "12 tiros",
     tempo: "4 séries de 3, cor sorteada por série",
+    tempoSegundos: 0,
+    series: 4,
     resumo:
       "O instrutor comanda a cor e o atirador responde: atenção, leitura do alvo e tiro certo na cor certa.",
     passos: [
@@ -150,6 +162,8 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     arma: "Pistola ou revólver",
     tiros: "10 tiros",
     tempo: "1 série, até 4 minutos",
+    tempoSegundos: 240,
+    series: 1,
     resumo:
       "Dez círculos com valores diferentes na mesma folha: um tiro por círculo, estratégia e mira fina.",
     passos: [
