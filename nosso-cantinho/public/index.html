@@ -24,9 +24,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;c
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 110px calc(14px + env(safe-area-inset-left))}
-.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:14px}
-.logo{color:#fff;font-weight:900;font-size:18px;white-space:nowrap;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.35);flex:1;min-width:0;padding-top:2px}
-.logo small{display:block;white-space:normal;font-size:12px;font-weight:600;opacity:.95;margin-top:4px;line-height:1.3}
+.topbar{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:14px;text-align:center}
+.logo{color:#fff;font-weight:900;font-size:20px;white-space:nowrap;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.35);min-width:0;text-align:center}
+.logo small{display:block;white-space:normal;font-size:12.5px;font-weight:600;opacity:.95;margin-top:5px;line-height:1.3;text-align:center}
 .iconbtn{width:42px;height:42px;flex-shrink:0;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(91,16,38,.55);color:#fff;font-size:19px;cursor:pointer}
 .card{min-width:0;background:var(--card);border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(43,16,32,.35);text-align:center}
 .card h2{margin:0 0 6px;font-size:21px}
@@ -68,8 +68,15 @@ input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;box-si
 input[type="date"]{-webkit-appearance:none;appearance:none;min-height:52px;text-align:left}
 input[type="date"]::-webkit-date-and-time-value{text-align:left}
 label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align:left;margin-top:12px}
+/* Olho mostrar/ocultar senha, PIN e codigo (Felipe, 28/12/2026) */
+.campo-senha{position:relative;display:block;margin-top:8px}
+.campo-senha input{margin-top:0;padding-right:54px}
+.campo-senha input.lockpin{padding-left:54px;padding-right:54px}
+.olho-senha{position:absolute;z-index:2;right:5px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-width:42px;border:0;background:transparent;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#a12a50;padding:0}
+.olho-senha svg{width:22px;height:22px}
+.olho-senha:focus-visible{outline:3px solid rgba(232,67,111,.45);outline-offset:1px}
 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 16px));background:rgba(255,255,255,.96);border-radius:24px;display:flex;padding:7px;box-shadow:0 12px 34px rgba(43,16,32,.45);z-index:5}
-.nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
+.nav button{position:relative;flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
 .nav button .emo{display:block;font-size:21px}
 .nav button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
 .album-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;text-align:left}
@@ -84,10 +91,19 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .album-month:after{content:"";height:2px;background:#ffd3df;border-radius:99px;flex:1;order:2}
 .album-month small{order:3}
 @media(max-width:420px){.album-order{align-items:flex-start;flex-direction:column}.album-order-buttons{width:100%}.album-order-buttons button{flex:1}}
-.album-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.album-grid figure{margin:0;background:#fff7fa;border-radius:16px;overflow:hidden;border:2px solid #ffe0e9}
-.album-grid img{width:100%;height:130px;object-fit:cover;display:block}
-.album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
+.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:stretch}
+.album-grid figure{margin:0;background:linear-gradient(180deg,#fff,#fff7fa);border-radius:20px;overflow:hidden;border:1px solid #ffd9e4;box-shadow:0 10px 26px rgba(143,36,70,.10);display:flex;flex-direction:column;min-width:0;height:100%}
+.album-grid figure.album-from-felipe{background:linear-gradient(180deg,#f4faff,#e3f2ff);border-color:#b9dcff;box-shadow:0 10px 26px rgba(37,99,168,.14)}
+.album-grid figure.album-from-joice{background:linear-gradient(180deg,#fff8fb,#ffe7f0);border-color:#ffc7da;box-shadow:0 10px 26px rgba(176,42,82,.13)}
+.album-grid figure.album-from-felipe .album-caption{color:#123f68}.album-grid figure.album-from-felipe .album-meta{color:#52799d}
+.album-grid figure.album-from-joice .album-caption{color:#64122e}.album-grid figure.album-from-joice .album-meta{color:#966174}
+.album-grid figure.album-from-felipe .album-edit,.album-grid figure.album-from-felipe .album-delete{border-color:#b9dcff;background:rgba(255,255,255,.96);box-shadow:0 5px 14px rgba(37,99,168,.13)}
+.album-grid figure.album-from-felipe .album-edit{color:#1766a6}.album-grid figure.album-from-felipe .album-delete{color:#c22b45}
+.album-grid figure.album-from-joice .album-edit,.album-grid figure.album-from-joice .album-delete{border-color:#ffc7da;background:rgba(255,255,255,.96)}
+.album-grid img{width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;display:block}
+.album-grid figcaption{padding:11px 12px 4px;text-align:left;flex:1}
+.album-caption{display:block;color:#5b1026;font-size:13.5px;line-height:1.35;font-weight:900;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.album-meta{display:block;margin-top:5px;color:#9a7282;font-size:11.5px;line-height:1.45;font-weight:750;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .album-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;font-family:inherit;position:relative}
 .video-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(43,16,32,.78);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;padding-left:4px;border:2px solid rgba(255,255,255,.85)}
 .video-duration{position:absolute;right:7px;bottom:7px;background:rgba(43,16,32,.82);color:#fff;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:900}
@@ -96,16 +112,38 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .lightbox-video.hidden{display:none!important}
 video.photo-preview{max-height:340px;background:#000}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
+.album-new-badge{position:absolute;top:9px;left:9px;z-index:2;background:linear-gradient(135deg,#ff2e63,#c21847);color:#fff;font-size:11px;font-weight:900;letter-spacing:.08em;padding:5px 9px;border-radius:999px;box-shadow:0 6px 16px rgba(194,24,71,.45);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
+.nav-new-badge{position:absolute;top:1px;right:calc(50% - 24px);display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e8436f;color:#fff;font-size:11px;font-weight:900;border:1.5px solid #fff;box-shadow:0 3px 9px rgba(232,67,111,.45)}
 .upload-progress{display:none;margin-top:12px;text-align:left;background:#fff7fa;border:2px solid #ffd3df;border-radius:16px;padding:12px}.upload-progress.show{display:block}.upload-progress b{display:block;color:#8f2446;font-size:14px}.upload-progress span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}.upload-track{height:12px;background:#ffe0e9;border-radius:999px;overflow:hidden;margin-top:9px}.upload-bar{height:100%;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:999px;transition:width .25s ease}
-.album-actions{display:grid;grid-template-columns:1fr;gap:7px;margin:0 7px 8px}
-.album-edit,.album-delete{display:block;width:100%;border:2px solid #ffd3df;background:#fff;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
-.album-edit{color:#b02a52}.album-delete{color:#b4233a}
+.album-actions{display:flex;justify-content:flex-end;gap:8px;margin:auto 10px 10px;padding-top:8px}
+.album-edit,.album-delete,.lightbox-edit,.lightbox-delete{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
+.album-edit,.album-delete{border:1px solid #ffd3df;background:rgba(255,255,255,.94);box-shadow:0 5px 14px rgba(143,36,70,.10)}
+.album-edit svg,.album-delete svg,.lightbox-edit svg,.lightbox-delete svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.album-edit{color:#b02a52}.album-delete{color:#c22b45}
+.album-edit:hover,.album-delete:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(143,36,70,.16)}
+.album-edit:focus-visible,.album-delete:focus-visible,.lightbox-edit:focus-visible,.lightbox-delete:focus-visible{outline:3px solid rgba(232,67,111,.45);outline-offset:2px}
 .album-edit:active,.album-delete:active,.lightbox-edit:active,.lightbox-delete:active{transform:scale(.98)}
 .album-edit:disabled,.album-delete:disabled,.lightbox-edit:disabled,.lightbox-delete:disabled{opacity:.55}
 .photo-preview{display:none;width:100%;max-height:280px;object-fit:cover;border-radius:18px;margin-top:12px;border:2px solid #ffd3df}
 .photo-preview.show{display:block}
-.photo-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-meta-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.photo-meta-grid>div{min-width:0}
 .photo-meta-grid label{margin-top:10px}
+.album-card{padding:14px;border-radius:20px;text-align:left}
+.album-card h2{font-size:19px;margin:0}
+.album-subtitle{margin:3px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted);font-weight:700}
+.album-countdown{display:inline-flex;max-width:100%;margin:10px 0 2px;padding:6px 10px;border-radius:999px;background:#fff0f4;color:#8f2446;font-size:12px;line-height:1.3;font-weight:900}
+.album-upload{margin-top:8px;padding:12px;border:1px solid #ffd9e4;border-radius:16px;background:linear-gradient(180deg,#fff,#fff8fa)}
+.album-upload label{margin-top:9px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#a12a50}
+.album-upload label:first-child{margin-top:0}
+.album-upload input{height:44px;margin-top:5px;padding:0 11px;border-width:1.5px;border-radius:12px;font-size:15px}
+.album-upload input[type="date"],.album-upload input[type="time"]{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
+.album-upload input[type="date"]::-webkit-date-and-time-value,.album-upload input[type="time"]::-webkit-date-and-time-value{text-align:left}
+.album-upload .photo-meta-grid label{margin-top:9px}
+.album-upload .bigbtn{height:48px;margin-top:10px;padding:0 14px;border-radius:14px;font-size:15px;box-shadow:0 7px 16px rgba(232,67,111,.30)}
+.album-upload .photo-preview{max-height:190px;margin-top:10px;border-radius:14px}
+.album-upload .exif-note{margin-top:8px;padding:8px 10px;border-width:1px;border-radius:11px;font-size:12px}
+.album-help{margin:8px 2px 0;font-size:11.5px;line-height:1.4;color:var(--muted);font-weight:700;text-align:center}
 .exif-note{display:none;text-align:left;background:#fff0f4;border:2px solid #ffd3df;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:800;color:#b02a52}
 .exif-note.show{display:block}
 .caption-editor{margin:0 7px 8px;text-align:left}
@@ -132,16 +170,37 @@ video.photo-preview{max-height:340px;background:#000}
 .lightbox-caption b{display:block;font-size:17px;line-height:1.3}
 .lightbox-caption span{display:block;margin-top:3px;font-size:13px;color:#ffd9e4;font-weight:700}
 .lightbox-hint{text-align:center;font-size:12px;color:rgba(255,255,255,.72);font-weight:700;padding-top:5px}
-.lightbox-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:9px}
-.lightbox-edit,.lightbox-delete{display:block;border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:11px 18px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer}
-.lightbox-edit{background:rgba(232,67,111,.95)}
-.lightbox-delete{background:rgba(180,35,58,.92)}
+.lightbox-actions{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.lightbox-edit,.lightbox-delete{border:1px solid rgba(255,255,255,.42);color:#fff;backdrop-filter:blur(10px)}
+.lightbox-edit{background:rgba(232,67,111,.92)}
+.lightbox-delete{background:rgba(180,35,58,.88)}
 .lightbox-caption-editor{width:min(520px,100%);margin:10px auto 0;text-align:left}
 .lightbox-caption-editor.hidden{display:none!important}
 .lightbox-caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
 .lightbox-caption-editor label{color:#ffd9e4;font-size:12px;margin-top:9px}
 .lightbox-caption-editor input{padding:10px}
 .lightbox-caption-editor .caption-editor-actions{grid-template-columns:1fr 1fr}
+
+.album-editor-backdrop{position:fixed;inset:0;z-index:80;background:rgba(43,16,32,.58);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.album-editor-backdrop.hidden{display:none!important}
+.album-editor-sheet{width:min(520px,100%);max-height:min(92dvh,760px);overflow:auto;background:linear-gradient(180deg,#fff,#fff7fa);border:1px solid #ffd9e4;border-radius:28px;box-shadow:0 24px 70px rgba(43,16,32,.38);padding:18px;text-align:left;animation:albumSheet .24s ease both}
+@keyframes albumSheet{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.album-editor-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.album-editor-thumb{width:58px;height:58px;border-radius:16px;object-fit:cover;border:2px solid #ffd9e4;flex:0 0 auto;background:#2b1020}
+.album-editor-head h3{margin:0;color:#5b1026;font-size:20px;line-height:1.15}
+.album-editor-head p{margin:3px 0 0;color:#9a7282;font-size:12.5px;font-weight:750}
+.album-editor-close{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid #ffd3df;background:#fff;color:#8f2446;font-size:24px;line-height:1;cursor:pointer;flex:0 0 auto}
+.album-editor-sheet label{font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:#a12a50;margin-top:13px}
+.album-editor-sheet textarea,.album-editor-sheet input{margin-top:6px;background:#fff;border:1.5px solid #ffd3df;border-radius:15px;padding:12px 13px;font-size:16px;box-shadow:inset 0 1px 0 rgba(143,36,70,.03)}
+.album-editor-sheet textarea{min-height:82px;resize:vertical}
+.album-editor-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}.album-editor-grid>div{min-width:0}.album-editor-sheet input[type="date"],.album-editor-sheet input[type="time"]{-webkit-appearance:auto;appearance:auto;width:100%;min-width:0;min-height:54px;cursor:pointer;touch-action:manipulation}@media(max-width:430px){.album-editor-grid{grid-template-columns:1fr}.album-editor-sheet{padding:16px}}
+.album-editor-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin-top:18px}
+.album-editor-actions button{min-height:50px;border-radius:16px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.album-editor-cancel{border:1.5px solid #ffd3df;background:#fff;color:#b02a52}
+.album-editor-save{border:0;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 10px 22px rgba(232,67,111,.28)}
+.album-editor-actions button:disabled{opacity:.55}
+@media(min-width:640px){.album-editor-backdrop{align-items:center}}
+@media(max-width:380px){.album-grid{gap:9px}.album-grid figcaption{padding:10px 10px 3px}.album-actions{margin:auto 8px 8px}}
 .coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
 .coupon .emo{font-size:34px}
 .coupon b{font-size:15px}
@@ -178,8 +237,8 @@ video.photo-preview{max-height:340px;background:#000}
 .idea p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
 .vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
-.topactions{display:flex;gap:7px;align-items:center;flex-shrink:0}.updatebtn{height:42px;white-space:nowrap;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 11px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
-@media(max-width:430px){.logo{font-size:15px}.iconbtn{width:38px;height:38px}.updatebtn{padding:0 8px;font-size:11.5px}}.lockpin{font-size:28px!important;letter-spacing:10px;text-align:center;font-weight:900}.security-status{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:13px;margin-top:11px}.security-status p{margin:5px 0}.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
+.topactions{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}.updatebtn{height:42px;white-space:nowrap;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 11px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
+@media(max-width:430px){.logo{font-size:19px}.iconbtn{width:42px;height:42px}.updatebtn{height:42px;padding:0 14px;font-size:13px}}.lockpin{font-size:28px!important;letter-spacing:10px;text-align:center;font-weight:900}.security-status{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:13px;margin-top:11px}.security-status p{margin:5px 0}.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
 .countdown-card{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}
 .countdown-card .muted{color:#ffd9e4}.countdown-emoji{font-size:52px;line-height:1;animation:pulse 1.6s infinite}
 .countdown-title{font-size:24px;font-weight:900;margin:8px 0 2px;overflow-wrap:anywhere}
@@ -197,6 +256,26 @@ video.photo-preview{max-height:340px;background:#000}
 .countdown-section{margin-top:20px;text-align:left}.countdown-section:first-of-type{margin-top:8px}
 @media(max-width:360px){.countdown-units{gap:5px}.countdown-unit b{font-size:22px}.countdown-unit span{font-size:9px}}
 
+  /* Atualizar uma vez (2026-12-28): animacao romantica propria do
+     Nosso Cantinho, so no clique em Atualizar, por no minimo 2,5s.
+     A abertura normal nao mostra esta tela nem espera nada. */
+  .cantinho-atualizar{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(160deg,#2b1020 0%,#571c36 34%,#a12a50 68%,#e8436f 100%);padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));overflow:hidden}
+  .cantinho-atualizar-coracoes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .cantinho-atualizar-coracoes span{position:absolute;bottom:-44px;opacity:.4;animation:cantinhoAtualizarSubir linear infinite}
+  @keyframes cantinhoAtualizarSubir{to{transform:translateY(-115dvh) rotate(36deg)}}
+  .cantinho-atualizar-miolo{position:relative;max-width:340px;width:100%}
+  .cantinho-atualizar-logo{position:relative;width:136px;height:136px;margin:0 auto}
+  .cantinho-atualizar-logo img{width:136px;height:136px;object-fit:cover;border-radius:34px;display:block;box-shadow:0 18px 44px rgba(43,16,32,.5);outline:3px solid rgba(245,185,66,.85);animation:cantinhoAtualizarPulso 1.25s ease-in-out infinite}
+  .cantinho-atualizar-logo b{position:absolute;right:-16px;bottom:-12px;font-size:44px;line-height:1;filter:drop-shadow(0 6px 14px rgba(43,16,32,.45));animation:cantinhoAtualizarCoracao 1.25s ease-in-out infinite}
+  @keyframes cantinhoAtualizarPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+  @keyframes cantinhoAtualizarCoracao{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.22) rotate(5deg)}}
+  .cantinho-atualizar h2{margin:22px 0 6px;font-size:28px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+  .cantinho-atualizar p{margin:0;font-size:16px;font-weight:700;color:#ffd9e4;line-height:1.45}
+  .cantinho-atualizar-trilho{height:10px;background:rgba(255,255,255,.28);border-radius:999px;overflow:hidden;margin:22px auto 0;max-width:260px}
+  .cantinho-atualizar-barra{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffc95e,#ff7a9e,#fff);animation:cantinhoAtualizarBarra 2.5s linear forwards}
+  @keyframes cantinhoAtualizarBarra{from{width:0}to{width:100%}}
+  @media (prefers-reduced-motion:reduce){.cantinho-atualizar-coracoes span,.cantinho-atualizar-logo img,.cantinho-atualizar-logo b{animation:none}}
+
   /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
   @media (display-mode: standalone){.install-guide{display:none!important}}
   .install-guide{margin-top:14px;text-align:left}
@@ -205,34 +284,172 @@ video.photo-preview{max-height:340px;background:#000}
   .install-guide ol{margin:6px 0 10px;padding-left:24px}
   .install-guide li{margin:6px 0}
 </style>
-<script>/* Instalar agora: Android usa o prompt direto; iPhone mostra a seta para o Compartilhar nativo do Safari (a folha de compartilhamento nao tem Adicionar a Tela de Inicio) */
+<style>.btn-instalar-agora{display:block;width:100%;box-sizing:border-box;font-size:18px;padding:16px;border:0;border-radius:16px;background:#8e1e3f;color:#fff;font-weight:900;cursor:pointer;margin:14px 0 6px;box-shadow:0 8px 20px rgba(0,0,0,.18)}.btn-instalar-agora:disabled{background:#1d9e62;cursor:default}.dica-instalar{font-size:13px;text-align:center;margin:6px 0 10px;opacity:.85;line-height:1.45}</style>
+<script>/* Instalar agora: Android usa o prompt direto; iPhone mostra mini barra fiel do Safari com seta curta sobre o menu (tres linhas) a esquerda do endereco, onde fica o Compartilhar nesse layout, e o icone exato do Compartilhar em SVG. Nunca folha de compartilhamento para instalar (a folha nao tem Adicionar a Tela de Inicio) (2026-12-28) */
 window.__promptInstalar=null;window.__appInstalado=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
 window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
 function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
-function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
- if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
- else{b.textContent='📲 Instalar agora';b.disabled=false}}
+function atualizarBotaoInstalar(){var inst=appJaInstalado();document.querySelectorAll('.btn-instalar-agora').forEach(function(b){var t=inst?'✅ Já instalado neste aparelho':'📲 Instalar agora';if(b.textContent!==t)b.textContent=t;if(b.disabled!==inst)b.disabled=inst});if(inst)document.querySelectorAll('.dica-instalar').forEach(function(d){var t='Abra pelo ícone na tela inicial do celular.';if(d.textContent!==t)d.textContent=t})}
 function mostrarGuiaIos(){var antigo=document.getElementById('guia-ios-instalar');if(antigo)antigo.remove();
- var st=document.createElement('style');st.textContent='@keyframes seta-instalar{0%,100%{transform:translateY(0)}50%{transform:translateY(14px)}}';
- document.head.appendChild(st);
+ var st=document.getElementById('guia-ios-estilo');
+ if(!st){st=document.createElement('style');st.id='guia-ios-estilo';
+  st.textContent='@keyframes guia-ios-seta{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,4px)}}'
+  +'@keyframes guia-ios-anel{0%{box-shadow:0 0 0 0 rgba(176,42,82,.5)}70%{box-shadow:0 0 0 7px rgba(176,42,82,0)}100%{box-shadow:0 0 0 0 rgba(176,42,82,0)}}';
+  document.head.appendChild(st)}
+ var compartilhar='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-6px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
+ var compartilharPequeno='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
+ var mais='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>';
+ var voltar='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg>';
+ var menu='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
+ var atualizar='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg>';
+ var abas='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
+ var seta='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b02a52" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.3));display:block"><path d="M12 2.5v15"/><path d="M5 12 12 19.5 19 12"/></svg>';
+ var circulo='display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex:0 0 32px;border-radius:999px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14)';
+ function numero(n){return '<span style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 26px;border-radius:999px;background:#b02a52;color:#fff;font-size:15px;font-weight:900;margin-top:16px">'+n+'</span>'}
+ function passo(n,conteudo){return '<div style="display:flex;gap:9px;align-items:flex-start;margin:0 0 7px;text-align:left">'+numero(n)
+  +'<div style="flex:1;min-width:0;position:relative;padding-top:18px">'+conteudo+'</div></div>'}
+ function setaSobre(left){return '<div aria-hidden="true" style="position:absolute;top:0;left:'+left+';z-index:2;animation:guia-ios-seta 1s ease-in-out infinite">'+seta+'</div>'}
+ var painel='position:relative;background:#f2f2f7;border-radius:14px;padding:6px;box-sizing:border-box';
+ var linha='display:flex;align-items:center;gap:10px;background:#fff;border-radius:11px;padding:5px 10px;box-sizing:border-box;text-align:left';
+ var caixaIcone='display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#f2f2f7;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite';
  var d=document.createElement('div');d.id='guia-ios-instalar';
- d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 16px 20px;box-sizing:border-box');
- d.innerHTML='<div style="background:#fff;color:#222;border-radius:20px;padding:18px;max-width:420px;width:100%;box-sizing:border-box;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,sans-serif">'
- +'<p style="margin:0 0 8px;font-size:18px;font-weight:900">📱 No iPhone é pelo botão do Safari</p>'
- +'<p style="margin:0;font-size:15px;line-height:1.55">Toque em <b>Compartilhar ⬆️</b> aqui embaixo, na <b>barra inferior do Safari</b> (o quadradinho com a setinha para cima).<br>Depois toque em <b>Adicionar à Tela de Início ➕</b> e em <b>Adicionar</b>.</p>'
- +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="margin-top:14px;border:0;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>'
- +'<div aria-hidden="true" style="font-size:56px;line-height:1;margin:2px 0 0;animation:seta-instalar 1s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))">⬇️</div>';
+ d.setAttribute('role','dialog');d.setAttribute('aria-label','Instalar Aplicativo — aplicativo no celular');
+ d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 12px calc(92px + env(safe-area-inset-bottom));box-sizing:border-box');
+ d.onclick=function(e){if(e.target===d)d.remove()};
+ d.innerHTML='<div style="background:#fff;color:#222;border-radius:20px;padding:12px 14px 11px;max-width:420px;width:100%;max-height:calc(100dvh - 116px);overflow-y:auto;box-sizing:border-box;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.35);font-family:system-ui,-apple-system,sans-serif">'
+ +'<p style="margin:0;font-size:17px;font-weight:900">Instalar Aplicativo</p><p style="margin:1px 0 4px;font-size:12px;color:#666">Aplicativo no celular</p>'
+ +passo(1,setaSobre('66px')
+  +'<div style="display:flex;align-items:center;gap:7px;background:#f2f2f7;border-radius:18px;padding:6px 8px;box-sizing:border-box" aria-hidden="true">'
+  +'<span style="'+circulo+'">'+voltar+'</span>'
+  +'<span style="flex:1;min-width:0;height:36px;border-radius:999px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14);display:flex;align-items:center;gap:6px;padding:0 10px 0 5px;box-sizing:border-box">'
+  +'<span id="guia-ios-menu" style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 28px;border-radius:999px;background:#ffe3ec;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">'+menu+'</span>'
+  +'<span style="flex:1;min-width:0;text-align:left;font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">nosso-cantinho</span>'
+  +atualizar+'</span>'
+  +'<span style="'+circulo+'">'+abas+'</span>'
+  +'</div>')
+ +passo(2,setaSobre('34px')
+  +'<div style="'+painel+'" aria-hidden="true"><div style="'+linha+'"><span style="'+caixaIcone+'">'+compartilhar+'</span>'
+  +'<span style="font-size:17px;font-weight:700">Compartilhar</span></div></div>')
+ +passo(3,setaSobre('34px')
+  +'<div style="'+painel+'" aria-hidden="true"><div style="'+linha+'"><span style="'+caixaIcone+'">'+mais+'</span>'
+  +'<span style="font-size:16px;font-weight:700;line-height:1.2">Adicionar à Tela de Início</span></div></div>')
+ +passo(4,setaSobre('calc(100% - 57px)')
+  +'<div style="'+painel+';padding:6px 8px" aria-hidden="true">'
+  +'<div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px 5px">'
+  +'<span style="font-size:14px;color:#8e8e93">Cancelar</span>'
+  +'<span id="guia-ios-adicionar" style="font-size:16px;font-weight:900;color:#007aff;background:#fff;border-radius:999px;padding:3px 11px;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">Adicionar</span></div>'
+  +'<div style="'+linha+';padding:4px 8px;gap:9px"><img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="" style="width:32px;height:32px;border-radius:8px;flex:0 0 32px">'
+  +'<span style="font-size:16px;font-weight:700">Nosso Cantinho</span></div></div>')
+ +'<p style="margin:8px 0 0;font-size:12px;line-height:1.4;color:#555;text-align:left">Compartilhar '+compartilharPequeno+' embaixo? Comece no <b>3</b>. ≡ pode ser ⋯.</p>'
+ +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="display:block;width:100%;box-sizing:border-box;margin-top:9px;border:0;border-radius:12px;padding:10px;font-size:15px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>';
  document.body.appendChild(d)}
-async function instalarAgora(){var d=document.getElementById('dica-instalar');
+async function instalarAgora(){
  if(appJaInstalado()){atualizarBotaoInstalar();return}
- if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
  if(/iphone|ipad|ipod/i.test(navigator.userAgent)){mostrarGuiaIos();return}
- var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
- if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
-document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
-</script></head>
+ if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else{document.querySelectorAll('.dica-instalar').forEach(function(d){d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o guia abaixo.'})}}catch(e){}return}
+ var det=document.querySelector('details.install-guide');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
+ document.querySelectorAll('.dica-instalar').forEach(function(d){d.textContent='Com esta página já aberta: no iPhone, ≡ à esquerda do endereço, na barra de baixo do Safari > Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'})}
+document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar();new MutationObserver(atualizarBotaoInstalar).observe(document.body,{childList:true,subtree:true})});
+/* Olho mostrar/ocultar senha, PIN e codigo (Felipe, 28/12/2026):
+   envolve todo input[type=password] presente e futuro, inclusive os
+   criados ao trocar de tela, sem apagar o valor nem enviar formulario.
+   Olho cortado = oculto; olho aberto = visivel. */
+var OLHO_ABERTO='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+var OLHO_CORTADO='<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
+function alternarOlhoSenha(btn){var inp=btn.parentElement.querySelector('input');if(!inp)return;var mostrar=inp.type==='password';inp.type=mostrar?'text':'password';btn.setAttribute('aria-pressed',String(mostrar));var r=mostrar?'Ocultar senha':'Mostrar senha';btn.setAttribute('aria-label',r);btn.title=r;var svg=btn.querySelector('svg');if(svg)svg.innerHTML=mostrar?OLHO_ABERTO:OLHO_CORTADO}
+function envolverCampoSenha(inp){
+ if(!inp||inp.dataset.olhoSenha||!inp.parentNode)return;
+ if(inp.parentElement&&inp.parentElement.classList.contains('campo-senha')){inp.dataset.olhoSenha='1';return}
+ inp.dataset.olhoSenha='1';
+ var wrap=document.createElement('span');wrap.className='campo-senha';
+ inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+ var btn=document.createElement('button');btn.type='button';btn.className='olho-senha';
+ btn.setAttribute('aria-label','Mostrar senha');btn.setAttribute('aria-pressed','false');btn.title='Mostrar senha';
+ btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+OLHO_CORTADO+'</svg>';
+ btn.addEventListener('mousedown',function(e){e.preventDefault()});
+ btn.addEventListener('click',function(){alternarOlhoSenha(btn)});
+ wrap.appendChild(btn);
+}
+function aplicarOlhoSenha(raiz){
+ var escopo=raiz&&raiz.querySelectorAll?raiz:document;
+ if(escopo.matches&&escopo.matches('input[type="password"]'))envolverCampoSenha(escopo);
+ escopo.querySelectorAll('input[type="password"]').forEach(envolverCampoSenha);
+}
+document.addEventListener('DOMContentLoaded',function(){
+ aplicarOlhoSenha(document);
+ new MutationObserver(function(muts){
+  muts.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)aplicarOlhoSenha(n)})});
+ }).observe(document.body,{childList:true,subtree:true});
+});
+/* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
+   servidor e se atualiza sozinho, sem perder login (cookie) nem dados
+   (ficam no servidor). Nunca recarrega no meio de um envio de video. */
+var APP_VERSION='nosso-cantinho-notificacoes-desativar-20261230';
+window.__cantinhoUploading=false;
+window.__cantinhoAtualizandoManual=false;
+/* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
+   na abertura, sem mostrar animacao nem atrasar a entrada normal. */
+try{
+ if(sessionStorage.getItem('cantinho-atualizar-animacao')){
+  sessionStorage.removeItem('cantinho-atualizar-animacao');
+  window.__cantinhoVeioDeAtualizar=true;
+ }
+}catch(e){}
+var __versaoNova=null,__atualizando=false;
+function __registrarSW(){
+ if(!('serviceWorker' in navigator))return;
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});
+}
+async function __tentarAtualizar(){
+ if(!__versaoNova||__atualizando)return;
+ /* Nao corta a animacao de 2,5s do Atualizar manual nem recarrega duas vezes. */
+ if(window.__cantinhoAtualizandoManual){setTimeout(__tentarAtualizar,5000);return}
+ if(window.__cantinhoUploading){setTimeout(__tentarAtualizar,5000);return}
+ var ativo=document.activeElement;
+ if(ativo&&(ativo.tagName==='INPUT'||ativo.tagName==='TEXTAREA')&&ativo.value){setTimeout(__tentarAtualizar,20000);return}
+ try{
+  var rec=JSON.parse(sessionStorage.getItem('cantinho-autoupdate')||'{}');
+  if(rec.version===__versaoNova&&Date.now()-rec.at<10*60*1000)return;
+  sessionStorage.setItem('cantinho-autoupdate',JSON.stringify({version:__versaoNova,at:Date.now()}));
+ }catch(e){}
+ __atualizando=true;
+ try{
+  if(window.__cantinhoSalvarPendente){
+   await Promise.race([window.__cantinhoSalvarPendente(),new Promise(function(r){setTimeout(r,4000)})]);
+  }
+ }catch(e){}
+ try{
+  if('caches' in window){var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k)}))}
+ }catch(e){}
+ try{
+  if('serviceWorker' in navigator){
+   var regs=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(regs.map(function(r){return r.update().catch(function(){})}));
+  }
+ }catch(e){}
+ var u=new URL(location.href);u.searchParams.set('atualizar',__versaoNova);location.replace(u.toString());
+}
+window.__cantinhoNovaVersao=function(v){if(v&&v!==APP_VERSION){__versaoNova=v;__tentarAtualizar()}};
+async function __checarVersao(){
+ if(__atualizando||document.hidden)return;
+ try{
+  var r=await fetch('/api/version?v='+encodeURIComponent(APP_VERSION),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+  if(!r.ok)return;
+  var d=await r.json().catch(function(){return{}});
+  if(d.version&&d.version!==APP_VERSION)window.__cantinhoNovaVersao(d.version);
+ }catch(e){}
+}
+__registrarSW();
+document.addEventListener('DOMContentLoaded',function(){setTimeout(__checarVersao,1200)});
+window.addEventListener('load',function(){__registrarSW();setTimeout(__checarVersao,1500)});
+window.addEventListener('pageshow',function(){__checarVersao()});
+window.addEventListener('focus',function(){__checarVersao()});
+window.addEventListener('online',function(){__checarVersao()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){__registrarSW();__checarVersao()}});
+setInterval(__checarVersao,60000);
+</script>
+</head>
 <body>
 <div class="hearts-bg" id="heartsBg"></div>
 <div id="app"></div>
@@ -240,7 +457,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null,albumSelectionSeq=0;
+try{const _draft=JSON.parse(localStorage.getItem("cantinho-album-draft")||"null");if(_draft&&(Date.now()-(_draft.at||0)<7*24*60*60*1000))albumDraft={caption:String(_draft.caption||"").slice(0,200),date:String(_draft.date||""),time:String(_draft.time||""),location:String(_draft.location||"").slice(0,120),note:"",kind:_draft.kind==="video"?"video":"photo",dateManual:Boolean(_draft.dateManual||(_draft.date&&_draft.date!==todayKey())),timeManual:Boolean(_draft.timeManual||_draft.time),locationManual:Boolean(_draft.locationManual||_draft.location)}}catch(e){}
 function deviceId(){
   let id="";
   try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
@@ -307,9 +525,72 @@ window.addEventListener("pagehide",()=>{
     try{fetch("/api/security/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:deviceId()}),keepalive:true})}catch(e){}
   }
 });
+/* Atualizar uma vez (2026-12-28): um clique em ↻ Atualizar mostra a
+   animacao romantica do Nosso Cantinho por no minimo 2,5s, faz a
+   atualizacao de verdade (salva, limpa cache, atualiza o service
+   worker e recarrega sem cache) e nao repete a animacao depois do
+   reload: a flag no sessionStorage e gravada antes de recarregar e
+   consumida na abertura, que segue normal e sem atraso. Se houver
+   envio de video em andamento, espera ele terminar em vez de
+   interromper. Login (cookie) e dados (servidor) nao se perdem. */
+function mostrarAnimacaoAtualizar(){
+  let box=document.getElementById("cantinhoAtualizarOverlay");
+  if(box)return box;
+  box=document.createElement("div");
+  box.id="cantinhoAtualizarOverlay";
+  box.className="cantinho-atualizar";
+  box.setAttribute("role","status");
+  box.setAttribute("aria-live","polite");
+  box.setAttribute("aria-label","Atualizando o Nosso Cantinho");
+  const coracoes=["💕","💖","💗","✨","🌸","💕","💖","✨"].map((emo,i)=>
+    `<span style="left:${4+i*12}%;font-size:${18+(i%4)*7}px;animation-duration:${3.2+(i%3)*.9}s;animation-delay:${-i*.45}s">${emo}</span>`).join("");
+  box.innerHTML=`<div class="cantinho-atualizar-coracoes" aria-hidden="true">${coracoes}</div>
+    <div class="cantinho-atualizar-miolo">
+      <div class="cantinho-atualizar-logo"><img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt=""><b aria-hidden="true">💕</b></div>
+      <h2>Nosso Cantinho</h2>
+      <p id="cantinhoAtualizarTexto">Atualizando com carinho…</p>
+      <div class="cantinho-atualizar-trilho" aria-hidden="true"><div class="cantinho-atualizar-barra"></div></div>
+    </div>`;
+  document.body.appendChild(box);
+  return box;
+}
 async function refreshApp(){
+  if(window.__cantinhoAtualizandoManual)return;
+  window.__cantinhoAtualizandoManual=true;
+  const inicio=Date.now();
+  const minimo=2500;
+  const box=mostrarAnimacaoAtualizar();
+  const texto=box.querySelector("#cantinhoAtualizarTexto");
   try{sessionStorage.setItem("cantinho-view","inicio")}catch(e){}
-  try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
+  /* Nunca interrompe o envio de um video: espera terminar primeiro.
+     O estado so e salvo depois, ja com o video guardado no album. */
+  if(window.__cantinhoUploading||albumUploading){
+    if(texto)texto.textContent="Terminando o envio do vídeo para não perder nada…";
+    while(window.__cantinhoUploading||albumUploading){
+      await new Promise(r=>setTimeout(r,400));
+    }
+    if(texto)texto.textContent="Atualizando com carinho…";
+  }
+  try{
+    if(me&&S)await Promise.race([
+      api("/api/state",{method:"POST",body:JSON.stringify(S)}),
+      new Promise(r=>setTimeout(r,4000)),
+    ]);
+  }catch(e){}
+  try{
+    await Promise.race([
+      (async()=>{
+        if("caches" in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+        if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}
+      })(),
+      new Promise(r=>setTimeout(r,3000)),
+    ]);
+  }catch(e){}
+  const restante=minimo-(Date.now()-inicio);
+  if(restante>0)await new Promise(r=>setTimeout(r,restante));
+  /* Flag antes do reload: a proxima abertura consome a flag e entra
+     direto, sem repetir a animacao e sem atraso. */
+  try{sessionStorage.setItem("cantinho-atualizar-animacao",String(Date.now()))}catch(e){}
   const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
 }
 
@@ -383,10 +664,42 @@ const COUPON_TYPES=[
 ["💋","Vale beijo de cinema","Beijo caprichado, como nos filmes."],
 ];
 
+function noteWhen(n){const raw=n?.createdAt||n?.at||n?.timestamp;if(raw){const d=new Date(raw);if(!isNaN(d))return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d).replace(","," ·")}return String(n?.when||"")}
 function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function daySeed(){const t=todayKey();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
 function dailyMissions(){const s=daySeed();return [0,1,2].map(i=>MISSIONS[(s+i*7)%MISSIONS.length])}
 function dailyQuiz(){const s=daySeed();return [0,1,2].map(i=>QUIZ[(s+i*3)%QUIZ.length])}
+function albumSeenIds(){return new Set((S&&S.albumSeen&&Array.isArray(S.albumSeen[me]))?S.albumSeen[me]:[])}
+function albumIsNew(a){return Boolean(a&&me&&a.from&&a.from!==me&&!albumSeenIds().has(a.id))}
+function albumNewCount(){return (S&&Array.isArray(S.album))?S.album.filter(albumIsNew).length:0}
+function markAlbumItemSeen(a){
+  if(!a||!me)return;
+  if(!S.albumSeen||typeof S.albumSeen!=="object")S.albumSeen={felipe:[],joice:[]};
+  if(!Array.isArray(S.albumSeen[me]))S.albumSeen[me]=[];
+  if(S.albumSeen[me].includes(a.id))return;
+  S.albumSeen[me].push(a.id);
+  api("/api/album/"+encodeURIComponent(a.id)+"/seen",{method:"POST",body:"{}"}).catch(()=>{});
+  document.querySelectorAll('[data-new-badge="'+CSS.escape(a.id)+'"]').forEach(el=>el.remove());
+  const navBadge=document.querySelector(".nav-new-badge");const left=albumNewCount();
+  if(navBadge){if(left>0)navBadge.textContent=left;else navBadge.remove()}
+}
+let pendingAlbumId="";
+try{
+  const q=new URLSearchParams(location.search).get("album")||"";
+  if(q){pendingAlbumId=q;sessionStorage.setItem("cantinho-pending-album",q);history.replaceState(null,"",location.pathname)}
+  else pendingAlbumId=sessionStorage.getItem("cantinho-pending-album")||"";
+}catch(e){}
+function openPendingAlbum(){
+  if(!pendingAlbumId||!S||!Array.isArray(S.album))return false;
+  const id=pendingAlbumId;pendingAlbumId="";
+  try{sessionStorage.removeItem("cantinho-pending-album")}catch(e){}
+  S.album=sortAlbumItems(S.album||[],albumOrder);
+  const index=S.album.findIndex(a=>a.id===id);
+  view="album";render();
+  if(index>=0){openLightbox(index);return true}
+  toast("Essa lembrança não está mais no álbum.");
+  return true;
+}
 function other(){return me==="felipe"?"joice":"felipe"}
 function myName(){return S.settings.names[me]}
 function otherName(){return S.settings.names[other()]}
@@ -402,10 +715,16 @@ function sound(kind="pop"){
 }
 async function api(path,opts={}){
   const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  const sv=r.headers.get("X-Nosso-Cantinho-Version");
+  if(sv&&window.APP_VERSION&&sv!==window.APP_VERSION&&window.__cantinhoNovaVersao)window.__cantinhoNovaVersao(sv);
   const data=await r.json().catch(()=>({}));
   if(!r.ok){const err=new Error(data.error||"Algo deu errado.");err.status=r.status;err.data=data;throw err}
   return data;
 }
+window.__cantinhoSalvarPendente=async()=>{
+  clearTimeout(saveTimer);
+  if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)});
+};
 function save(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{api("/api/state",{method:"POST",body:JSON.stringify(S)}).catch(()=>toast("Não consegui salvar agora. Confira a internet."))},250);
@@ -418,7 +737,7 @@ async function load(){
       securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
     }
     if(securityStatus.locked){S=null;renderLock();return}
-    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();
+    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();openPendingAlbum();
   }catch(e){
     if(e.status===423){lockProfile=e.data?.profile||lockProfile;S=null;renderLock(e.message)}
     else renderLogin();
@@ -591,25 +910,21 @@ function renderLogin(msg=""){
     <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
     ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
     <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
-    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><button class="bigbtn gold" id="btn-instalar-agora" type="button" onclick="instalarAgora()">📲 Instalar agora</button><p class="muted" id="dica-instalar" style="font-size:13px;margin:8px 0 0">Você já está na página certa. No iPhone, toque e siga a seta até o Compartilhar do Safari, na barra inferior: depois Adicionar à Tela de Início e Adicionar. Confira o ícone do coração vinho com F &amp; J e o nome Nosso Cantinho.</p><details class="install-guide ">
-      <summary>📱 Colocar na tela inicial do celular</summary>
+    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><button type="button" class="btn-instalar-agora" onclick="instalarAgora()">📲 Instalar agora</button><p class="dica-instalar">No Android, toque e confirme. No iPhone, toque e siga as imagens.</p><details class="install-guide ">
+      <summary>📱 Instalar Aplicativo<br><small style="font-weight:700;opacity:.75">Aplicativo no celular</small></summary>
       <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
         <img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="Ícone do aplicativo Nosso Cantinho" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
         <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Nosso Cantinho”</b>, junto dos outros aplicativos do celular.</p>
       </div>
-      <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
-      <ol>
-        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
-        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
-        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
-      </ol>
+      <p style="margin:14px 0 8px"><b>🍎 iPhone</b></p>
+      <button type="button" onclick="mostrarGuiaIos()" style="display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:900;background:#8e1e3f;color:#fff;cursor:pointer;margin:0 0 12px">Ver as imagens, passo a passo</button>
       <p style="margin:0"><b>🤖 Android</b></p>
       <ol>
         <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
         <li>Toque em <b>“Instalar aplicativo”</b> ou em <b>“Adicionar à tela inicial”</b>.</li>
         <li>Confirme em <b>“Instalar”</b> ou em <b>“Adicionar”</b>. Pronto! 🎉</li>
       </ol>
-      <p class="muted" style="font-size:13px;margin:0">Só se você abriu pelo WhatsApp ou Instagram e a opção não apareceu: toque nos três pontinhos dentro do aplicativo, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
+      <p class="muted" style="font-size:13px;margin:0">Abriu pelo WhatsApp e a opção não apareceu? Toque nos três pontinhos dentro do WhatsApp, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
     </details>
   </div></div>`;
   $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
@@ -619,12 +934,12 @@ function renderLogin(msg=""){
     catch(e){renderLogin(e.message)}
   };
   $("#enter").onclick=enter;$("#btnUpdateLogin").onclick=refreshApp;
-  $("#code").onkeydown=e=>{if(e.key==="Enter")enter()};atualizarBotaoInstalar();
+  $("#code").onkeydown=e=>{if(e.key==="Enter")enter()};
 }
 function nav(){
   const items=[["inicio","🏠","Início"],["missoes","💌","Missões"],["jogos","🎲","Jogos"],["album","📸","Álbum"],["cupons","🎟️","Cupons"],["encontros","🌹","Encontros"]];
-  if(me==="felipe")items.push(["painel","⚙️","Painel"]);
-  return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}</button>`).join("")}</nav>`;
+  items.push(["painel","⚙️","Painel"]);
+  const newCount=albumNewCount();return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}${v==="album"&&newCount?`<span class="nav-new-badge" aria-label="${newCount} lembrança(s) nova(s) sem ver">${newCount}</span>`:""}</button>`).join("")}</nav>`;
 }
 function shell(inner){
   heartsBg();
@@ -703,6 +1018,55 @@ function checkBonus(){
     setTimeout(()=>{sound("win");toast(`Vocês completaram juntos! Bônus de corações e um cupom: ${c[1]} 🎟️`)},350);
   }
 }
+
+let pushState="unknown";
+function urlBase64ToUint8Array(s){const pad="=".repeat((4-s.length%4)%4);const b=(s+pad).replace(/-/g,"+").replace(/_/g,"/");const raw=atob(b);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function refreshPushState(){
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){pushState="unsupported";return}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    pushState=sub&&Notification.permission==="granted"?"on":Notification.permission;
+  }catch(e){pushState="unknown"}
+}
+async function enablePush(){
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+      toast("Neste aparelho, instale o Nosso Cantinho na tela inicial e abra pelo ícone para ativar notificações 💕");return;
+    }
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){toast("Permissão de notificação não foi liberada neste aparelho.");await refreshPushState();render();return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      const key=await api("/api/push/public-key");
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key.publicKey)});
+    }
+    await api("/api/push/subscribe",{method:"POST",body:JSON.stringify({subscription:sub.toJSON()})});
+    await api("/api/push/test",{method:"POST",body:"{}"});
+    pushState="on";toast("Notificações ativadas neste aparelho 💕");render();
+  }catch(e){toast(e.message||"Não consegui ativar notificações neste aparelho.")}
+}
+async function disablePush(){
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){
+      await api("/api/push/subscribe",{method:"DELETE",body:JSON.stringify({endpoint:sub.endpoint})});
+      await sub.unsubscribe();
+    }
+    pushState="off";toast("Notificações desativadas neste aparelho.");render();
+  }catch(e){toast(e.message||"Não consegui desativar notificações neste aparelho.")}
+}
+function pushCardHtml(){
+  const on=pushState==="on";
+  const denied=pushState==="denied";
+  return `<div class="card" style="margin-top:14px"><h3>${on?"🔔":"🔕"} Notificações</h3><p class="muted"><b>${on?"Ativadas neste aparelho.":denied?"Bloqueadas neste aparelho.":"Desativadas neste aparelho."}</b><br>${on?"Recadinhos e fotos novas avisam aqui. Você pode desativar quando quiser.":denied?"Libere as notificações nos ajustes do aparelho para ativar de novo.":"Ative para saber quando chegar recadinho ou foto nova. No iPhone, abra pelo ícone instalado na tela inicial."}</p><button class="bigbtn ${on?"soft":""}" id="togglePush">${on?"🔕 Desativar notificações":"🔔 Ativar notificações"}</button></div>`;
+}
+function bindPushCard(){
+  const b=$("#togglePush");if(!b)return;
+  b.onclick=()=>pushState==="on"?disablePush():enablePush();
+}
 function viewInicio(){
   const days=daysTogether(),st=missionState();
   const doneCount=st.done[me].length+st.done[other()].length;
@@ -731,13 +1095,15 @@ function viewInicio(){
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
     <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
-    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join("")}
-  </div>`);
+    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(noteWhen(n))}</small></div>`).join("")}
+  </div>${pushCardHtml()}`);
   bindMissions();bindCustomMissions();bindCountdownCard();
+  bindPushCard();
+  const pushBefore=pushState;refreshPushState().then(()=>{if(pushBefore!==pushState&&$("#togglePush")&&view==="inicio")render()});
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
   $("#sendNote").onclick=()=>{
     const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");
-    S.notes.unshift({from:me,text:t,when:new Date().toLocaleDateString("pt-BR")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
+    const agora=new Date();S.notes.unshift({from:me,text:t,createdAt:agora.toISOString(),when:new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(agora).replace(","," ·")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
   };
 }
 function viewMissoes(){
@@ -891,99 +1257,421 @@ function viewCartas(){
   };
 }
 
-function findExifTiff(buffer){
-  const view=new DataView(buffer),bytes=new Uint8Array(buffer);
-  const text=(start,len)=>String.fromCharCode(...bytes.slice(start,start+len));
+/* Data/hora e GPS da foto original: JPEG, PNG, WebP e HEIC/HEIF (iPhone).
+   No HEIC/HEIF o EXIF nao e um segmento: e um item "Exif" descrito em
+   meta/iinf (infe) e localizado em meta/iloc (extents no arquivo ou no
+   idat). O XMP e um item "mime" com content_type application/rdf+xml.
+   O item Exif comeca com um uint32 big-endian (exif_tiff_header_offset)
+   e pode trazer "Exif\0\0" antes do TIFF; os dois sao tratados.
+   Substituicao isolada do bloco findExifTiff/readPhotoExif: a assinatura
+   de readPhotoExif(file) -> {date,time,lat,lon}|null nao muda. */
+function photoAscii(bytes,start,len){
+  let out="";
+  const end=Math.min(bytes.length,start+len);
+  for(let i=start;i<end;i++)out+=String.fromCharCode(bytes[i]);
+  return out;
+}
+function photoU16BE(bytes,at){return at+2<=bytes.length?(bytes[at]<<8)|bytes[at+1]:0}
+function photoU32BE(bytes,at){
+  return at+4<=bytes.length
+    ?bytes[at]*0x1000000+(bytes[at+1]<<16)+(bytes[at+2]<<8)+bytes[at+3]:0;
+}
+function photoUintBE(bytes,at,size){
+  if(size<0||size>8||at+size>bytes.length)return null;
+  let value=0;
+  for(let i=0;i<size;i++){
+    value=value*256+bytes[at+i];
+    if(!Number.isSafeInteger(value))return null;
+  }
+  return value;
+}
+function isTiffHeader(bytes,at){
+  return at>=0&&at+4<=bytes.length&&
+    ((bytes[at]===0x49&&bytes[at+1]===0x49&&bytes[at+2]===42&&bytes[at+3]===0)||
+     (bytes[at]===0x4d&&bytes[at+1]===0x4d&&bytes[at+2]===0&&bytes[at+3]===42));
+}
+/* Normaliza o inicio de um bloco EXIF (com ou sem palavra de offset e
+   com ou sem "Exif\0\0") para um Uint8Array comecando no TIFF. */
+function tiffSlice(bytes){
+  if(!bytes||bytes.length<8)return null;
+  if(isTiffHeader(bytes,0))return bytes;
+  if(photoAscii(bytes,0,6)==="Exif\0\0"&&isTiffHeader(bytes,6))return bytes.subarray(6);
+  const declared=photoU32BE(bytes,0);
+  for(const at of [4+declared,declared]){
+    if(isTiffHeader(bytes,at))return bytes.subarray(at);
+    if(photoAscii(bytes,at,6)==="Exif\0\0"&&isTiffHeader(bytes,at+6))return bytes.subarray(at+6);
+  }
+  const scan=Math.min(bytes.length-4,64);
+  for(let at=0;at<=scan;at++)if(isTiffHeader(bytes,at))return bytes.subarray(at);
+  return null;
+}
+function isobmffBoxes(bytes,start,end){
+  const boxes=[];
+  let at=start;
+  while(at+8<=end&&at+8<=bytes.length){
+    let size=photoU32BE(bytes,at),header=8;
+    const type=photoAscii(bytes,at+4,4);
+    if(size===1){
+      if(at+16>end)return boxes;
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      size=Number(view.getBigUint64(at+8,false));
+      header=16;
+      if(!Number.isSafeInteger(size))return boxes;
+    }else if(size===0){
+      size=end-at;
+    }
+    if(size<header)return boxes;
+    boxes.push({type,start:at,body:at+header,end:Math.min(at+size,end)});
+    if(at+size>end)break;
+    at+=size;
+  }
+  return boxes;
+}
+function photoCstr(bytes,at,end){
+  let stop=at;
+  while(stop<end&&bytes[stop]!==0)stop++;
+  return {value:photoAscii(bytes,at,stop-at),next:Math.min(stop+1,end)};
+}
+/* Le meta/iinf + meta/iloc (+pitm/iref/idat) e devolve os bytes crus dos
+   itens Exif e XMP, ja com os extents concatenados na ordem. */
+function heifMetadataItems(bytes){
+  const brands=new Set(["heic","heix","heim","heis","hevc","hevx","hevm","hevs",
+    "heif","mif1","mif2","msf1","avif","avis"]);
+  if(bytes.length<12||photoAscii(bytes,4,4)!=="ftyp")return null;
+  const top=isobmffBoxes(bytes,0,bytes.length);
+  const ftyp=top.find(box=>box.type==="ftyp");
+  if(!ftyp||ftyp.start!==0)return null;
+  let knownBrand=brands.has(photoAscii(bytes,ftyp.body,4));
+  for(let at=ftyp.body+8;at+4<=ftyp.end&&!knownBrand;at+=4)
+    knownBrand=brands.has(photoAscii(bytes,at,4));
+  if(!knownBrand)return null;
+  const meta=top.find(box=>box.type==="meta");
+  if(!meta||meta.body+4>meta.end)return null;
+  const children=isobmffBoxes(bytes,meta.body+4,meta.end); // meta e FullBox
+  const child=type=>children.find(box=>box.type===type);
+  const iinf=child("iinf"),iloc=child("iloc"),idat=child("idat");
+  if(!iinf||!iloc)return null;
+
+  const items=new Map();
+  {
+    const version=bytes[iinf.body];
+    const countAt=iinf.body+4,countSize=version===0?2:4;
+    const count=photoUintBE(bytes,countAt,countSize);
+    if(count===null)return null;
+    const entries=isobmffBoxes(bytes,countAt+countSize,iinf.end)
+      .filter(box=>box.type==="infe").slice(0,count);
+    entries.forEach((box,order)=>{
+      const version=bytes[box.body];
+      let at=box.body+4,id=null,type="",name="",contentType="";
+      if(version>=2){
+        const idSize=version===2?2:4;
+        id=photoUintBE(bytes,at,idSize);at+=idSize+2; // id + protection_index
+        type=photoAscii(bytes,at,4);at+=4;
+        const itemName=photoCstr(bytes,at,box.end);name=itemName.value;at=itemName.next;
+        if(type==="mime"||type==="uri")contentType=photoCstr(bytes,at,box.end).value;
+      }else{
+        id=photoUintBE(bytes,at,2);at+=2+2; // id + protection_index
+        const itemName=photoCstr(bytes,at,box.end);name=itemName.value;at=itemName.next;
+        contentType=photoCstr(bytes,at,box.end).value;
+      }
+      if(id!==null&&!items.has(id))items.set(id,{id,type,name,contentType,order});
+    });
+  }
+
+  const locations=new Map();
+  {
+    const version=bytes[iloc.body];
+    if(version>2)return null;
+    let at=iloc.body+4; // FullBox
+    if(at+2>iloc.end)return null;
+    const offsetSize=bytes[at]>>4,lengthSize=bytes[at]&15;
+    const baseOffsetSize=bytes[at+1]>>4,indexSize=version===0?0:bytes[at+1]&15;
+    at+=2;
+    const countSize=version<2?2:4;
+    const count=photoUintBE(bytes,at,countSize);at+=countSize;
+    if(count===null)return null;
+    ilocItems:
+    for(let i=0;i<count;i++){
+      const idSize=version<2?2:4;
+      const id=photoUintBE(bytes,at,idSize);at+=idSize;
+      let method=0;
+      if(version>=1){method=photoU16BE(bytes,at)&15;at+=2} // 12 bits reservados + metodo
+      const dataReferenceIndex=photoU16BE(bytes,at);at+=2;
+      const baseOffset=photoUintBE(bytes,at,baseOffsetSize);at+=baseOffsetSize;
+      const extentCount=photoU16BE(bytes,at);at+=2;
+      if(id===null||baseOffset===null||at>iloc.end)break;
+      const extents=[];
+      for(let e=0;e<extentCount;e++){
+        at+=indexSize; // extent_index: so o metodo 2 usa; aqui so pula
+        const offset=photoUintBE(bytes,at,offsetSize);at+=offsetSize;
+        const length=photoUintBE(bytes,at,lengthSize);at+=lengthSize;
+        if(offset===null||length===null||at>iloc.end)break ilocItems;
+        extents.push({offset,length});
+      }
+      if(!locations.has(id))
+        locations.set(id,{method,dataReferenceIndex,baseOffset,extents});
+    }
+  }
+
+  let primaryId=null;
+  const pitm=child("pitm");
+  if(pitm)primaryId=photoUintBE(bytes,pitm.body+4,bytes[pitm.body]===0?2:4);
+  const linkedToPrimary=new Set();
+  const iref=child("iref");
+  if(iref&&primaryId!==null){
+    const version=bytes[iref.body],idSize=version===0?2:4;
+    for(const ref of isobmffBoxes(bytes,iref.body+4,iref.end)){
+      if(ref.type!=="cdsc")continue;
+      let at=ref.body;
+      const from=photoUintBE(bytes,at,idSize);at+=idSize;
+      const refCount=photoU16BE(bytes,at);at+=2;
+      for(let i=0;i<refCount;i++){
+        const to=photoUintBE(bytes,at,idSize);at+=idSize;
+        if(from===null||to===null)continue;
+        if(to===primaryId)linkedToPrimary.add(from);
+        if(from===primaryId)linkedToPrimary.add(to); // escritores invertem
+      }
+    }
+  }
+
+  const assemble=id=>{
+    const loc=locations.get(id);
+    if(!loc||loc.method>1||!loc.extents.length)return null;
+    if(loc.method===0&&loc.dataReferenceIndex!==0)return null; // outro arquivo
+    if(loc.method===1&&!idat)return null;
+    const anchor=loc.method===1?idat.body:0;
+    const sourceEnd=loc.method===1?idat.end:bytes.length;
+    const parts=[];let total=0;
+    for(const extent of loc.extents){
+      const start=anchor+loc.baseOffset+extent.offset;
+      const length=extent.length===0?sourceEnd-start:extent.length;
+      if(!Number.isSafeInteger(start)||start<anchor||length<=0||start+length>sourceEnd)
+        return null;
+      total+=length;
+      if(total>32*1024*1024)return null;
+      parts.push(bytes.subarray(start,start+length));
+    }
+    if(parts.length===1)return parts[0];
+    const joined=new Uint8Array(total);
+    let at=0;
+    for(const part of parts){joined.set(part,at);at+=part.length}
+    return joined;
+  };
+  const pick=predicate=>{
+    const candidates=[...items.values()].filter(predicate)
+      .sort((a,b)=>(linkedToPrimary.has(b.id)-linkedToPrimary.has(a.id))||a.order-b.order);
+    for(const item of candidates){
+      const data=assemble(item.id);
+      if(data&&data.length)return data;
+    }
+    return null;
+  };
+  return {
+    exifBytes:pick(item=>item.type==="Exif"||/exif/i.test(item.contentType)),
+    xmpBytes:pick(item=>(item.type==="mime"&&/application\/rdf\+xml/i.test(item.contentType))||
+      /rdf\+xml|xmp/i.test(item.contentType)),
+  };
+}
+function decodeXmpBytes(bytes){
+  if(!bytes||!bytes.length)return "";
+  try{
+    return new TextDecoder("utf-8").decode(bytes.subarray(0,2*1024*1024))
+      .replace(/^\uFEFF/,"");
+  }catch(err){return ""}
+}
+/* Localiza EXIF (ja normalizado para o TIFF) e XMP em JPEG/PNG/WebP/HEIF. */
+function findPhotoMetadata(buffer){
+  const bytes=new Uint8Array(buffer);
+  const text=(start,len)=>photoAscii(bytes,start,len);
   if(bytes.length>4&&bytes[0]===0xff&&bytes[1]===0xd8){ // JPEG
-    let offset=2;
+    let exif=null,xmp="",offset=2;
     while(offset+4<=bytes.length){
       if(bytes[offset]!==0xff)break;
-      const marker=bytes[offset+1],len=view.getUint16(offset+2,false);
+      let markerAt=offset+1;
+      while(markerAt<bytes.length&&bytes[markerAt]===0xff)markerAt++; // fill bytes
+      if(markerAt>=bytes.length)break;
+      const marker=bytes[markerAt];
+      offset=markerAt-1;
+      if(marker===0xda||marker===0xd9)break; // SOS/EOI: metadado fica antes
+      if(marker===0x01||(marker>=0xd0&&marker<=0xd8)){offset+=2;continue}
+      if(offset+4>bytes.length)break;
+      const len=photoU16BE(bytes,offset+2);
       if(len<2||offset+2+len>bytes.length)break;
-      if(marker===0xe1&&len>=8&&text(offset+4,6)==="Exif\0\0")return offset+10;
-      if(marker===0xda)break;
+      const body=offset+4,bodyEnd=offset+2+len;
+      if(marker===0xe1&&len>=8&&text(body,6)==="Exif\0\0"&&!exif)
+        exif=tiffSlice(bytes.subarray(body,bodyEnd));
+      else if(marker===0xe1&&text(body,29)==="http://ns.adobe.com/xap/1.0/\0"&&!xmp)
+        xmp=decodeXmpBytes(bytes.subarray(body+29,bodyEnd));
       offset+=2+len;
     }
+    return {tiff:exif,xmpText:xmp};
   }
-  if(bytes.length>8&&text(1,3)==="PNG"){ // PNG eXIf
+  if(bytes.length>8&&text(0,8)==="\x89PNG\r\n\x1a\n"){ // PNG eXIf
     let offset=8;
     while(offset+12<=bytes.length){
-      const len=view.getUint32(offset,false),type=text(offset+4,4);
-      if(type==="eXIf")return offset+8;
+      const len=photoU32BE(bytes,offset),type=text(offset+4,4);
+      if(offset+12+len>bytes.length)break;
+      if(type==="eXIf")return {tiff:tiffSlice(bytes.subarray(offset+8,offset+8+len)),xmpText:""};
       offset+=12+len;
     }
+    return {tiff:null,xmpText:""};
   }
-  if(bytes.length>12&&text(0,4)==="RIFF"&&text(8,4)==="WEBP"){ // WebP EXIF
-    let offset=12;
+  if(bytes.length>12&&text(0,4)==="RIFF"&&text(8,4)==="WEBP"){ // WebP
+    let exif=null,xmp="",offset=12;
     while(offset+8<=bytes.length){
-      const type=text(offset,4),len=view.getUint32(offset+4,true);
-      if(type==="EXIF")return offset+8;
+      const type=text(offset,4);
+      const len=bytes[offset+4]+bytes[offset+5]*256+bytes[offset+6]*65536+bytes[offset+7]*16777216;
+      if(offset+8+len>bytes.length)break;
+      if(type==="EXIF"&&!exif)exif=tiffSlice(bytes.subarray(offset+8,offset+8+len));
+      else if(type==="XMP "&&!xmp)xmp=decodeXmpBytes(bytes.subarray(offset+8,offset+8+len));
       offset+=8+len+(len%2);
     }
+    return {tiff:exif,xmpText:xmp};
   }
-  return -1;
+  const heif=heifMetadataItems(bytes);
+  if(heif)return {tiff:tiffSlice(heif.exifBytes),xmpText:decodeXmpBytes(heif.xmpBytes)};
+  return {tiff:null,xmpText:""};
 }
-async function readPhotoExif(file){
-  try{
-    const buffer=await file.arrayBuffer(),view=new DataView(buffer),tiff=findExifTiff(buffer);
-    if(tiff<0)return null;
-    const endian=String.fromCharCode(view.getUint8(tiff),view.getUint8(tiff+1));
-    const little=endian==="II";
-    if(!little&&endian!=="MM")return null;
-    if(view.getUint16(tiff+2,little)!==42)return null;
-    const sizes={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
-    const readIFD=relative=>{
-      const start=tiff+relative,entries=new Map();
-      if(relative<=0||start+2>view.byteLength)return entries;
-      const count=view.getUint16(start,little);
-      for(let i=0;i<count;i++){
-        const at=start+2+i*12;if(at+12>view.byteLength)break;
-        entries.set(view.getUint16(at,little),{type:view.getUint16(at+2,little),count:view.getUint32(at+4,little),at});
-      }
-      return entries;
-    };
-    const valueAt=entry=>{
-      const total=(sizes[entry.type]||1)*entry.count;
-      return total<=4?entry.at+8:tiff+view.getUint32(entry.at+8,little);
-    };
-    const ascii=entry=>{
-      if(!entry)return "";
-      const at=valueAt(entry),len=Math.min(entry.count,view.byteLength-at);
-      let out="";for(let i=0;i<len;i++){const c=view.getUint8(at+i);if(!c)break;out+=String.fromCharCode(c)}
-      return out.trim();
-    };
-    const number=entry=>{
-      if(!entry)return 0;const at=valueAt(entry);
-      if(entry.type===3)return view.getUint16(at,little);
-      if(entry.type===4)return view.getUint32(at,little);
-      if(entry.type===9)return view.getInt32(at,little);
-      return view.getUint8(at);
-    };
-    const rationals=entry=>{
-      if(!entry)return[];const at=valueAt(entry),out=[];
-      for(let i=0;i<entry.count;i++){
-        const pos=at+i*8;if(pos+8>view.byteLength)break;
+/* Compatibilidade: offset do TIFF dentro do proprio buffer, ou -1 quando
+   o EXIF veio de extents concatenados (copia) ou nao existe. Quem precisa
+   do resultado completo usa readPhotoExif. */
+function findExifTiff(buffer){
+  const tiff=findPhotoMetadata(buffer).tiff;
+  return tiff&&tiff.buffer===buffer?tiff.byteOffset:-1;
+}
+function validPhotoDateTime(year,month,day,hour,minute){
+  return year>=1900&&year<=2100&&month>=1&&month<=12&&day>=1&&day<=31&&
+    hour>=0&&hour<=23&&minute>=0&&minute<=59;
+}
+function parseTiffPhoto(bytes){
+  if(!bytes||bytes.length<8)return null;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const endian=photoAscii(bytes,0,2),little=endian==="II";
+  if(!little&&endian!=="MM")return null;
+  if(view.getUint16(2,little)!==42)return null;
+  const sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  const readIFD=relative=>{
+    const entries=new Map();
+    if(!relative||relative+2>bytes.length)return entries;
+    const count=view.getUint16(relative,little);
+    if(relative+2+count*12>bytes.length)return entries;
+    for(let i=0;i<count;i++){
+      const at=relative+2+i*12;
+      entries.set(view.getUint16(at,little),
+        {type:view.getUint16(at+2,little),count:view.getUint32(at+4,little),at});
+    }
+    return entries;
+  };
+  const valueAt=entry=>{
+    const total=(sizes[entry.type]||1)*entry.count;
+    if(!Number.isSafeInteger(total)||total<0)return -1;
+    const at=total<=4?entry.at+8:view.getUint32(entry.at+8,little);
+    return at+total<=bytes.length?at:-1;
+  };
+  const ascii=entry=>{
+    if(!entry)return "";
+    const at=valueAt(entry);
+    if(at<0)return "";
+    let out="";
+    for(let i=0;i<Math.min(entry.count,256);i++){
+      const c=bytes[at+i];if(!c)break;out+=String.fromCharCode(c);
+    }
+    return out.trim();
+  };
+  const number=entry=>{
+    if(!entry||valueAt(entry)<0)return 0;
+    const at=valueAt(entry);
+    if(entry.type===3)return view.getUint16(at,little);
+    if(entry.type===4)return view.getUint32(at,little);
+    if(entry.type===9)return view.getInt32(at,little);
+    return bytes[at];
+  };
+  const rationals=entry=>{
+    if(!entry||valueAt(entry)<0)return [];
+    const at=valueAt(entry),out=[];
+    for(let i=0;i<Math.min(entry.count,8);i++){
+      const pos=at+i*8;
+      if(entry.type===10){
+        const den=view.getInt32(pos+4,little);
+        out.push(den?view.getInt32(pos,little)/den:0);
+      }else{
         const den=view.getUint32(pos+4,little);
         out.push(den?view.getUint32(pos,little)/den:0);
       }
-      return out;
-    };
-    const ifd0=readIFD(view.getUint32(tiff+4,little));
-    const exif=readIFD(number(ifd0.get(0x8769)));
-    const gps=readIFD(number(ifd0.get(0x8825)));
-    const rawDate=ascii(exif.get(0x9003))||ascii(exif.get(0x9004))||ascii(ifd0.get(0x0132));
-    const dm=rawDate.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
-    let lat=null,lon=null;
-    const latParts=rationals(gps.get(2)),lonParts=rationals(gps.get(4));
-    if(latParts.length>=3&&lonParts.length>=3){
-      lat=latParts[0]+latParts[1]/60+latParts[2]/3600;
-      lon=lonParts[0]+lonParts[1]/60+lonParts[2]/3600;
-      if(ascii(gps.get(1)).toUpperCase()==="S")lat=-lat;
-      if(ascii(gps.get(3)).toUpperCase()==="W")lon=-lon;
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){lat=null;lon=null}
     }
-    if(!dm&&lat===null)return null;
-    return {date:dm?`${dm[1]}-${dm[2]}-${dm[3]}`:"",time:dm?`${dm[4]}:${dm[5]}`:"",lat,lon};
+    return out;
+  };
+  const ifd0=readIFD(view.getUint32(4,little));
+  const exif=readIFD(number(ifd0.get(0x8769)));
+  const gps=readIFD(number(ifd0.get(0x8825)));
+  const rawDate=ascii(exif.get(0x9003))||ascii(exif.get(0x9004))||ascii(ifd0.get(0x0132));
+  const dm=rawDate.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
+  let date="",time="";
+  if(dm&&validPhotoDateTime(+dm[1],+dm[2],+dm[3],+dm[4],+dm[5])){
+    date=`${dm[1]}-${dm[2]}-${dm[3]}`;time=`${dm[4]}:${dm[5]}`;
+  }
+  let lat=null,lon=null;
+  const latParts=rationals(gps.get(2)),lonParts=rationals(gps.get(4));
+  if(latParts.length>=3&&lonParts.length>=3){
+    lat=latParts[0]+latParts[1]/60+latParts[2]/3600;
+    lon=lonParts[0]+lonParts[1]/60+lonParts[2]/3600;
+    if(ascii(gps.get(1)).toUpperCase()==="S")lat=-lat;
+    if(ascii(gps.get(3)).toUpperCase()==="W")lon=-lon;
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||
+       Math.abs(lat)>90||Math.abs(lon)>180||(lat===0&&lon===0)){lat=null;lon=null}
+  }
+  return date||lat!==null?{date,time,lat,lon}:null;
+}
+function parseXmpGps(value,isLat){
+  const m=String(value||"").trim()
+    .match(/^(-?\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?(?:\s*,\s*(\d+(?:\.\d+)?))?\s*([NSEW])?$/i);
+  if(!m)return null;
+  let result=Math.abs(parseFloat(m[1]))+(m[2]?parseFloat(m[2])/60:0)+(m[3]?parseFloat(m[3])/3600:0);
+  const hemisphere=(m[4]||"").toUpperCase();
+  if(hemisphere==="S"||hemisphere==="W"||(!hemisphere&&m[1].startsWith("-")))result=-result;
+  if(!Number.isFinite(result)||Math.abs(result)>(isLat?90:180))return null;
+  return result;
+}
+function parseXmpPhoto(text){
+  if(!text)return null;
+  const source=text.slice(0,2*1024*1024);
+  const valueOf=names=>{
+    for(const name of names){
+      const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      const attr=source.match(new RegExp(`${escaped}\\s*=\\s*"([^"]+)"`))||
+        source.match(new RegExp(`${escaped}\\s*=\\s*'([^']+)'`));
+      if(attr)return attr[1].trim();
+      const elem=source.match(new RegExp(`<${escaped}[^>]*>([^<]+)</${escaped}>`));
+      if(elem)return elem[1].trim();
+    }
+    return "";
+  };
+  const rawDate=valueOf(["photoshop:DateCreated","exif:DateTimeOriginal",
+    "xmp:CreateDate","xmp:ModifyDate"]);
+  const dm=rawDate.match(/^(\d{4})[-:](\d{2})[-:](\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  let date="",time="";
+  if(dm&&validPhotoDateTime(+dm[1],+dm[2],+dm[3],+(dm[4]||0),+(dm[5]||0))){
+    date=`${dm[1]}-${dm[2]}-${dm[3]}`;
+    time=dm[4]?`${dm[4]}:${dm[5]}`:"";
+  }
+  let lat=parseXmpGps(valueOf(["exif:GPSLatitude"]),true);
+  let lon=parseXmpGps(valueOf(["exif:GPSLongitude"]),false);
+  if(lat===null||lon===null||(lat===0&&lon===0)){lat=null;lon=null}
+  return date||lat!==null?{date,time,lat,lon}:null;
+}
+async function readPhotoExif(file){
+  try{
+    const buffer=await file.arrayBuffer();
+    const metadata=findPhotoMetadata(buffer);
+    const exif=parseTiffPhoto(metadata.tiff);
+    const xmp=parseXmpPhoto(metadata.xmpText);
+    if(!exif&&!xmp)return null;
+    const date=(exif&&exif.date)||(xmp&&xmp.date)||"";
+    const time=date&&exif&&exif.date?exif.time:((xmp&&xmp.time)||(exif&&exif.time)||"");
+    const gps=exif&&exif.lat!==null?exif:xmp;
+    const lat=gps?gps.lat:null,lon=gps?gps.lon:null;
+    if(!date&&lat===null)return null;
+    return {date,time,lat,lon};
   }catch(err){return null}
 }
 async function reverseGeocode(lat,lon){
@@ -1029,69 +1717,320 @@ function formatDuration(sec){
   sec=Math.max(0,Math.round(Number(sec)||0));if(!sec)return "";
   const m=Math.floor(sec/60),r=sec%60;return `${m}:${String(r).padStart(2,"0")}`;
 }
-async function readVideoMetadataPart(file,start,end){
+/* Data e localização de vídeo MOV/MP4 (iPhone e outros), sem ler o
+   arquivo inteiro: percorre só os cabeçalhos das caixas (boxes) pelo
+   tamanho de cada uma, então acha o "moov" no começo, no meio ou no
+   fim, mesmo com mais de 8 MB e com o "mdat" gigante antes dele.
+   Só lê o conteúdo das caixinhas de metadado (mvhd, keys, ilst,
+   ©day, ©xyz, loci, XMP), pulando vídeo/áudio/capa pelo tamanho.
+
+   Prioridade da data (a maior vence, não a última lida):
+   1. com.apple.quicktime.creationdate (keys/ilst) — traz o fuso do
+      aparelho que gravou; usa a hora de parede exatamente como está,
+      sem converter para o fuso de quem está enviando.
+   2. ©day / XMP com fuso; sem fuso, hora de parede como está;
+      com "Z" (UTC), converte para o fuso local de quem envia.
+   3. mvhd/tkhd/mdhd — segundos desde 1904 em UTC pela norma;
+      converte para o fuso local de quem envia. É o último recurso:
+      alguns aparelhos gravam a hora local nesse campo, e aí pode
+      deslocar algumas horas; por isso nunca vence as fontes acima.
+   Prioridade da localização: location.ISO6709 (keys/ilst) >
+   ©xyz > loci > XMP. Coordenada inválida ou 0,0 é descartada. */
+async function readVideoMetadata(file){
   try{
-    const buffer=await file.slice(start,end).arrayBuffer();
-    const view=new DataView(buffer),bytes=new Uint8Array(buffer);
-    const typeAt=at=>String.fromCharCode(bytes[at],bytes[at+1],bytes[at+2],bytes[at+3]);
-    let date="",time="",lat=null,lon=null;
-    const walk=(start,end,depth)=>{
-      let at=start;
-      while(at+8<=end&&at+8<=bytes.length){
-        let size=view.getUint32(at,false),header=8;
-        const type=typeAt(at+4);
-        if(size===1){size=Number(view.getBigUint64(at+8,false));header=16}
-        else if(size===0)size=end-at;
-        if(size<header||at+size>end+8)break;
-        const body=at+header,boxEnd=Math.min(at+size,end);
-        if(type==="mvhd"&&body+20<=bytes.length){
-          const version=view.getUint8(body);
-          const created=version===1?Number(view.getBigUint64(body+4,false)):view.getUint32(body+4,false);
-          if(created>2082844800){
-            const d=new Date((created-2082844800)*1000);
-            if(!Number.isNaN(d.getTime())&&d.getFullYear()>=1990){
-              date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-              time=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-            }
-          }
-        }
-        if(((bytes[at+4]===0xa9&&type.slice(1)==="xyz")||type==="loci")&&body<boxEnd){
-          let txt="";for(let i=body;i<boxEnd;i++){const c=bytes[i];if(c>=32&&c<127)txt+=String.fromCharCode(c)}
-          const m=txt.match(/([+-]\d{1,2}\.\d+)([+-]\d{1,3}\.\d+)/);
-          if(m){lat=Number(m[1]);lon=Number(m[2])}
-          if(type==="loci"&&lat===null){
-            // QuickTime loci: versão/flags, idioma, nome terminado em zero,
-            // papel, longitude e latitude em ponto fixo 16.16.
-            let pos=body+6;
-            while(pos<boxEnd&&bytes[pos]!==0)pos++;
-            pos+=2; // zero do nome + papel
-            if(pos+8<=boxEnd){
-              lon=view.getInt32(pos,false)/65536;
-              lat=view.getInt32(pos+4,false)/65536;
-            }
-          }
-        }
-        if(["moov","trak","mdia","udta","meta","ilst"].includes(type)&&depth<6){
-          walk(body+(type==="meta"?4:0),boxEnd,depth+1);
-        }
+    if(!file||!file.size)return null;
+    const found={date:"",time:"",lat:null,lon:null};
+    let dateRank=0,locRank=0;
+    const readAt=async(start,len)=>{
+      if(len<=0||start>=file.size)return new Uint8Array(0);
+      return new Uint8Array(await file.slice(start,Math.min(file.size,start+len)).arrayBuffer());
+    };
+    const u32=(b,at)=>((b[at]<<24)|(b[at+1]<<16)|(b[at+2]<<8)|b[at+3])>>>0;
+    const typeOf=b=>String.fromCharCode(b[0],b[1],b[2],b[3]);
+    /* Cabeçalho de uma caixa em "at", sem passar de "end".
+       Devolve {type,body,end,size} ou null se não couber/quebrar. */
+    const headerAt=async(at,end)=>{
+      if(at+8>end||at+8>file.size)return null;
+      const head=await readAt(at,16);
+      if(head.length<8)return null;
+      let size=u32(head,0),header=8;
+      const type=typeOf(head.subarray(4,8));
+      if(size===1){ /* tamanho de 64 bits logo depois do tipo */
+        if(head.length<16)return null;
+        const big=new DataView(head.buffer,head.byteOffset,head.byteLength).getBigUint64(8,false);
+        size=big>BigInt(Number.MAX_SAFE_INTEGER)?end-at:Number(big);
+        header=16;
+      }else if(size===0){ /* vai até o fim do pai (só a última caixa) */
+        size=end-at;
+      }
+      if(size<header)return null;
+      const boxEnd=Math.min(at+size,end,file.size);
+      if(boxEnd<at+header)return null;
+      return {type,body:at+header,end:boxEnd,size,truncated:at+size>boxEnd};
+    };
+    const decodeText=(bytes,indicator)=>{
+      let b=bytes;
+      if(b.length>=2&&b[0]===0xfe&&b[1]===0xff)return new TextDecoder("utf-16be").decode(b.subarray(2));
+      if(b.length>=2&&b[0]===0xff&&b[1]===0xfe)return new TextDecoder("utf-16le").decode(b.subarray(2));
+      if(indicator===2)return new TextDecoder("utf-16be").decode(b);
+      return new TextDecoder("utf-8").decode(b);
+    };
+    const cleanText=t=>String(t||"").replace(/\0/g,"").trim();
+    const validDay=(y,m,d)=>{
+      if(y<1990||y>2100||m<1||m>12||d<1||d>31)return false;
+      const dt=new Date(Date.UTC(y,m-1,d));
+      return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+    };
+    const pad=n=>String(n).padStart(2,"0");
+    const setDate=(date,time,rank)=>{
+      if(rank<=dateRank||!date)return;
+      dateRank=rank;found.date=date;found.time=time||"";
+    };
+    const setLocalFromUnix=(unixSeconds,rank)=>{
+      if(!Number.isFinite(unixSeconds))return;
+      if(unixSeconds<631152000||unixSeconds>Date.now()/1000+2*86400)return; /* antes de 1990 ou futuro: lixo */
+      const d=new Date(unixSeconds*1000);
+      if(Number.isNaN(d.getTime()))return;
+      setDate(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+              `${pad(d.getHours())}:${pad(d.getMinutes())}`,rank);
+    };
+    /* Data em texto ISO/QuickTime/XMP. Com deslocamento de fuso
+       (-0300, -03:00) mantém a hora de parede de quem gravou; com
+       "Z" converte de UTC para o fuso de quem envia; sem fuso,
+       mantém como está. */
+    const parseDateText=(text,rank)=>{
+      const t=cleanText(text);
+      const m=t.match(/(\d{4})[-:](\d{2})[-:](\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?/);
+      if(!m)return;
+      const y=+m[1],mo=+m[2],d=+m[3];
+      if(!validDay(y,mo,d))return;
+      const hh=m[4]===undefined?null:+m[4],mm=m[5]===undefined?null:+m[5],ss=m[6]===undefined?0:+m[6];
+      if(hh!==null&&(hh>23||mm>59||ss>60))return;
+      if(m[7]==="Z"&&hh!==null){
+        setLocalFromUnix(Date.UTC(y,mo-1,d,hh,mm,ss)/1000,rank);
+        return;
+      }
+      setDate(`${y}-${pad(mo)}-${pad(d)}`,hh===null?"":`${pad(hh)}:${pad(mm)}`,rank);
+    };
+    const setLoc=(lat,lon,rank)=>{
+      if(rank<=locRank)return;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+      if(Math.abs(lat)>90||Math.abs(lon)>180)return;
+      if(lat===0&&lon===0)return;
+      locRank=rank;found.lat=lat;found.lon=lon;
+    };
+    /* ISO 6709: +DD.DDDD-DDD.DDDD/ (iPhone), também aceita
+       +DDMM.MMMM-DDDMM.MMMM/ e +DDMMSS.SS-DDDMMSS.SS/. */
+    const isoPart=(token,degDigits)=>{
+      const sign=token[0]==="-"?-1:1;
+      const raw=token.slice(1),intPart=raw.split(".")[0];
+      const num=Number(raw);
+      if(!Number.isFinite(num))return NaN;
+      if(intPart.length<=degDigits)return sign*num;
+      const deg=Number(intPart.slice(0,degDigits));
+      const rest=Number(raw.slice(degDigits));
+      if(intPart.length===degDigits+2)return sign*(deg+rest/60);
+      if(intPart.length===degDigits+4){
+        const min=Number(intPart.slice(degDigits,degDigits+2));
+        const sec=Number(raw.slice(degDigits+2));
+        if(min>=60||sec>=60)return NaN;
+        return sign*(deg+min/60+sec/3600);
+      }
+      return NaN;
+    };
+    const parseISO6709=(text,rank)=>{
+      const m=cleanText(text).match(/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/);
+      if(!m)return;
+      setLoc(isoPart(m[1],2),isoPart(m[2],3),rank);
+    };
+    const parseXmp=(text)=>{
+      const t=String(text||"");
+      const attr=name=>{
+        const m=t.match(new RegExp(name+"\\s*=\\s*\"([^\"]*)\""))||
+                t.match(new RegExp("<[^>]*:?"+name+"[^>]*>([^<]*)<"));
+        return m?m[1]:"";
+      };
+      /* CreateDate/DateTimeOriginal valem mais que ModifyDate. */
+      const created=attr("CreateDate")||attr("DateTimeOriginal")||attr("DateCreated");
+      if(created)parseDateText(created,70);
+      else{
+        const modified=attr("ModifyDate")||attr("MetadataDate");
+        if(modified)parseDateText(modified,40);
+      }
+      const gps=value=>{
+        const m=cleanText(value).match(/^(\d+(?:\.\d+)?)[, ]\s*(\d+(?:\.\d+)?)(?:[, ]\s*(\d+(?:\.\d+)?))?\s*([NSEW])$/i);
+        if(!m)return NaN;
+        let v=+m[1]+(+m[2])/60+(m[3]?+m[3]/3600:0);
+        if(/^[SW]$/i.test(m[4]))v=-v;
+        return v;
+      };
+      const lat=gps(attr("GPSLatitude")),lon=gps(attr("GPSLongitude"));
+      if(Number.isFinite(lat)&&Number.isFinite(lon))setLoc(lat,lon,50);
+    };
+    /* Conteúdo de uma caixa "data" do ilst: indicador de tipo (4),
+       localidade (4) e o valor. 1=UTF-8, 2=UTF-16. */
+    const dataText=async(box)=>{
+      const len=Math.min(box.end-box.body,64*1024);
+      if(len<8)return "";
+      const bytes=await readAt(box.body,len);
+      if(bytes.length<8)return "";
+      return cleanText(decodeText(bytes.subarray(8),u32(bytes,0)));
+    };
+    /* ©day/©xyz soltos no udta: texto direto ou embrulhado numa
+       caixa "data" dentro deles. */
+    const looseText=async(box)=>{
+      const len=Math.min(box.end-box.body,64*1024);
+      const bytes=await readAt(box.body,len);
+      if(bytes.length>=16&&typeOf(bytes.subarray(4,8))==="data"&&u32(bytes,0)<=bytes.length+8){
+        return cleanText(decodeText(bytes.subarray(16),u32(bytes,8)));
+      }
+      return cleanText(decodeText(bytes,1));
+    };
+    const parseKeys=async(box)=>{
+      const len=Math.min(box.end-box.body,1024*1024);
+      const bytes=await readAt(box.body,len);
+      const keys=[];
+      if(bytes.length<8)return keys;
+      const count=Math.min(u32(bytes,4),512);
+      let at=8; /* versão/flags (4) + quantidade (4) */
+      for(let i=0;i<count&&at+8<=bytes.length;i++){
+        const size=u32(bytes,at);
+        if(size<8||at+size>bytes.length)break;
+        /* tamanho (4) + espaço de nome "mdta" (4) + nome da chave */
+        keys.push(cleanText(decodeText(bytes.subarray(at+8,at+size),1)));
         at+=size;
       }
+      return keys;
     };
-    walk(0,bytes.length,0);
-    if(!date&&lat===null)return null;
-    return {date,time,lat,lon};
+    const applyKeyValue=(key,value)=>{
+      if(!key||!value)return;
+      if(key==="com.apple.quicktime.creationdate")parseDateText(value,100);
+      else if(key==="com.apple.quicktime.location.ISO6709")parseISO6709(value,100);
+      else if(key==="\xa9day")parseDateText(value,80);
+      else if(key==="\xa9xyz")parseISO6709(value,80);
+    };
+    /* Uma entrada do ilst: o tipo é o índice da chave em "keys"
+       (1, 2, 3...), ou ©day/©xyz, ou "----" com mean/name/data.
+       A capa (covr) e outros valores grandes são pulados pelo
+       tamanho, sem ler o conteúdo. */
+    const parseIlstEntry=async(entry,keys)=>{
+      let key="";
+      const first=entry.type.charCodeAt(0);
+      if(first===0){
+        const index=(first<<24)|(entry.type.charCodeAt(1)<<16)|(entry.type.charCodeAt(2)<<8)|entry.type.charCodeAt(3);
+        key=keys[index-1]||"";
+      }else if(entry.type!=="----"){
+        key=entry.type;
+      }
+      const wanted=key==="com.apple.quicktime.creationdate"||
+                   key==="com.apple.quicktime.location.ISO6709"||
+                   key==="\xa9day"||key==="\xa9xyz"||entry.type==="----";
+      if(!wanted)return;
+      let at=entry.body,name="";
+      while(at+8<=entry.end){
+        const sub=await headerAt(at,entry.end);
+        if(!sub)break;
+        if(sub.type==="name"&&entry.type==="----"){
+          const bytes=await readAt(sub.body+4,Math.min(sub.end-sub.body-4,1024));
+          name=cleanText(decodeText(bytes,1));
+        }else if(sub.type==="data"){
+          applyKeyValue(entry.type==="----"?name:key,await dataText(sub));
+        }
+        if(sub.truncated)break;
+        at=sub.end;
+      }
+    };
+    const parseMvhdLike=async(box,rank)=>{
+      const bytes=await readAt(box.body,Math.min(box.end-box.body,32));
+      if(bytes.length<8)return;
+      const version=bytes[0];
+      let created;
+      if(version===1){
+        if(bytes.length<12)return;
+        created=Number(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(4,false));
+      }else{
+        created=u32(bytes,4);
+      }
+      /* Segundos desde 1904-01-01 UTC; 2082844800 = diferença p/ 1970. */
+      if(created>2082844800)setLocalFromUnix(created-2082844800,rank);
+    };
+    const parseLoci=async(box)=>{
+      const bytes=await readAt(box.body,Math.min(box.end-box.body,64*1024));
+      /* versão/flags (4) + idioma (2) + nome terminado em zero +
+         papel (1) + longitude e latitude em ponto fixo 16.16. */
+      let pos=6;
+      while(pos<bytes.length&&bytes[pos]!==0)pos++;
+      pos+=2;
+      if(pos+8>bytes.length)return;
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      setLoc(view.getInt32(pos+4,false)/65536,view.getInt32(pos,false)/65536,60);
+    };
+    const XMP_UUID=[0xbe,0x7a,0xcf,0xcb,0x97,0xa9,0x42,0xe8,0x9c,0x71,0x99,0x94,0x91,0xe3,0xaf,0xac];
+    const walk=async(start,end,depth,ctx)=>{
+      /* "keys" pode vir depois do "ilst" ou solto no udta, sem meta:
+         procura a tabela de chaves neste nível antes de percorrer. */
+      if(depth>0&&!(ctx&&ctx.inIlst)&&!(ctx&&ctx.keys&&ctx.keys.length)){
+        let scan=start,seen=0;
+        while(scan+8<=end&&seen<64){
+          const child=await headerAt(scan,end);
+          if(!child)break;
+          if(child.type==="keys"){
+            ctx={...(ctx||{}),keys:await parseKeys(child)};
+            break;
+          }
+          if(child.truncated)break;
+          scan=child.end;seen++;
+        }
+      }
+      let at=start;
+      while(at+8<=end&&depth<=8){
+        if(dateRank>=100&&locRank>=100)return;
+        const box=await headerAt(at,end);
+        if(!box)break;
+        const type=box.type;
+        if(ctx&&ctx.inIlst){
+          await parseIlstEntry(box,ctx.keys||[]);
+        }else if(type==="moov"||type==="udta"||type==="trak"||type==="mdia"){
+          await walk(box.body,box.end,depth+1,null);
+        }else if(type==="meta"){
+          /* meta normalmente é FullBox: 4 bytes de versão/flags antes
+             dos filhos. Alguns gravadores omitem esses 4 bytes; se o
+             primeiro filho já começa no corpo, usa o corpo direto. */
+          let inner=box.body+4;
+          const first=await headerAt(box.body,box.end);
+          if(first&&["hdlr","keys","ilst","dinf"].includes(first.type))inner=box.body;
+          await walk(inner,box.end,depth+1,null);
+        }else if(type==="ilst"){
+          await walk(box.body,box.end,depth+1,{inIlst:true,keys:(ctx&&ctx.keys)||[]});
+        }else if(type==="mvhd"){
+          await parseMvhdLike(box,30);
+        }else if(type==="tkhd"||type==="mdhd"){
+          await parseMvhdLike(box,20);
+        }else if(type==="\xa9day"){
+          parseDateText(await looseText(box),80);
+        }else if(type==="\xa9xyz"){
+          parseISO6709(await looseText(box),80);
+        }else if(type==="loci"){
+          await parseLoci(box);
+        }else if(type==="XMP_"){
+          const bytes=await readAt(box.body,Math.min(box.end-box.body,4*1024*1024));
+          parseXmp(decodeText(bytes,1));
+        }else if(type==="uuid"){
+          const head=await readAt(box.body,16);
+          if(head.length===16&&XMP_UUID.every((v,i)=>head[i]===v)){
+            const bytes=await readAt(box.body+16,Math.min(box.end-box.body-16,4*1024*1024));
+            parseXmp(decodeText(bytes,1));
+          }
+        }
+        if(box.truncated)break;
+        at=box.end;
+        if(at<=start)break; /* proteção contra caixa de tamanho zero */
+      }
+    };
+    await walk(0,file.size,0,null);
+    if(!found.date&&found.lat===null)return null;
+    return found;
   }catch(err){return null}
-}
-async function readVideoMetadata(file){
-  const part=8*1024*1024;
-  const head=await readVideoMetadataPart(file,0,Math.min(file.size,part));
-  if(head?.date&&(head.lat!==null&&head.lon!==null))return head;
-  if(file.size<=part)return head;
-  // MOV de iPhone muitas vezes guarda o índice no fim do arquivo.
-  const tail=await readVideoMetadataPart(file,Math.max(0,file.size-part),file.size);
-  if(!head)return tail;
-  if(!tail)return head;
-  return {date:head.date||tail.date,time:head.time||tail.time,lat:head.lat??tail.lat,lon:head.lon??tail.lon};
 }
 async function makeVideoPoster(file){
   const url=URL.createObjectURL(file);
@@ -1150,10 +2089,24 @@ function uploadChunk(url,blob,onProgress){
     xhr.send(blob);
   });
 }
+function lembrarUploadVideo(key,uploadId){
+  lastVideoUpload={key,uploadId};
+  try{localStorage.setItem("cantinho-video-upload",JSON.stringify({key,uploadId,at:Date.now()}))}catch(e){}
+}
+function esquecerUploadVideo(){
+  lastVideoUpload=null;
+  try{localStorage.removeItem("cantinho-video-upload")}catch(e){}
+}
 async function uploadVideo(file,draft){
   const max=500*1024*1024;
   if(file.size>max)throw new Error(`Este vídeo tem ${formatBytes(file.size)} e passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria.`);
   const key=`${file.name}|${file.size}|${file.lastModified||0}`;
+  if(!lastVideoUpload){
+    try{
+      const saved=JSON.parse(localStorage.getItem("cantinho-video-upload")||"null");
+      if(saved&&saved.key===key&&saved.uploadId&&Date.now()-(saved.at||0)<7*24*60*60*1000)lastVideoUpload=saved;
+    }catch(e){}
+  }
   let uploadId=lastVideoUpload?.key===key?lastVideoUpload.uploadId:"";
   let status=null;
   if(uploadId){
@@ -1162,10 +2115,11 @@ async function uploadVideo(file,draft){
   if(!uploadId){
     const started=await api("/api/video/uploads",{method:"POST",body:JSON.stringify({name:file.name,type:file.type,size:file.size})});
     uploadId=started.uploadId;
-    lastVideoUpload={key,uploadId};
+    lembrarUploadVideo(key,uploadId);
     status=await api(`/api/video/uploads/${uploadId}`);
   }
-  if(status.status==="done"&&status.state)return status;
+  lembrarUploadVideo(key,uploadId);
+  if(status.status==="done"&&status.state){esquecerUploadVideo();return status}
   const chunkSize=status.chunkSize||4*1024*1024,totalChunks=status.totalChunks||Math.ceil(file.size/chunkSize);
   const received=new Set(status.received||[]);
   let sentBytes=[...received].reduce((sum,i)=>sum+Math.min(chunkSize,file.size-i*chunkSize),0);
@@ -1196,12 +2150,12 @@ async function uploadVideo(file,draft){
   }
   setUploadProgress(100,"Vídeo enviado. Preparando para abrir no iPhone e no Android...","Se for MOV ou muito grande, converto aqui sem vocês precisarem fazer nada.");
   const btn=$("#savePhoto");if(btn)btn.textContent="Preparando vídeo... 🎬";
-  await api(`/api/video/uploads/${uploadId}/complete`,{method:"POST",body:JSON.stringify({caption:draft.caption,date:draft.date,time:draft.time,location:draft.location})});
+  await api(`/api/video/uploads/${uploadId}/complete`,{method:"POST",body:JSON.stringify({caption:draft.caption,date:draft.date,time:draft.time,location:draft.location,metadataManual:{date:Boolean(draft.dateManual),time:Boolean(draft.timeManual),location:Boolean(draft.locationManual)}})});
   const startedAt=Date.now();
   while(Date.now()-startedAt<30*60*1000){
     await new Promise(r=>setTimeout(r,2000));
     const current=await api(`/api/video/uploads/${uploadId}`);
-    if(current.status==="done"&&current.state){lastVideoUpload=null;return current}
+    if(current.status==="done"&&current.state){esquecerUploadVideo();return current}
     if(current.status==="error")throw new Error(current.error||"Não consegui preparar o vídeo. Toque em guardar de novo.");
     setUploadProgress(100,"Preparando vídeo...","Convertendo e criando a capa. Não feche o aplicativo.");
   }
@@ -1218,6 +2172,40 @@ async function uploadPhoto(file){
   return r.id;
 }
 
+
+const ICON_EDIT='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 3 3"/></svg>';
+const ICON_DELETE='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+let albumEditorPhoto=null,albumEditorFromLightbox=false;
+function ensureAlbumEditor(){
+  let box=$("#albumEditor");if(box)return box;
+  box=document.createElement("div");box.id="albumEditor";box.className="album-editor-backdrop hidden";
+  box.innerHTML=`<div class="album-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="albumEditorTitle">
+    <div class="album-editor-head"><img class="album-editor-thumb" id="albumEditorThumb" alt=""><div><h3 id="albumEditorTitle">Editar lembrança</h3><p>Descrição, data, hora e localização</p></div><button type="button" class="album-editor-close" id="albumEditorClose" aria-label="Fechar edição">×</button></div>
+    <label for="albumEditorCaption">Descrição</label><textarea id="albumEditorCaption" maxlength="200" rows="3" placeholder="Escreva a descrição desta lembrança"></textarea>
+    <div class="album-editor-grid"><div><label for="albumEditorDate">Data</label><input id="albumEditorDate" type="date"></div><div><label for="albumEditorTime">Hora</label><input id="albumEditorTime" type="time"></div></div>
+    <label for="albumEditorLocation">Localização</label><input id="albumEditorLocation" maxlength="120" placeholder="Bairro, cidade - UF">
+    <div class="album-editor-actions"><button type="button" class="album-editor-cancel" id="albumEditorCancel">Cancelar</button><button type="button" class="album-editor-save" id="albumEditorSave">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(box);
+  box.addEventListener("pointerdown",e=>{if(e.target===box)closeAlbumEditor()});
+  $("#albumEditorClose").onclick=closeAlbumEditor;
+  $("#albumEditorCancel").onclick=closeAlbumEditor;
+  ["#albumEditorDate","#albumEditorTime"].forEach(sel=>{const el=$(sel);el.addEventListener("click",()=>{try{el.showPicker&&el.showPicker()}catch(e){}})});
+  $("#albumEditorSave").onclick=()=>saveAlbumPhoto(albumEditorPhoto,{caption:$("#albumEditorCaption").value,date:$("#albumEditorDate").value,time:$("#albumEditorTime").value,location:$("#albumEditorLocation").value},albumEditorFromLightbox);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden")){e.stopPropagation();closeAlbumEditor()}},true);
+  return box;
+}
+function openAlbumEditor(photo,fromLightbox=false){
+  if(!photo)return;ensureAlbumEditor();albumEditorPhoto=photo;albumEditorFromLightbox=fromLightbox;editingCaptionId=null;lightboxEditingCaption=false;
+  $("#albumEditorThumb").src="/api/photo/"+encodeURIComponent(photo.kind==="video"?(photo.posterId||photo.id):photo.id);
+  $("#albumEditorCaption").value=photo.caption||"";$("#albumEditorDate").value=photo.date||"";$("#albumEditorTime").value=photo.time||"";$("#albumEditorLocation").value=photo.location||"";
+  $("#albumEditor").classList.remove("hidden");document.body.style.overflow="hidden";
+
+}
+function closeAlbumEditor(){
+  const box=$("#albumEditor");if(box)box.classList.add("hidden");albumEditorPhoto=null;albumEditorFromLightbox=false;
+  if(lightboxIndex<0)document.body.style.overflow="";
+}
 let lightboxIndex=-1,lightboxScale=1,lightboxX=0,lightboxY=0,lightboxPointers=new Map(),lightboxGesture=null,lastPhotoTap={time:0,x:0,y:0};
 function formatAlbumDate(v){
   if(!v)return "";
@@ -1242,7 +2230,7 @@ function ensureLightbox(){
     <label>Localização (bairro e cidade)</label><input id="lightboxLocationInput" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ">
     <div class="caption-editor-actions"><button type="button" class="caption-save" id="lightboxCaptionSave">Salvar descrição</button><button type="button" class="caption-cancel" id="lightboxCaptionCancel">Cancelar</button></div>
   </div>
-  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit">✏️ Editar descrição</button><button type="button" class="lightbox-delete" id="lightboxDelete">🗑️ Apagar foto</button></div>
+  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit" aria-label="Editar descrição, data, hora e localização" title="Editar descrição, data, hora e localização">${ICON_EDIT}</button><button type="button" class="lightbox-delete" id="lightboxDelete" aria-label="Excluir foto" title="Excluir foto">${ICON_DELETE}</button></div>
   <div class="lightbox-hint">Deslize para trocar de lembrança</div>`;
   document.body.appendChild(box);
   const stage=$("#lightboxStage"),img=$("#lightboxImg");
@@ -1330,6 +2318,7 @@ function applyLightboxTransform(){
 }
 function updateLightbox(){
   const a=S.album[lightboxIndex];if(!a)return closeLightbox();
+  markAlbumItemSeen(a);
   const img=$("#lightboxImg");
   lightboxScale=1;lightboxX=0;lightboxY=0;lightboxPointers.clear();lightboxGesture=null;
   img.classList.remove("animate");img.style.transform="translate(0,0) scale(1)";
@@ -1349,7 +2338,7 @@ function updateLightbox(){
   $("#lightboxPrev").disabled=lightboxIndex<=0;
   $("#lightboxNext").disabled=lightboxIndex>=S.album.length-1;
   const editor=$("#lightboxCaptionEditor"),editBtn=$("#lightboxEdit");
-  const deleteBtn=$("#lightboxDelete");if(deleteBtn)deleteBtn.textContent=a.kind==="video"?"🗑️ Apagar vídeo":"🗑️ Apagar foto";
+  const deleteBtn=$("#lightboxDelete");if(deleteBtn){deleteBtn.innerHTML=ICON_DELETE;deleteBtn.setAttribute("aria-label",a.kind==="video"?"Excluir vídeo":"Excluir foto");deleteBtn.title=a.kind==="video"?"Excluir vídeo":"Excluir foto"}
   if(editor)editor.classList.toggle("hidden",!lightboxEditingCaption);
   if(editBtn)editBtn.classList.toggle("hidden",lightboxEditingCaption);
   if(lightboxEditingCaption&&$("#lightboxCaptionInput")){
@@ -1379,21 +2368,20 @@ function closeLightbox(){
 }
 function startLightboxCaptionEdit(){
   const photo=S.album[lightboxIndex];if(!photo)return;
-  lightboxEditingCaption=true;updateLightbox();
-  setTimeout(()=>{const input=$("#lightboxCaptionInput");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30);
+  openAlbumEditor(photo,true);
 }
 function cancelLightboxCaptionEdit(){
   lightboxEditingCaption=false;updateLightbox();
 }
 async function saveAlbumPhoto(photo,values,fromLightbox=false){
   if(!photo)return;
-  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit");
+  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit,#albumEditorSave,#albumEditorCancel,#albumEditorClose");
   buttons.forEach(b=>b.disabled=true);
   try{
     const payload={caption:String(values?.caption||"").trim().slice(0,200),date:values?.date||"",time:values?.time||"",location:String(values?.location||"").trim().slice(0,120)};
     const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"PATCH",body:JSON.stringify(payload)});
-    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;
-    toast("Foto atualizada 💕");sound("heart");render();
+    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;closeAlbumEditor();
+    toast("Lembrança atualizada 💕");sound("heart");render();
     if(fromLightbox&&S.album.length)updateLightbox();
   }catch(err){
     buttons.forEach(b=>b.disabled=false);toast(err.message);
@@ -1425,77 +2413,91 @@ function viewAlbum(){
   const cd=sortedCountdownEvents().next;
   S.album=sortAlbumItems(S.album||[],albumOrder);
   const groupStarts=albumGroupStarts(S.album);
-  shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
-  ${cd?`<p style="font-weight:900">${esc(countdownLiveText(cd))} para ${esc(cd.title)}</p>`:""}
-  <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
-  <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?.date||todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
+  shell(`<div class="card album-card"><h2>📸 Álbum de vocês</h2><p class="album-subtitle">Fotos e vídeos só para vocês dois.</p>
+  ${cd?`<div class="album-countdown">⏳ ${esc(countdownLiveText(cd))} para ${esc(cd.title)}</div>`:""}
+  <div class="album-upload"><label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
+  <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?(albumDraft.date||(albumDraft.dateManual?"":todayKey())):todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
   <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
   <div class="exif-note ${albumDraft?.note?"show":""}" id="exifNote">${esc(albumDraft?.note||"")}</div>
   ${pendingPhotoFile&&albumDraft?.kind==="video"?`<video id="photoPreview" class="photo-preview show" src="${esc(pendingPhotoPreviewUrl)}" controls playsinline preload="metadata"></video>`:`<img id="photoPreview" class="photo-preview ${pendingPhotoPreviewUrl?"show":""}" src="${esc(pendingPhotoPreviewUrl)}" alt="Prévia da foto escolhida">`}
   <input id="photoFile" type="file" accept="image/*,video/*,.mov,.m4v,.mp4,.webm" class="hidden">
   ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
-  <p class="muted">Vídeos de até <b>500 MB</b>, inclusive MOV do iPhone. Envio em partes com progresso; se for grande ou MOV/HEVC, converto automaticamente para abrir no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
+  <p class="album-help">Vídeo até <b>500 MB</b> · data e local automáticos quando o arquivo tiver.</p></div>
   ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
-  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar ${a.kind==="video"?"vídeo":"foto"}</button></div>`}</figure>`).join("")}</div>
+  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure class="${a.from==="felipe"?"album-from-felipe":a.from==="joice"?"album-from-joice":""}"><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}${albumIsNew(a)?" nova, ainda sem ver":""}: ${esc(a.caption||"Momento de vocês")}">${albumIsNew(a)?`<span class="album-new-badge" data-new-badge="${esc(a.id)}">NOVO</span>`:""}<img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption><span class="album-caption">${esc(a.caption||"Momento de vocês")}</span><span class="album-meta">${esc(albumMetaText(a))}</span></figcaption><div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar">${ICON_EDIT}</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir">${ICON_DELETE}</button></div></figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
-  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
+  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(noteWhen(n))}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
   </div>`);
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
   document.querySelectorAll("[data-album-order]").forEach(b=>b.onclick=()=>{albumOrder=b.dataset.albumOrder;localStorage.setItem("cantinho-album-order",albumOrder);render()});
   document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
-  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
+  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>openAlbumEditor(S.album.find(a=>a.id===b.dataset.editCaption),false));
   document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
   document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveCaption;const photo=S.album.find(a=>a.id===id);const q=sel=>document.querySelector(`[data-${sel}-input="${CSS.escape(id)}"]`)?.value||"";saveAlbumPhoto(photo,{caption:q("caption"),date:q("date"),time:q("time"),location:q("location")})});
-  const syncDraft=()=>{albumDraft={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value,note:albumDraft?.note||"",kind:albumDraft?.kind||"photo"};return albumDraft};
-  ["cap","pdate","ptime","plocation"].forEach(id=>$("#"+id).oninput=syncDraft);
+  const persistDraft=()=>{try{localStorage.setItem("cantinho-album-draft",JSON.stringify({caption:albumDraft.caption,date:albumDraft.date,time:albumDraft.time,location:albumDraft.location,kind:albumDraft.kind,dateManual:Boolean(albumDraft.dateManual),timeManual:Boolean(albumDraft.timeManual),locationManual:Boolean(albumDraft.locationManual),at:Date.now()}))}catch(e){}};
+  const syncDraft=(changed="")=>{
+    const before=albumDraft||{caption:"",date:"",time:"",location:"",note:"",kind:"photo"};
+    const dom={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value};
+    albumDraft={...before,...(changed?{[({cap:"caption",pdate:"date",ptime:"time",plocation:"location"})[changed]]:dom[({cap:"caption",pdate:"date",ptime:"time",plocation:"location"})[changed]]}:dom),note:before.note||"",kind:before.kind||"photo",dateManual:Boolean(before.dateManual),timeManual:Boolean(before.timeManual),locationManual:Boolean(before.locationManual)};
+    if(changed==="pdate")albumDraft.dateManual=true;
+    if(changed==="ptime")albumDraft.timeManual=true;
+    if(changed==="plocation")albumDraft.locationManual=true;
+    if(!changed){
+      if(dom.date&&dom.date!==before.date&&dom.date!==todayKey())albumDraft.dateManual=true;
+      if(dom.time&&dom.time!==before.time)albumDraft.timeManual=true;
+      if(dom.location&&dom.location!==before.location)albumDraft.locationManual=true;
+    }
+    persistDraft();return albumDraft;
+  };
+  ["cap","pdate","ptime","plocation"].forEach(id=>{const el=$("#"+id);el.oninput=()=>syncDraft(id);el.onchange=()=>syncDraft(id)});
   if($("#addPhoto"))$("#addPhoto").onclick=()=>{syncDraft();$("#photoFile").click()};
-  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;render()};
+  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{albumSelectionSeq++;pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}render()};
   if($("#savePhoto"))$("#savePhoto").onclick=async()=>{
     if(!pendingPhotoFile)return;
     const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Preparando envio... 🎬":"Guardando foto... 📸";
-    albumUploading=true;
+    albumUploading=true;window.__cantinhoUploading=true;
     try{
       if(isVideo){
         const result=await uploadVideo(pendingPhotoFile,draft);
         S=result.state;S.album=sortAlbumItems(S.album||[],albumOrder);
       }else{
         const id=await uploadPhoto(pendingPhotoFile);
-        S.album.unshift({id,kind:"photo",posterId:"",duration:0,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),from:me});
+        S.album.unshift({id,kind:"photo",posterId:"",duration:0,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),metadataManual:{date:Boolean(draft.dateManual),time:Boolean(draft.timeManual),location:Boolean(draft.locationManual)},from:me});
         S.album=sortAlbumItems(S.album,albumOrder);
         await api("/api/state",{method:"POST",body:JSON.stringify(S)});
       }
-      pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;
+      pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}
       sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
     }catch(err){
       btn.disabled=false;btn.textContent=isVideo?"Continuar envio do vídeo 💕":"Guardar foto no álbum 💕";
       setUploadProgress(0,"Não consegui terminar",err.message);
       toast(err.message);
-    }finally{albumUploading=false}
+    }finally{albumUploading=false;window.__cantinhoUploading=false}
   };
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     if(isVideoFile(f)&&f.size>500*1024*1024)return toast(`Este vídeo tem ${formatBytes(f.size)} e passa de 500 MB. Escolha um trecho menor.`);
-    syncDraft();albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
+    syncDraft();const seq=++albumSelectionSeq;albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
     if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);
     pendingPhotoPreviewUrl=URL.createObjectURL(f);
     albumDraft.note=albumDraft.kind==="video"?`Vídeo de ${formatBytes(f.size)}. Lendo data e localização do original...`:"Lendo data e localização da foto original...";
     render();
     const exif=albumDraft.kind==="video"?await readVideoMetadata(f):await readPhotoExif(f);
-    if(pendingPhotoFile!==f)return;
+    if(pendingPhotoFile!==f||seq!==albumSelectionSeq||!albumDraft)return;
     if(exif){
-      if(exif.date)albumDraft.date=exif.date;
-      if(exif.time)albumDraft.time=exif.time;
-      const found=[];
-      if(exif.date)found.push("data e hora");
-      if(exif.lat!==null&&exif.lon!==null){
+      const found=[],kept=[];
+      if(exif.date&&!albumDraft.dateManual){albumDraft.date=exif.date;found.push("data")}else if(exif.date)kept.push("a data que você colocou");
+      if(exif.time&&!albumDraft.timeManual&&!albumDraft.dateManual){albumDraft.time=exif.time;found.push("hora")}
+      persistDraft();render();
+      if(exif.lat!==null&&exif.lon!==null&&albumDraft.locationManual){kept.push("a localização que você colocou")}else if(exif.lat!==null&&exif.lon!==null){
         albumDraft.note="Achei a localização da foto. Convertendo para bairro e cidade...";render();
         const location=await reverseGeocode(exif.lat,exif.lon);
-        if(pendingPhotoFile!==f)return;
-        if(location){albumDraft.location=location;found.push("localização")}
+        if(pendingPhotoFile!==f||seq!==albumSelectionSeq||!albumDraft)return;
+        if(location&&!albumDraft.locationManual){albumDraft.location=location;found.push("localização")}else if(location)kept.push("a localização que você colocou")
       }
-      albumDraft.note=found.length?`Preenchi ${found.join(" e ")} pelo arquivo original. Confiram e ajustem se quiserem.`:"A foto tinha informações, mas não consegui converter a localização. Preencham na mão se quiserem.";
+      albumDraft.note=(found.length?`Preenchi ${found.join(" e ")} pelo arquivo original. `:"")+(kept.length?`Mantive ${kept.join(" e ")}.`:(found.length?"Confiram e ajustem se quiserem.":"O arquivo tinha informações, mas não consegui converter a localização. Preencham na mão se quiserem."));persistDraft();
     }else{
       albumDraft.note="Este arquivo veio sem data/localização, como acontece com WhatsApp e print. Preencham na mão se quiserem.";
     }
@@ -1826,11 +2828,10 @@ async function viewSeguranca(){
   }
 }
 function viewPainel(){
-  if(me!=="felipe"){view="inicio";return render()}
   const st=S.settings;
-  shell(`<div class="card"><h2>⚙️ Painel do Felipe</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
-  <label>Seu nome</label><input id="nFelipe" value="${esc(st.names.felipe)}">
-  <label>Nome dela</label><input id="nJoice" value="${esc(st.names.joice)}">
+  shell(`<div class="card"><h2>⚙️ Painel ${me==="joice"?"da":"do"} ${esc(myName())}</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
+  <label>${me==="felipe"?"Seu nome":"Nome dele"}</label><input id="nFelipe" value="${esc(st.names.felipe)}">
+  <label>${me==="joice"?"Seu nome":"Nome dela"}</label><input id="nJoice" value="${esc(st.names.joice)}">
   <label>Data de início do namoro</label><input id="startDate" type="date" value="${esc(st.startDate)}">
   <label>Próxima data especial</label><input id="specialLabel" placeholder="Ex.: nosso aniversário de namoro" value="${esc(st.nextSpecial.label)}">
   <label>Data</label><input id="specialDate" type="date" value="${esc(st.nextSpecial.date)}">
@@ -1850,11 +2851,8 @@ function viewPainel(){
   <button class="bigbtn soft hidden" id="cancelMissionEdit">Cancelar edição</button>
   <div id="panelMissionList">${customMissions().length?customMissions().map(m=>`<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p><div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span></div></div><div class="acts"><button class="smallbtn" data-edit-mission="${esc(m.id)}">Editar</button><br><br><button class="smallbtn danger" data-delete-mission="${esc(m.id)}">Excluir</button></div></div>`).join(""):'<p class="muted">Nenhuma missão criada no painel ainda.</p>'}</div></div>
   <div class="card"><h3>🔒 Segurança e Face ID</h3><p class="muted">Ative a trava neste celular com Face ID/passkey e PIN alternativo.</p><button class="bigbtn" id="goSecurity">Abrir segurança</button></div>
-  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
-  <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
-  <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
-  <label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice">
-  <button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button></div>
+  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">${me==="felipe"?"Troque o seu código ou o da Joice. Cada um entra com o seu.":"Troque o seu código de entrada. O Felipe também consegue trocar o dele no painel dele."}</p>
+  ${me==="felipe"?`<label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe"><button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button><label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice"><button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button>`:`<label>Seu código novo</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice"><button class="bigbtn soft" id="saveCodeJoice">Trocar meu código</button>`}</div>
   <div class="card"><button class="bigbtn soft" id="logout">Sair do aplicativo</button></div>`);
   $("#couplePhotoBtn").onclick=()=>$("#coupleFile").click();
   $("#coupleFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -1872,7 +2870,7 @@ function viewPainel(){
     try{await api("/api/code",{method:"POST",body:JSON.stringify({profile,code})});toast("Código trocado 🔑")}catch(e){toast(e.message)}
   };
   $("#goSecurity").onclick=()=>{view="seguranca";render()};
-  $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
+  if($("#saveCodeFelipe"))$("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
   $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
 
   const fillMissionForm=m=>{

@@ -1,6 +1,6 @@
 // Nosso Cantinho — aplicativo privado do Felipe e da Joice.
 // Servidor Bun sem dependências. Estado e fotos em DATA_DIR.
-import { createHash, createHmac, createPublicKey, randomBytes, scryptSync, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
+import { createCipheriv, createECDH, createPrivateKey, createHash, createHmac, createPublicKey, generateKeyPairSync, hkdfSync, randomBytes, scryptSync, sign as cryptoSign, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync, createReadStream, createWriteStream, readdirSync, rmSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-instalar-ios-seta-20261228";
+const VERSION = "nosso-cantinho-notificacoes-desativar-20261230";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -177,6 +177,8 @@ const DEFAULT_STATE: any = {
   customMissionDone: {} as Record<string, any>,
   notes: [] as any[],
   album: [] as any[],
+  albumSeen: { felipe: [] as string[], joice: [] as string[] },
+  albumSeenReady: false,
   deletedAlbumPhotoIds: [] as string[],
   coupons: [] as any[],
   customCoupons: [] as any[],
@@ -201,6 +203,93 @@ function loadState(): any {
   return structuredClone(DEFAULT_STATE);
 }
 let state = loadState();
+ensureAlbumSeen();
+saveState();
+
+
+// Selo NOVO do álbum: visto por perfil, guardado no servidor.
+// Na estreia, tudo que já estava no álbum conta como visto pelos dois,
+// para só o que for postado daqui em diante nascer com selo para o outro.
+function ensureAlbumSeen() {
+  if (!state.albumSeen || typeof state.albumSeen !== "object") state.albumSeen = { felipe: [], joice: [] };
+  for (const profile of ["felipe", "joice"] as Profile[]) {
+    if (!Array.isArray(state.albumSeen[profile])) state.albumSeen[profile] = [];
+    state.albumSeen[profile] = [...new Set(state.albumSeen[profile].filter((id: any) => typeof id === "string" && id))].slice(-2000);
+  }
+  if (!state.albumSeenReady) {
+    const ids = (Array.isArray(state.album) ? state.album : []).map((a: any) => a?.id).filter((id: any) => typeof id === "string" && id);
+    state.albumSeen.felipe = [...new Set([...state.albumSeen.felipe, ...ids])];
+    state.albumSeen.joice = [...new Set([...state.albumSeen.joice, ...ids])];
+    state.albumSeenReady = true;
+  }
+  return state.albumSeen;
+}
+function markAlbumSeen(profile: Profile, id: string) {
+  const seen = ensureAlbumSeen();
+  if (id && !seen[profile].includes(id)) seen[profile] = [...seen[profile], id].slice(-2000);
+}
+function albumDeepLink(id: string) { return "/?album=" + encodeURIComponent(id); }
+
+// Notificações Web Push (recadinhos e fotos novas), sem dependências.
+// Chaves VAPID e inscrições ficam só no servidor, em DATA_DIR/push.json.
+const PUSH_FILE = join(DATA_DIR, "push.json");
+function loadPush(): any {
+  if (existsSync(PUSH_FILE)) { try { const p=JSON.parse(readFileSync(PUSH_FILE,"utf8")); if(p?.vapid?.publicKey&&p?.vapid?.privateJwk) return p; } catch {} }
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pubJwk:any = publicKey.export({ format:"jwk" });
+  const raw = Buffer.concat([Buffer.from([4]), b64urlToBuffer(pubJwk.x), b64urlToBuffer(pubJwk.y)]);
+  const p:any = { vapid:{ publicKey:raw.toString("base64url"), privateJwk:privateKey.export({format:"jwk"}) }, subscriptions:{ felipe:[], joice:[] } };
+  writeFileSync(PUSH_FILE, JSON.stringify(p)); return p;
+}
+let pushData = loadPush();
+function savePush(){ const tmp=PUSH_FILE+".tmp"; writeFileSync(tmp,JSON.stringify(pushData)); renameSync(tmp,PUSH_FILE); }
+function hkdfExpand(prk:Buffer, info:Buffer, len:number){
+  const out:Buffer[]=[]; let prev=Buffer.alloc(0);
+  for(let i=1; Buffer.concat(out).length<len; i++){ prev=createHmac("sha256",prk).update(Buffer.concat([prev,info,Buffer.from([i])])).digest(); out.push(prev); }
+  return Buffer.concat(out).subarray(0,len);
+}
+function encryptPush(sub:any, payload:string){
+  const uaPublic=b64urlToBuffer(sub.keys.p256dh), auth=b64urlToBuffer(sub.keys.auth);
+  const ecdh=createECDH("prime256v1"); const asPublic=ecdh.generateKeys();
+  const secret=ecdh.computeSecret(uaPublic);
+  const prkKey=createHmac("sha256",auth).update(secret).digest();
+  const ikm=hkdfExpand(prkKey, Buffer.concat([Buffer.from("WebPush: info\0"),uaPublic,asPublic]),32);
+  const salt=randomBytes(16);
+  const prk=createHmac("sha256",salt).update(ikm).digest();
+  const cek=hkdfExpand(prk,Buffer.from("Content-Encoding: aes128gcm\0"),16);
+  const nonce=hkdfExpand(prk,Buffer.from("Content-Encoding: nonce\0"),12);
+  const cipher=createCipheriv("aes-128-gcm",cek,nonce);
+  const encrypted=Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload),Buffer.from([2])])),cipher.final(),cipher.getAuthTag()]);
+  const rs=Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt,rs,Buffer.from([asPublic.length]),asPublic,encrypted]);
+}
+function vapidAuth(endpoint:string){
+  const aud=new URL(endpoint).origin;
+  const header=Buffer.from(JSON.stringify({typ:"JWT",alg:"ES256"})).toString("base64url");
+  const body=Buffer.from(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+12*3600,sub:"mailto:suporte@tirofacil.com.br"})).toString("base64url");
+  const unsigned=header+"."+body;
+  const sig=cryptoSign("sha256",Buffer.from(unsigned),{key:createPrivateKey({key:pushData.vapid.privateJwk,format:"jwk"}),dsaEncoding:"ieee-p1363"});
+  return `vapid t=${unsigned}.${sig.toString("base64url")}, k=${pushData.vapid.publicKey}`;
+}
+async function notifyProfile(profile:Profile,title:string,body:string,url="/",tag="nosso-cantinho"){
+  const subs=Array.isArray(pushData.subscriptions?.[profile])?pushData.subscriptions[profile]:[];
+  if(!subs.length) return;
+  const payload=JSON.stringify({title,body,url,tag,icon:"/icon-192.png",badge:"/favicon-32.png"});
+  let changed=false;
+  await Promise.all(subs.map(async(sub:any)=>{
+    try{
+      const resp=await fetch(sub.endpoint,{method:"POST",headers:{Authorization:vapidAuth(sub.endpoint),"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream",TTL:"86400",Urgency:"high"},body:encryptPush(sub,payload),signal:AbortSignal.timeout(10000)});
+      if(resp.status===404||resp.status===410){ sub.dead=true; changed=true; }
+      else if(!resp.ok) console.warn(`[push] ${profile} status=${resp.status}`);
+    }catch(e){ console.warn(`[push] ${profile} falhou`,String(e).slice(0,160)); }
+  }));
+  if(changed){ pushData.subscriptions[profile]=subs.filter((x:any)=>!x.dead); savePush(); }
+}
+function notifyOther(from:Profile,title:string,body:string,url="/",tag="nosso-cantinho"){
+  const other:Profile=from==="felipe"?"joice":"felipe";
+  void notifyProfile(other,title,body,url,tag);
+}
+
 function saveState() {
   const tmp = STATE_FILE + ".tmp";
   writeFileSync(tmp, JSON.stringify(state));
@@ -334,6 +423,7 @@ function receivedChunks(meta: any) {
 }
 function cleanAlbumMetadata(body: any) {
   return {
+    metadataManual: { date: Boolean(body?.metadataManual?.date), time: Boolean(body?.metadataManual?.time), location: Boolean(body?.metadataManual?.location) },
     caption: String(body?.caption || "").trim().slice(0, 200),
     date: /^\d{4}-\d{2}-\d{2}$/.test(String(body?.date || "")) ? String(body.date) : "",
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body?.time || "")) ? String(body.time) : "",
@@ -400,7 +490,7 @@ async function processVideoFile(source: string, ext: string) {
       "-hide_banner", "-loglevel", "error", "-y", "-i", source,
       "-map", "0:v:0", "-map", "0:a?", "-vf", "scale=w='if(gt(iw,ih),min(1920,iw),-2)':h='if(gt(iw,ih),-2,min(1920,ih))',fps=30",
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "8M", "-bufsize", "16M",
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output,
+      "-map_metadata", "0", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output,
     ], timeout);
     if (!existsSync(output) || !statSync(output).size) throw new Error("A conversão do vídeo não terminou. Toque em guardar de novo.");
     finalFile = output;
@@ -439,7 +529,9 @@ async function finishVideoUpload(meta: any) {
     if (!item) {
       item = { id: processed.id, kind: "video", posterId: processed.posterId, duration: processed.duration, ...cleanAlbumMetadata(meta.metadata), from: meta.profile };
       state.album.unshift(item);
+      markAlbumSeen(meta.profile, item.id);
       saveState();
+      notifyOther(meta.profile,"🎬 Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum. Toque para ver.`,albumDeepLink(item.id),"album-"+item.id);
     }
     meta.status = "done"; meta.itemId = processed.id; meta.posterId = processed.posterId;
     meta.duration = processed.duration; meta.converted = processed.converted; meta.finalSize = processed.size; meta.error = "";
@@ -471,6 +563,151 @@ function cleanupOldVideoUploads() {
 }
 cleanupOldVideoUploads();
 
+// Reprocessa fotos/videos ja guardados: preenche data/hora/local faltantes
+// ou data de upload errada, sem sobrescrever edicao manual. Coordenada
+// exata nunca e guardada: so bairro/cidade.
+function spParts(d: Date) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const g = (t: string) => p.find(x => x.type === t)?.value || "";
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, time: `${g("hour")}:${g("minute")}` };
+}
+function parseMetaDateTime(raw: string) {
+  const v = String(raw || "").trim(); if (!v) return null;
+  let m = v.match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2})/);
+  if (m && !/[zZ]|[+\-]\d{2}:?\d{2}$/.test(v)) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
+  const d = new Date(v.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
+  return Number.isNaN(d.getTime()) ? null : spParts(d);
+}
+function parseIso6709(raw: string) {
+  const m = String(raw || "").match(/([+\-]\d+(?:\.\d+)?)([+\-]\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const lat = Number(m[1]), lon = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon) ? { lat, lon } : null;
+}
+function parseExifBuffer(buf: Buffer) {
+  const out: any = {};
+  const text = buf.toString("latin1");
+  const xmpDate = text.match(/(?:DateTimeOriginal|DateCreated|CreateDate)[^0-9]{0,30}(\d{4}[:\-]\d{2}[:\-]\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:[+\-]\d{2}:?\d{2}|Z)?)/);
+  if (xmpDate) Object.assign(out, parseMetaDateTime(xmpDate[1]) || {});
+  const gpsX = text.match(/GPSLatitude[^0-9\-]{0,20}([\d.]+),([\d.]+)([NS])/i);
+  const gpsY = text.match(/GPSLongitude[^0-9\-]{0,20}([\d.]+),([\d.]+)([EW])/i);
+  if (gpsX && gpsY) {
+    out.lat = (Number(gpsX[1]) + Number(gpsX[2]) / 60) * (gpsX[3].toUpperCase() === "S" ? -1 : 1);
+    out.lon = (Number(gpsY[1]) + Number(gpsY[2]) / 60) * (gpsY[3].toUpperCase() === "W" ? -1 : 1);
+  }
+  const ex = buf.indexOf(Buffer.from("Exif\0\0"));
+  const t = ex >= 0 ? ex + 6 : (buf.subarray(0, 2).toString("latin1") === "II" || buf.subarray(0, 2).toString("latin1") === "MM" ? 0 : -1);
+  if (t < 0 || t + 8 > buf.length) return out;
+  const le = buf.subarray(t, t + 2).toString("latin1") === "II";
+  const u16 = (o: number) => o + 2 <= buf.length ? (le ? buf.readUInt16LE(o) : buf.readUInt16BE(o)) : 0;
+  const u32 = (o: number) => o + 4 <= buf.length ? (le ? buf.readUInt32LE(o) : buf.readUInt32BE(o)) : 0;
+  const sizes: any = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+  const valOff = (e: number) => { const type = u16(e + 2), count = u32(e + 4); return (sizes[type] || 1) * count <= 4 ? e + 8 : t + u32(e + 8); };
+  const ascii = (e: number) => { const o = valOff(e), n = Math.min(u32(e + 4), 64); return o >= 0 && o + n <= buf.length ? buf.subarray(o, o + n).toString("latin1").replace(/\0.*$/, "") : ""; };
+  const rationals = (e: number) => { const o = valOff(e), n = Math.min(u32(e + 4), 4), r: number[] = []; for (let i = 0; i < n; i++) { const num = u32(o + i * 8), den = u32(o + i * 8 + 4); r.push(den ? num / den : 0); } return r; };
+  const scan = (ifdOff: number, depth: number) => {
+    const base = t + ifdOff; if (depth > 3 || base + 2 > buf.length) return;
+    const n = Math.min(u16(base), 128);
+    let gpsRef = "", gpsLat: number[] = [], gpsLonRef = "", gpsLon: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const e = base + 2 + i * 12; if (e + 12 > buf.length) break;
+      const tag = u16(e);
+      if (tag === 0x9003 || tag === 0x9004 || (tag === 0x0132 && !out.date)) Object.assign(out, parseMetaDateTime(ascii(e)) || {});
+      else if (tag === 0x8769 || tag === 0x8825) scan(u32(e + 8), depth + 1);
+      else if (tag === 1) gpsRef = ascii(e);
+      else if (tag === 2) gpsLat = rationals(e);
+      else if (tag === 3) gpsLonRef = ascii(e);
+      else if (tag === 4) gpsLon = rationals(e);
+    }
+    if (gpsLat.length >= 2 && gpsLon.length >= 2) {
+      out.lat = (gpsLat[0] + gpsLat[1] / 60 + (gpsLat[2] || 0) / 3600) * (gpsRef === "S" ? -1 : 1);
+      out.lon = (gpsLon[0] + gpsLon[1] / 60 + (gpsLon[2] || 0) / 3600) * (gpsLonRef === "W" ? -1 : 1);
+    }
+  };
+  scan(u32(t + 4), 0);
+  return out;
+}
+async function extractStoredMetadata(file: string) {
+  const out: any = {};
+  try {
+    const { stdout } = await runTool("ffprobe", ["-v", "error", "-show_entries", "format_tags", "-show_entries", "stream_tags", "-of", "json", file], 60_000);
+    const data = JSON.parse(stdout || "{}");
+    const tags: any = { ...(data.format?.tags || {}) };
+    for (const st of data.streams || []) Object.assign(tags, st.tags || {});
+    const lower: any = {}; for (const [k, v] of Object.entries(tags)) lower[k.toLowerCase()] = v;
+    const dt = parseMetaDateTime(lower["com.apple.quicktime.creationdate"] || lower.creation_time || lower.date || lower.datetimeoriginal || "");
+    if (dt) Object.assign(out, dt);
+    const gps = parseIso6709(lower["com.apple.quicktime.location.iso6709"] || lower.location || lower["location-eng"] || "");
+    if (gps) Object.assign(out, gps);
+  } catch {}
+  try {
+    const size = statSync(file).size;
+    const fd = readFileSync(file);
+    const buf = size > 8 * 1024 * 1024 ? Buffer.concat([fd.subarray(0, 4 * 1024 * 1024), fd.subarray(size - 4 * 1024 * 1024)]) : fd;
+    const ex = parseExifBuffer(buf);
+    if (!out.date && ex.date) { out.date = ex.date; out.time = ex.time; }
+    if (out.lat === undefined && ex.lat !== undefined) { out.lat = ex.lat; out.lon = ex.lon; }
+    if (!out.date) {
+      const m = buf.toString("latin1").match(/(20\d{2})[:\-](\d{2})[:\-](\d{2})[T ](\d{2}):(\d{2})/);
+      if (m) { out.date = `${m[1]}-${m[2]}-${m[3]}`; out.time = `${m[4]}:${m[5]}`; }
+    }
+  } catch {}
+  return out;
+}
+async function reverseGeocodeServer(lat: number, lon: number) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1&accept-language=pt-BR`;
+    const resp = await fetch(url, { headers: { "User-Agent": "NossoCantinho/1.0 (tirofacil.com.br)", "Accept-Language": "pt-BR" }, signal: AbortSignal.timeout(6000) });
+    if (!resp.ok) return "";
+    const data: any = await resp.json().catch(() => ({}));
+    const a = data.address || {};
+    const bairro = a.suburb || a.neighbourhood || a.quarter || a.city_district || "";
+    const cidade = a.city || a.town || a.village || a.municipality || a.county || "";
+    const uf = String(a["ISO3166-2-lvl4"] || "").replace(/^BR-/, "");
+    const estado = uf && uf.length === 2 ? uf : (a.state || "");
+    return ([bairro, cidade].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(", ") + (estado && cidade ? ` - ${estado}` : "")).slice(0, 120);
+  } catch { return ""; }
+}
+let albumBackfillRunning = false;
+async function backfillAlbumMetadata(force = false) {
+  if (albumBackfillRunning) return state.albumMetadataBackfill || null;
+  if (!force && state.albumMetadataBackfill?.version === VERSION) return state.albumMetadataBackfill;
+  albumBackfillRunning = true;
+  const report: any = { version: VERSION, at: new Date().toISOString(), total: 0, checked: 0, correctedItems: 0, dateFixed: 0, timeFixed: 0, locationFixed: 0, noMetadata: 0, skippedManual: 0, errors: 0 };
+  try {
+    const items = Array.isArray(state.album) ? state.album : [];
+    report.total = items.length;
+    for (const item of items) {
+      try {
+        const file = join(PHOTO_DIR, String(item.id || ""));
+        if (!item.id || !existsSync(file)) { report.errors++; continue; }
+        report.checked++;
+        const meta = await extractStoredMetadata(file);
+        if (!meta.date && meta.lat === undefined) { report.noMetadata++; continue; }
+        const manual = item.metadataManual || {};
+        const uploadMs = parseInt(String(item.id).replace(/\.[^.]+$/, "").slice(0, 8), 36);
+        const uploadDate = Number.isFinite(uploadMs) && uploadMs > 1_500_000_000_000 ? spParts(new Date(uploadMs)).date : spParts(statSync(file).mtime).date;
+        let changed = false;
+        const wrongUploadDate = Boolean(meta.date && item.date && item.date === uploadDate && meta.date !== item.date);
+        if (meta.date && !manual.date && (!item.date || wrongUploadDate)) {
+          if (item.date !== meta.date) { item.date = meta.date; report.dateFixed++; changed = true; }
+          if (meta.time && !manual.time && (!item.time || wrongUploadDate) && item.time !== meta.time) { item.time = meta.time; report.timeFixed++; changed = true; }
+        } else if (meta.date && manual.date) report.skippedManual++;
+        else if (meta.time && !item.time && !manual.time && item.date === meta.date) { item.time = meta.time; report.timeFixed++; changed = true; }
+        if (!item.location && !manual.location && meta.lat !== undefined) {
+          const loc = await reverseGeocodeServer(meta.lat, meta.lon);
+          if (loc) { item.location = loc; report.locationFixed++; changed = true; }
+          await new Promise(r => setTimeout(r, 1100));
+        }
+        if (changed) { report.correctedItems++; item.metadataAutoAt = new Date().toISOString(); }
+      } catch { report.errors++; }
+    }
+    state.albumMetadataBackfill = report;
+    saveState();
+    console.info(`[album] reprocessamento total=${report.total} corrigidos=${report.correctedItems} data=${report.dateFixed} hora=${report.timeFixed} local=${report.locationFixed} sem-metadados=${report.noMetadata} manual-preservado=${report.skippedManual} erros=${report.errors}`);
+    return report;
+  } finally { albumBackfillRunning = false; }
+}
 function ensureDeletedAlbumPhotoIds() {
   if (!Array.isArray(state.deletedAlbumPhotoIds)) state.deletedAlbumPhotoIds = [];
   state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
@@ -502,6 +739,7 @@ function mergeAlbumFromClient(incoming: any) {
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(photo?.date || "")) ? String(photo.date) : "",
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(photo?.time || "")) ? String(photo.time) : "",
         location: String(photo?.location || "").trim().slice(0, 120),
+        metadataManual: { date: Boolean(photo?.metadataManual?.date), time: Boolean(photo?.metadataManual?.time), location: Boolean(photo?.metadataManual?.location) },
         from: PROFILES.includes(photo?.from) ? photo.from : "felipe",
       });
     }
@@ -513,6 +751,7 @@ function mergeAlbumFromClient(incoming: any) {
   return merged;
 }
 function publicState(me: Profile) {
+  ensureAlbumSeen();
   const clean = structuredClone(state);
   const deleted = new Set(ensureDeletedAlbumPhotoIds());
   if (Array.isArray(clean.album)) clean.album = clean.album.filter((photo: any) => !deleted.has(photo?.id));
@@ -563,31 +802,68 @@ function sessionCookie(req: Request, profile: Profile, opts: { deviceId?: string
   return `cantinho=${sign(profile, opts)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 90}; SameSite=Lax${secure}`;
 }
 
+const UPDATE_HINT = "Toque em Atualizar (↻) no topo do aplicativo para pegar a versão nova, que envia o vídeo em partes e continua de onde parou. Depois escolha o vídeo de novo.";
+function isConnectionAbort(e: any) {
+  const m = String(e?.message || e || "");
+  return e?.name === "AbortError" || /connection was closed|connection closed|aborted|socket.*closed|ECONNRESET|EPIPE/i.test(m);
+}
+// Grava o corpo da requisição direto no disco, sem carregar o vídeo na
+// memória: a rota antiga aceita até 500 MB mesmo em aparelho velho.
+async function streamBodyToFile(req: Request, file: string, maxBytes: number) {
+  if (!req.body) return 0;
+  const out = createWriteStream(file);
+  let total = 0;
+  try {
+    for await (const chunk of req.body as any) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > maxBytes) {
+        const err: any = new Error("Este vídeo passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria e tente de novo.");
+        err.status = 413;
+        throw err;
+      }
+      if (!out.write(buf)) await new Promise<void>(resolve => out.once("drain", () => resolve()));
+    }
+    await new Promise<void>((resolve, reject) => { out.end(() => resolve()); out.on("error", reject); });
+  } catch (e) {
+    try { out.destroy(); } catch {}
+    throw e;
+  }
+  return total;
+}
 function json(data: any, status = 200, extra: Record<string, string> = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Nosso-Cantinho-Version": VERSION, ...extra } });
 }
 
 const server = Bun.serve({
   port: PORT,
+  // Vídeo antigo em envio único pode ter até 500 MB e demorar no 4G:
+  // sem isto o padrão do Bun cortaria o corpo e a conexão ociosa.
+  maxRequestBodySize: 1024 * 1024 * 1024, // acima de 500 MB quem recusa é o handler, com erro claro
+  idleTimeout: 255,
   async fetch(req) {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
-      if (path === "/health") return json({ ok: true, version: VERSION });
+      if (path === "/health") return json({ ok: true, version: VERSION, albumMetadataBackfill: state.albumMetadataBackfill || null });
+      if (path === "/api/version" && req.method === "GET") {
+        const clientVersion = String(url.searchParams.get("v") || req.headers.get("x-nosso-cantinho-version") || "");
+        return json({ ok: true, version: VERSION, clientVersion, updateAvailable: Boolean(clientVersion && clientVersion !== VERSION) });
+      }
       if (path === "/" || path === "/index.html") {
-        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (path === "/sw.js") {
         const file = join(import.meta.dir, "public", "sw.js");
         if (!existsSync(file)) return json({ error: "Não encontrado." }, 404);
-        return new Response(readFileSync(file), { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" } });
+        return new Response(readFileSync(file), { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "Service-Worker-Allowed": "/", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (path === "/manifest.webmanifest") {
         return new Response(JSON.stringify({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", scope: "/", background_color: "#5b1026", theme_color: "#5b1026", icons: [
           { src: "/icon-192.png?v=logo-tela-inicial-20261226", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "maskable" }
-        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (["/icon-180.png", "/icon-192.png", "/icon-512.png", "/favicon-32.png", "/logo-nosso-cantinho.png"].includes(path)) {
         const file = join(import.meta.dir, "public", path.slice(1));
@@ -759,26 +1035,56 @@ const server = Bun.serve({
       }
 
       if (path === "/api/state" && req.method === "GET") return json({ me, state: publicState(me) });
+
+      if (path === "/api/push/public-key" && req.method === "GET") return json({ ok:true, publicKey:pushData.vapid.publicKey });
+      if (path === "/api/push/subscribe" && req.method === "POST") {
+        const body=await req.json().catch(()=>({})); const sub=body.subscription||body;
+        if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth) return json({error:"Notificação inválida neste aparelho."},400);
+        try{ const u=new URL(sub.endpoint); if(u.protocol!=="https:") throw new Error(); }catch{ return json({error:"Notificação inválida neste aparelho."},400); }
+        if(!pushData.subscriptions) pushData.subscriptions={felipe:[],joice:[]};
+        const list=Array.isArray(pushData.subscriptions[me])?pushData.subscriptions[me]:[];
+        pushData.subscriptions[me]=[...list.filter((x:any)=>x.endpoint!==sub.endpoint),{endpoint:String(sub.endpoint),keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)},createdAt:new Date().toISOString()}].slice(-10);
+        savePush(); return json({ok:true,subscribed:true});
+      }
+      if (path === "/api/push/subscribe" && req.method === "DELETE") {
+        const body=await req.json().catch(()=>({})); const endpoint=String(body.endpoint||"");
+        if(pushData.subscriptions?.[me]) pushData.subscriptions[me]=pushData.subscriptions[me].filter((x:any)=>x.endpoint!==endpoint);
+        savePush(); return json({ok:true,subscribed:false});
+      }
+      if (path === "/api/push/test" && req.method === "POST") {
+        await notifyProfile(me,"💕 Nosso Cantinho","Notificações ativadas neste aparelho. Recadinhos e fotos novas vão avisar aqui.","/");
+        return json({ok:true});
+      }
+
       if (path === "/api/state" && req.method === "POST") {
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
-        // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
-        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
+        // O casal compartilha o mesmo estado; configurações pelo painel dos dois.
+        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, albumSeen: _albumVistoIgnorado, albumSeenReady: _albumVistoProntoIgnorado, ...rest } = body;
         const cinemaNights = ensureCinema();
         const customDates = ensureCustomDates();
         const customDatesSeeded = state.customDatesSeeded;
         const countdownEvents = ensureCountdownEvents();
         const countdownSeeded = state.countdownSeeded;
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
+        const albumSeen = ensureAlbumSeen();
+        const albumSeenReady = state.albumSeenReady;
+        const oldNotes = new Set((Array.isArray(state.notes)?state.notes:[]).map((n:any)=>`${n.from}|${n.createdAt||n.when}|${n.text}`));
+        const oldAlbum = new Set((Array.isArray(state.album)?state.album:[]).map((a:any)=>a.id));
         if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
-        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds };
-        if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
+        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds, albumSeen, albumSeenReady };
+        if (settings) state.settings = { ...state.settings, ...settings };
         saveState();
+        const newNotes=(Array.isArray(state.notes)?state.notes:[]).filter((n:any)=>n.from===me&&!oldNotes.has(`${n.from}|${n.createdAt||n.when}|${n.text}`));
+        if(newNotes.length) notifyOther(me,"💌 Recadinho novo no Nosso Cantinho",`${state.settings?.names?.[me]||me} deixou um recadinho para você.`,"/");
+        const newAlbum=(Array.isArray(state.album)?state.album:[]).filter((a:any)=>!oldAlbum.has(a.id));
+        for (const item of newAlbum) markAlbumSeen(me, item.id);
+        if (newAlbum.length) saveState();
+        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"🎬 Vídeo novo no Nosso Cantinho":"📸 Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum. Toque para ver.`,albumDeepLink(newAlbum[0].id),"album-"+newAlbum[0].id);
         return json({ ok: true, state: publicState(me) });
       }
 
       if (path === "/api/custom-missions" || path.startsWith("/api/custom-missions/")) {
-        if (me !== "felipe") return json({ error: "Só o Felipe adiciona missões pelo painel." }, 403);
         if (!Array.isArray(state.customMissions)) state.customMissions = [];
         if (!state.customMissionDone || typeof state.customMissionDone !== "object") state.customMissionDone = {};
         const cleanMission = (body: any) => {
@@ -993,6 +1299,18 @@ const server = Bun.serve({
           return json({ ok: true, location: "" });
         }
       }
+      if (path === "/api/album/reprocess" && req.method === "POST") {
+        const report = await backfillAlbumMetadata(true);
+        return json({ ok: true, report, state: publicState(me) });
+      }
+      if (path.startsWith("/api/album/") && path.endsWith("/seen") && req.method === "POST") {
+        const id = decodeURIComponent(path.slice("/api/album/".length, -"/seen".length));
+        const exists = Array.isArray(state.album) && state.album.some((item: any) => item?.id === id) && !ensureDeletedAlbumPhotoIds().includes(id);
+        if (!exists) return json({ error: "Foto não encontrada no álbum." }, 404);
+        markAlbumSeen(me, id);
+        saveState();
+        return json({ ok: true, albumSeen: ensureAlbumSeen() });
+      }
       if (path.startsWith("/api/album/") && (req.method === "PATCH" || req.method === "PUT")) {
         const id = decodeURIComponent(path.slice("/api/album/".length));
         if (!/^[a-zA-Z0-9]+\.(jpg|png|webp|mp4|mov|m4v|webm)$/.test(id)) return json({ error: "Foto ou vídeo inválido." }, 400);
@@ -1008,6 +1326,7 @@ const server = Bun.serve({
         if (typeof body.date === "string") photo.date = /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : "";
         if (typeof body.time === "string") photo.time = /^([01]\d|2[0-3]):[0-5]\d$/.test(body.time) ? body.time : "";
         if (typeof body.location === "string") photo.location = body.location.trim().slice(0, 120);
+        photo.metadataManual = { date: true, time: true, location: true };
         photo.captionUpdatedAt = new Date().toISOString();
         photo.captionUpdatedBy = me;
         saveState();
@@ -1077,11 +1396,24 @@ const server = Bun.serve({
           const expected = index === meta.totalChunks - 1 ? meta.size - index * meta.chunkSize : meta.chunkSize;
           const declared = Number(req.headers.get("content-length") || 0);
           if (declared && declared !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
-          const buf = Buffer.from(await req.arrayBuffer());
-          if (buf.length !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
           const file = join(uploadDir(meta.id), `chunk-${index}`);
           const tmp = file + ".tmp-" + randomBytes(3).toString("hex");
-          writeFileSync(tmp, buf);
+          let receivedBytes = 0;
+          try {
+            receivedBytes = await streamBodyToFile(req, tmp, expected);
+          } catch (e: any) {
+            try { unlinkSync(tmp); } catch {}
+            if (isConnectionAbort(e)) {
+              console.warn(`[video] parte ${index + 1}/${meta.totalChunks} interrompida pela conexão; o aparelho tenta de novo`);
+              return json({ error: "A internet caiu no meio desta parte. Vou tentar de novo e continuo de onde parou." }, 400);
+            }
+            if (e?.status === 413) return json({ error: "Uma parte do vídeo chegou maior que o esperado. Vou tentar de novo." }, 400);
+            throw e;
+          }
+          if (receivedBytes !== expected) {
+            try { unlinkSync(tmp); } catch {}
+            return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
+          }
           renameSync(tmp, file);
           meta.updatedAt = new Date().toISOString();
           if (meta.status === "error") { meta.status = "uploading"; meta.error = ""; }
@@ -1108,20 +1440,40 @@ const server = Bun.serve({
       }
       if (path === "/api/video" && req.method === "POST") {
         // Rota antiga, mantida só para aparelho com versão velha aberta.
+        // Aceita até 500 MB gravando direto no disco (sem estourar a
+        // memória) e avisa, na resposta que o cliente velho já lê, que
+        // existe versão nova com envio em partes e retomada.
         const ext = videoExtension(req.headers.get("content-type"), req.headers.get("x-file-name"));
-        if (!ext) return json({ error: "Formato de vídeo não aceito. Atualize o aplicativo e escolha MP4 ou MOV." }, 400);
+        if (!ext) return json({ error: `Formato de vídeo não aceito. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
         const declared = Number(req.headers.get("content-length") || 0);
-        if (declared > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB. Atualize o aplicativo para enviar em partes." }, 413);
+        if (declared > MAX_VIDEO_BYTES) return json({ error: `Este vídeo passa de 500 MB. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 413);
         const source = join(UPLOAD_DIR, `legado-${randomBytes(8).toString("hex")}.${ext}`);
-        const buf = Buffer.from(await req.arrayBuffer());
-        if (!buf.length) return json({ error: "Vídeo vazio." }, 400);
-        if (buf.length > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB." }, 413);
-        writeFileSync(source, buf);
+        let receivedBytes = 0;
+        try {
+          receivedBytes = await streamBodyToFile(req, source, MAX_VIDEO_BYTES);
+        } catch (e: any) {
+          try { unlinkSync(source); } catch {}
+          if (isConnectionAbort(e)) {
+            console.warn(`[video-legado] envio único interrompido pela conexão ext=${ext} declarado=${Math.round(declared / 1048576)}MB`);
+            return json({ error: `A internet caiu no meio do envio e o vídeo não chegou inteiro. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+          }
+          if (e?.status === 413) return json({ error: `${e.message} ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 413);
+          throw e;
+        }
+        if (!receivedBytes) { try { unlinkSync(source); } catch {} return json({ error: `Vídeo vazio. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400); }
+        if (declared && receivedBytes !== declared) {
+          try { unlinkSync(source); } catch {}
+          console.warn(`[video-legado] envio único incompleto ext=${ext} recebido=${Math.round(receivedBytes / 1048576)}MB declarado=${Math.round(declared / 1048576)}MB`);
+          return json({ error: `O vídeo chegou incompleto porque a conexão caiu. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+        }
         try {
           const processed = await processVideoFile(source, ext);
-          return json({ ok: true, ...processed });
+          return json({ ok: true, ...processed, updateAvailable: true, appVersion: VERSION, updateMessage: UPDATE_HINT });
+        } catch (e: any) {
+          return json({ error: `${e instanceof Error ? e.message : "Não consegui preparar o vídeo."} ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 422);
         } finally {
           try { unlinkSync(source); } catch {}
+          try { unlinkSync(source + ".convertido.mp4"); } catch {}
         }
       }
       if (path.startsWith("/api/video/") && req.method === "GET") {
@@ -1182,10 +1534,15 @@ const server = Bun.serve({
         return json({ ok: true });
       }
       return json({ error: "Não encontrado." }, 404);
-    } catch (e) {
+    } catch (e: any) {
+      if (isConnectionAbort(e)) {
+        console.warn(`[conexao] pedido interrompido ${req.method} ${path}`);
+        return json({ error: `A internet caiu no meio do caminho. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+      }
       console.error(e);
       return json({ error: "Algo deu errado. Tente de novo." }, 500);
     }
   },
 });
 console.log(`Nosso Cantinho ${VERSION} na porta ${server.port}, dados em ${DATA_DIR}`);
+setTimeout(() => { backfillAlbumMetadata().catch(err => console.error("[album] reprocessamento falhou", err instanceof Error ? err.message.slice(0, 300) : "erro")); }, 3000);
