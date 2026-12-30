@@ -1544,10 +1544,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   );
 
   const atalhos: { guia: Guia; rotulo: string; texto: string; icone: React.ReactNode }[] = [
-    { guia: "documentos", rotulo: "Documentos", texto: "CR, CRAF e GT", icone: <FileText className="h-5 w-5" /> },
-    { guia: "armas", rotulo: "Minhas armas", texto: "Suas armas", icone: <Crosshair className="h-5 w-5" /> },
-    { guia: "competicoes", rotulo: "Competições", texto: "Ranking e provas", icone: <Trophy className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "No seu celular", icone: <Smartphone className="h-5 w-5" /> },
+    { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Minhas armas", texto: "Mapa das suas armas", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "Aplicativo no celular", icone: <Smartphone className="h-5 w-5" /> },
   ];
   const nav: { guia: Guia; rotulo: string; icone: React.ReactNode }[] = [
     { guia: "inicio", rotulo: "Início", icone: <Home className="h-5 w-5" /> },
@@ -1590,16 +1590,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       )}
 
       {tab === "inicio" && <section className="mt-4 space-y-4">
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           {atalhos.map((a) => (
-            <button key={a.guia} type="button" onClick={() => setTab(a.guia)} aria-label={a.rotulo}
-              className="group flex min-h-16 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-[0_2px_8px_rgba(11,34,57,0.08)] transition duration-150 hover:border-slate-300 hover:shadow-[0_4px_12px_rgba(11,34,57,0.12)] active:translate-y-px active:scale-[0.98] active:shadow-none dark:border-slate-700 dark:bg-slate-900">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-white transition group-active:scale-95 [&>svg]:h-5 [&>svg]:w-5">{a.icone}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(12.5px,3.7vw,16px)] font-extrabold leading-tight text-slate-900 dark:text-white">{a.rotulo}</span>
-                <span className="mt-0.5 block whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500 dark:text-slate-400">{a.texto}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+            <button key={a.guia} type="button" onClick={() => setTab(a.guia)}
+              className="tf-card flex min-h-28 flex-col items-start gap-2 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-left">
+              <Icone>{a.icone}</Icone>
+              <span className="font-[family-name:var(--font-display)] font-extrabold leading-tight">{a.rotulo}</span>
+              <span className="text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
             </button>
           ))}
         </div>
