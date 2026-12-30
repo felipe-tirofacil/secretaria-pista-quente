@@ -2415,7 +2415,7 @@ var fotoAtual=null,logoAtual=null;
 </script>
 
 <script>
-/* compartilhar frequência no status/story: arte 1080x1920 no tema do aluno,
+/* compartilhar frequência no status/story: arte 1080x1920 clean aprovada,
    com calendário, total, sequência e carimbo do treinador MAGO */
 (function(){
   var botoes=document.querySelectorAll('[data-freq-share]');if(!botoes.length)return;
@@ -2484,88 +2484,104 @@ var fotoAtual=null,logoAtual=null;
   function arte(modo,f){
     return new Promise(function(resolve){
       var hoje=new Date(),ano=hoje.getFullYear(),mes=hoje.getMonth();
-      var accent=cor('--terra','#1f8fe8'),soft=cor('--terra-soft','#e1f0fd');
-      var ink='#17293d',muted='#5b6b7d';
+      var NAVY='#182739',MUTED='#707c8c',FAINT='#aeb8c6',BLUE='#2f74be',GOLD='#b8975b',LINE='#dce2ea';
+      var SANS='-apple-system, "Helvetica Neue", Arial, sans-serif';
       var c=document.createElement('canvas');c.width=1080;c.height=1920;
       var ctx=c.getContext('2d');
       var g=ctx.createLinearGradient(0,0,0,1920);
-      g.addColorStop(0,soft);g.addColorStop(.55,'#ffffff');g.addColorStop(1,soft);
+      g.addColorStop(0,'#fafbfc');g.addColorStop(1,'#f3f5f7');
       ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
-      ctx.globalAlpha=.10;circulo(ctx,980,240,300,accent);circulo(ctx,60,1620,260,accent);ctx.globalAlpha=1;
+      function wash(x,y,r,alpha){
+        var rg=ctx.createRadialGradient(x,y,0,x,y,r);
+        rg.addColorStop(0,'rgba(190,216,242,'+alpha+')');
+        rg.addColorStop(1,'rgba(190,216,242,0)');
+        ctx.fillStyle=rg;ctx.fillRect(x-r,y-r,r*2,r*2);
+      }
+      wash(1050,-20,520,.34);wash(-90,1880,500,.28);
+      function texto(t,x,y,fonte,cor,align,spacing){
+        ctx.font=fonte;ctx.fillStyle=cor;ctx.textBaseline='top';
+        if(spacing&&'letterSpacing' in ctx)ctx.letterSpacing=spacing+'px';
+        ctx.textAlign=align||'center';ctx.fillText(t,x,y);
+        if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+      }
+      function linha(x1,y1,x2,y2,cor,w){
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+        ctx.strokeStyle=cor;ctx.lineWidth=w||2;ctx.stroke();
+      }
       var logo=new Image();
       logo.onload=function(){desenhar(logo);};
       logo.onerror=function(){desenhar(null);};
       logo.src='assets/logo-mago.png';
-      function carimbo(y){
-        if(logo&&logo.complete&&logo.naturalWidth){
-          ctx.save();ctx.beginPath();ctx.arc(540,y,86,0,Math.PI*2);ctx.clip();
-          ctx.drawImage(logo,454,y-86,172,172);ctx.restore();
-          ctx.beginPath();ctx.arc(540,y,86,0,Math.PI*2);ctx.lineWidth=6;ctx.strokeStyle='#d4af37';ctx.stroke();
-        }
-      }
       function desenhar(img){
-        logo=img;
-        carimbo(255);
-        ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillStyle=accent;ctx.font='800 40px Manrope, Arial, sans-serif';
-        ctx.fillText('T E A M   M A G O',540,405);
-        ctx.fillStyle=ink;ctx.font='800 76px Manrope, Arial, sans-serif';
-        ctx.fillText('Minha frequência',540,490);
-        ctx.fillStyle=accent;ctx.font='800 54px Manrope, Arial, sans-serif';
-        ctx.fillText(modo==='mes'?nomes[mes]+' de '+ano:'Ano de '+ano,540,570);
-        ctx.fillStyle=muted;ctx.font='700 42px Manrope, Arial, sans-serif';
+        if(img&&img.naturalWidth){
+          ctx.save();ctx.beginPath();ctx.arc(540,198,48,0,Math.PI*2);ctx.clip();
+          ctx.drawImage(img,492,150,96,96);ctx.restore();
+          ctx.beginPath();ctx.arc(540,198,48,0,Math.PI*2);
+          ctx.strokeStyle='rgba(184,151,91,.82)';ctx.lineWidth=2;ctx.stroke();
+        }
+        texto('TEAM MAGO',540,278,'500 25px '+SANS,GOLD,'center',7);
+        texto('Minha frequência',540,330,'300 72px '+SANS,NAVY);
+        texto(modo==='mes'?nomes[mes]+' de '+ano:'Ano de '+ano,540,425,'400 34px '+SANS,BLUE);
         var nome=nomeAluno();
-        ctx.fillText(nome.length>34?nome.slice(0,34):nome,540,635);
+        var tamNome=29;
+        ctx.font='300 '+tamNome+'px '+SANS;
+        while(ctx.measureText(nome).width>820&&tamNome>20){tamNome--;ctx.font='300 '+tamNome+'px '+SANS;}
+        texto(nome,540,482,'300 '+tamNome+'px '+SANS,MUTED);
+        linha(440,548,640,548,'rgba(184,151,91,.70)',2);
         var inicio=modo==='mes'?new Date(ano,mes,1):new Date(ano,0,1);
         var fim=modo==='mes'?new Date(ano,mes+1,0):new Date(ano,11,31);
         var total=0,d=new Date(inicio);
         while(d<=fim){if(f[chave(d)])total++;d.setDate(d.getDate()+1);}
         var maiorSeq=sequencias(f,inicio,hoje<fim?hoje:fim);
-        /* cartão do calendário */
-        rr(ctx,70,690,940,740,48);ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
-        ctx.lineWidth=3;ctx.strokeStyle=accent;ctx.globalAlpha=.45;ctx.stroke();ctx.globalAlpha=1;
         if(modo==='mes'){
           var diasNoMes=fim.getDate(),desloc=(inicio.getDay()+6)%7;
           var letras=['S','T','Q','Q','S','S','D'];
-          ctx.fillStyle=muted;ctx.font='800 34px Manrope, Arial, sans-serif';
-          for(var i=0;i<7;i++)ctx.fillText(letras[i],175+i*122,765);
+          for(var i=0;i<7;i++)texto(letras[i],215+i*130,625,'500 22px '+SANS,FAINT);
+          linha(150,677,1060,677,LINE,2);
           for(var dia=1;dia<=diasNoMes;dia++){
             var pos=desloc+dia-1,col=pos%7,lin=Math.floor(pos/7);
-            var x=175+col*122,y=855+lin*100;
+            var x=215+col*130,y=743+lin*112;
             var k=ano+'-'+String(mes+1).padStart(2,'0')+'-'+String(dia).padStart(2,'0');
-            if(f[k])circulo(ctx,x,y,46,accent,'#fff',String(dia),'800 40px Manrope, Arial, sans-serif');
-            else circulo(ctx,x,y,46,soft,muted,String(dia),'700 38px Manrope, Arial, sans-serif');
+            if(f[k]){
+              ctx.beginPath();ctx.arc(x,y,31,0,Math.PI*2);ctx.fillStyle='#e2eefa';ctx.fill();
+              ctx.beginPath();ctx.arc(x,y+25,3,0,Math.PI*2);ctx.fillStyle=BLUE;ctx.fill();
+              texto(String(dia),x,y-19,'500 31px '+SANS,NAVY);
+            }else{
+              texto(String(dia),x,y-19,'300 31px '+SANS,FAINT);
+            }
           }
         }else{
+          var curtas=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
           for(var m=0;m<12;m++){
-            var cx=95+(m%3)*310,cy=745+Math.floor(m/3)*172;
-            ctx.fillStyle=ink;ctx.font='800 34px Manrope, Arial, sans-serif';ctx.textAlign='left';
-            ctx.fillText(nomes[m].slice(0,3),cx,cy);
+            var x0=150+(m%3)*285,y0=610+Math.floor(m/3)*205;
+            texto(curtas[m],x0,y0,'500 23px '+SANS,NAVY,'left');
             var dm=new Date(ano,m+1,0).getDate(),des=(new Date(ano,m,1).getDay()+6)%7,tm=0;
-            for(var dia2=1;dia2<=dm;dia2++){
-              var p=des+dia2-1,px=cx+18+(p%7)*38,py=cy+52+Math.floor(p/7)*38;
-              var k2=ano+'-'+String(m+1).padStart(2,'0')+'-'+String(dia2).padStart(2,'0');
-              if(f[k2]){tm++;circulo(ctx,px,py,15,accent);}
-              else circulo(ctx,px,py,15,soft);
+            for(var dd=1;dd<=dm;dd++){
+              var kk=ano+'-'+String(m+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+              if(f[kk])tm++;
             }
-            ctx.fillStyle=accent;ctx.font='800 32px Manrope, Arial, sans-serif';
-            ctx.fillText(tm+(tm===1?' dia':' dias'),cx+150,cy);
+            texto(String(tm),x0+230,y0,'300 23px '+SANS,MUTED,'right');
+            linha(x0,y0+42,x0+230,y0+42,LINE,2);
+            for(var dia2=1;dia2<=dm;dia2++){
+              var p=des+dia2-1,px=x0+14+(p%7)*34,py=y0+72+Math.floor(p/7)*25;
+              var k2=ano+'-'+String(m+1).padStart(2,'0')+'-'+String(dia2).padStart(2,'0');
+              ctx.beginPath();
+              if(f[k2]){ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle='rgba(47,116,190,.92)';}
+              else{ctx.arc(px,py,3,0,Math.PI*2);ctx.fillStyle='#cdd6e2';}
+              ctx.fill();
+            }
           }
-          ctx.textAlign='center';
         }
-        /* números */
-        ctx.fillStyle=ink;ctx.font='800 118px Manrope, Arial, sans-serif';
-        ctx.fillText(String(total),330,1545);
-        ctx.font='800 118px Manrope, Arial, sans-serif';
-        ctx.fillText(String(maiorSeq),750,1545);
-        ctx.fillStyle=muted;ctx.font='700 36px Manrope, Arial, sans-serif';
-        ctx.fillText(total===1?'dia treinado':'dias treinados',330,1622);
-        ctx.fillText(maiorSeq===1?'dia de sequência':'dias de sequência',750,1622);
-        ctx.fillStyle=accent;ctx.font='800 42px Manrope, Arial, sans-serif';
-        ctx.fillText('Constância vence talento.',540,1705);
-        /* carimbo do treinador */
-        ctx.fillStyle=ink;ctx.font='800 40px Manrope, Arial, sans-serif';
-        ctx.fillText('Felipe Cruz · Treinador MAGO',540,1785);
+        /* rodapé exatamente como a prévia aprovada */
+        linha(150,1435,930,1435,LINE,2);
+        texto(String(total),270,1483,'300 88px '+SANS,NAVY);
+        texto(String(maiorSeq),810,1483,'300 88px '+SANS,NAVY);
+        linha(540,1497,540,1613,LINE,2);
+        texto(modo==='mes'?(total===1?'dia treinado':'dias treinados'):(total===1?'dia treinado no ano':'dias treinados no ano'),270,1595,'400 25px '+SANS,MUTED);
+        texto(modo==='mes'?(maiorSeq===1?'dia de sequência':'dias de sequência'):'maior sequência',810,1595,'400 25px '+SANS,MUTED);
+        texto('Constância vence talento.',540,1685,'italic 400 36px Georgia, "Times New Roman", serif','#495b70');
+        linha(470,1762,610,1762,'rgba(184,151,91,.67)',2);
+        texto('FELIPE CRUZ · TREINADOR MAGO',540,1790,'500 24px '+SANS,NAVY,'center',3);
         c.toBlob(function(b){resolve(b);},'image/png');
       }
     });
