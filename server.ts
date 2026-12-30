@@ -2983,13 +2983,102 @@ try {
   console.error("[mago-studio] seed não aplicado; páginas e login atuais seguem no ar.", e);
 }
 
+// Aluno fake de demonstração (30/12/2026, pedido de Felipe): criado pelas
+// mesmas rotas da dashboard (/api/studio/*), uma única vez, para ele
+// verificar a página gerada igual à dos alunos reais. Não toca nos 11.
+async function garantirAlunoDemo(): Promise<void> {
+  const ctx = { ...studioCtx(), usuarioSessao: () => ADMIN_USUARIO };
+  const chamar = async (metodo: string, caminho: string, corpo?: unknown) => {
+    const r = await handleStudio(new Request(`https://mago.tirofacil.com.br${caminho}`, {
+      method: metodo, headers: { "Content-Type": "application/json" },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    }), ctx);
+    const d = await r.json().catch(() => ({})) as any;
+    if (!r.ok || d.ok === false) throw new Error(`${metodo} ${caminho}: ${d.message ?? r.status}`);
+    return d;
+  };
+  if (buscarAlunoStudio(ctx, "alunodemo")) return;
+  await chamar("POST", "/api/studio/alunos", {
+    nome: "Aluno Demonstração", nomeExibicao: "Aluno Demonstração", login: "alunodemo",
+    email: "demo@mago.tirofacil.com.br", objetivo: "Hipertrofia e redução de gordura",
+    nivel: "Intermediário", idade: "30 anos", altura: "1,75 m", peso: "80 kg",
+    frequenciaSemana: 3, vencimento: "2027-12-30",
+    plano: { tipo: "consultoria", valor: 250, inicio: "2026-12-30", vencimento: "2027-12-30", forma: "Pix" },
+    treinoConfig: {
+      organizacaoSemana: "Segunda: Treino A · Quarta: Treino B · Sexta: Treino C. Nos outros dias, descanso ou caminhada leve de 30 minutos.",
+      regras: "Séries válidas pesadas, progressão de carga e execução perfeita antes de subir o peso. Anote a carga de cada exercício.",
+      cuidados: "Dor articular não é esforço: pare e me avise na mensagem do treino. Hidrate-se e durma bem.",
+    },
+  });
+  const ex = (nome: string, arquivo: string, series: number, repeticoes: string, descanso: string, tecnica: string) => ({
+    nome, gifUrl: `/biblioteca-mago/assets-otimizados/${arquivo}`, series, repeticoes,
+    carga: "Anote a carga usada", descanso, tecnica,
+  });
+  await chamar("PUT", "/api/studio/alunos/alunodemo/treinos", {
+    mesLiberado: 1,
+    meses: [{
+      numero: 1, titulo: "1º mês", liberado: true,
+      nota: "Mês de adaptação com carga progressiva. Um mês de cada vez.",
+      divisoes: [
+        { letra: "A", titulo: "Pernas e glúteos", tipo: "treino", exercicios: [
+          ex("Agachamento no Smith", "agachamento-smith.webp", 4, "8 a 10 vezes", "2 minutos", "Desça controlado e suba empurrando o chão."),
+          ex("Leg Press 45", "leg-press-45.webp", 3, "10 a 12 vezes", "1 minuto e meio", "Não trave o joelho no final."),
+          ex("Cadeira extensora", "cadeira-extensora.webp", 3, "12 a 15 vezes", "1 minuto", "Segure 1 segundo em cima."),
+          ex("Elevação de quadril com barra", "elevacao-quadril-barra.webp", 3, "10 a 12 vezes", "1 minuto e meio", "Aperte o glúteo no topo."),
+          ex("Panturrilha em pé", "panturrilha-em-pe.webp", 4, "12 a 15 vezes", "1 minuto", "Amplitude completa, sem quicar."),
+        ]},
+        { letra: "B", titulo: "Costas e bíceps", tipo: "treino", exercicios: [
+          ex("Puxada frontal na polia alta", "pulldown-polia.webp", 4, "8 a 10 vezes", "2 minutos", "Peito aberto, puxe até o queixo."),
+          ex("Remada baixa com triângulo", "remada-baixa-triangulo.webp", 3, "10 a 12 vezes", "1 minuto e meio", "Aperte as escápulas no final."),
+          ex("Face pull", "face-pull.webp", 3, "12 a 15 vezes", "1 minuto", "Cotovelos altos, sem balançar o tronco."),
+          ex("Rosca alternada sentado", "rosca-alternada-sentado.webp", 3, "10 a 12 vezes", "1 minuto", "Sem roubar com o ombro."),
+          ex("Rosca martelo", "rosca-martelo.webp", 2, "12 vezes", "1 minuto", "Controle a descida."),
+        ]},
+        { letra: "C", titulo: "Peito, ombros e tríceps", tipo: "treino", exercicios: [
+          ex("Supino inclinado na máquina", "supino-inclinado-maquina.webp", 4, "8 a 10 vezes", "2 minutos", "Escápulas firmes no banco."),
+          ex("Crucifixo na polia", "crucifixo-polia.webp", 3, "12 a 15 vezes", "1 minuto", "Alongue sem perder a tensão."),
+          ex("Desenvolvimento com halteres", "desenvolvimento-halteres.webp", 3, "8 a 10 vezes", "1 minuto e meio", "Não arqueie a lombar."),
+          ex("Elevação lateral", "elevacao-lateral.webp", 3, "12 a 15 vezes", "1 minuto", "Suba até a linha do ombro."),
+          ex("Tríceps na corda", "triceps-corda.webp", 3, "10 a 12 vezes", "1 minuto", "Cotovelos colados ao corpo."),
+        ]},
+      ],
+    }],
+  });
+  await chamar("PUT", "/api/studio/alunos/alunodemo/cardapio", {
+    objetivo: "Hipertrofia com redução de gordura: proteína alta em todas as refeições.",
+    macros: { kcal: 2600, proteina: 200, carboidrato: 280, gordura: 75 },
+    refeicoes: [
+      { titulo: "Café da manhã", texto: "4 ovos mexidos, 2 fatias de pão integral, 1 banana e café sem açúcar." },
+      { titulo: "Almoço", texto: "180 g de frango grelhado, 200 g de arroz cozido, feijão, salada à vontade e 1 fio de azeite." },
+      { titulo: "Lanche da tarde", texto: "Iogurte natural com 30 g de whey, aveia e morangos." },
+      { titulo: "Jantar", texto: "180 g de carne moída magra ou peixe, 250 g de batata-doce e legumes." },
+      { titulo: "Ceia", texto: "200 g de cottage ou 3 claras com 1 gema, quando sentir fome." },
+    ],
+    observacoes: "Beba 3 litros de água por dia. Pese os alimentos crus quando possível e me mande foto das refeições na primeira semana.",
+    suplementos: [
+      { titulo: "Whey protein", texto: "30 g no lanche da tarde, todos os dias." },
+      { titulo: "Creatina", texto: "5 g por dia, no horário que lembrar, com água." },
+      { titulo: "Ômega 3", texto: "2 cápsulas no almoço." },
+      { titulo: "Vitamina D", texto: "1 cápsula pela manhã, conforme exame." },
+    ],
+  });
+  // Código fixo de demonstração para Felipe entrar e verificar.
+  await mutarAlunoStudio(ctx, "alunodemo", (aluno) => {
+    aluno.acesso.codigoHash = hashSenha("DEMO1234");
+    delete aluno.acesso.senhaHash;
+  });
+  console.log("[mago-studio] aluno demonstração criado pelas rotas da dashboard: alunodemo");
+}
+garantirAlunoDemo().catch((e) => console.error("[mago-studio] aluno demonstração não criado", e));
+
+
 const server = Bun.serve({
   port: PORT,
   async fetch(req) {
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-dashboard-studio-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-aluno-demo-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
