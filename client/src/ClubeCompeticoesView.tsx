@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Trophy } from "lucide-react";
+import { ChevronDown, ClipboardList, DollarSign, Trophy, UserCheck } from "lucide-react";
 import QRCode from "qrcode";
 import { api } from "./api";
 import { gerarPdfRankingChaFraldas, nomeArquivoRankingCompeticao } from "./rankingChaFraldasPdf";
@@ -41,7 +41,8 @@ async function fileBase64(file: File | null): Promise<{ dataBase64: string; nome
   return { dataBase64: btoa(bin), nome: file.name };
 }
 
-export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onToggle?: () => void }) {
+export type ClubeCompeticoesModo = "lancamentos" | "nova" | "pedidos" | "financeiro";
+export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onAbrirFinanceiro, onCriada }: { open?: boolean; onToggle?: () => void; modo?: ClubeCompeticoesModo; onAbrirFinanceiro?: () => void; onCriada?: () => void }) {
   const qc = useQueryClient();
   const [msg, setMsg] = useState(""); const [erro, setErro] = useState("");
   const [nome, setNome] = useState(""); const [data, setData] = useState(""); const [hora, setHora] = useState("");
@@ -61,7 +62,6 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
-  const [secaoClube, setSecaoClube] = useState<"pedidos" | "financeiro" | null>(null);
   const [pixChave, setPixChave] = useState(""); const [pixNome, setPixNome] = useState(""); const [pixCidade, setPixCidade] = useState("");
   const [pixCarregado, setPixCarregado] = useState(false);
   const [pixSalvo, setPixSalvo] = useState<{ chave: string; nome: string; cidade: string; atualizadoEm: string | null } | null>(null);
@@ -120,7 +120,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       const video = interclubes ? await fileBase64(regrasVideoFile) : null;
       return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Number(valor) || 0, vagas: Number(vagas) || 0 });
     },
-    onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); } },
+    onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); onCriada?.(); } },
   });
   const salvarInter = useMutation({
     mutationFn: async ({ id, draft }: any) => {
@@ -183,18 +183,25 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     } finally { setGerandoPdf(false); }
   }
   if (!open) return null;
+  const cabecalho = {
+    lancamentos: { titulo: "Competições e aplicativo do atleta", descricao: "Só lançamentos: inscritos, check-in, resultados e ranking.", Icone: Trophy },
+    nova: { titulo: "Cadastrar competição nova", descricao: "Crie a prova e publique para os atletas.", Icone: ClipboardList },
+    pedidos: { titulo: "Pedidos de cadastro", descricao: "Link de cadastro dos atletas e pedidos de alteração para aprovar.", Icone: UserCheck },
+    financeiro: { titulo: "Financeiro", descricao: "Comprovantes para liberar, Pix do clube, saldo e histórico.", Icone: DollarSign },
+  }[modo];
+  const IconeCabecalho = cabecalho.Icone;
   return (
-    <section className={`${cardCls} mt-6`} aria-label="Competições e aplicativo do atleta">
+    <section className={`${cardCls} mt-6`} aria-label={cabecalho.titulo}>
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 text-left">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--bg)]"><Trophy className="h-6 w-6" /></span>
-        <span className="flex-1"><span className="block text-lg font-extrabold">Competições e aplicativo do atleta</span>
-        <span className="text-xs text-[var(--dim)]">Cadastre provas, publique para os atletas e lance resultados.</span></span>
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--bg)]"><IconeCabecalho className="h-6 w-6" /></span>
+        <span className="flex-1"><span className="block text-lg font-extrabold">{cabecalho.titulo}</span>
+        <span className="text-xs text-[var(--dim)]">{cabecalho.descricao}</span></span>
         <ChevronDown className="h-5 w-5" />
       </button>
       {msg && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{msg}</p>}
       {erro && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{erro}</p>}
 
-      <div className="mt-5 rounded-2xl bg-[#0b2239] p-4 text-white">
+      {modo === "pedidos" && <div className="mt-5 rounded-2xl bg-[#0b2239] p-4 text-white">
         <h3 className="font-extrabold">Link de cadastro dos atletas</h3>
         <p className="mt-1 text-sm text-white/80">Envie este link ou deixe o QR Code na recepção. O atleta se cadastra uma vez, cria o acesso dele e entra no aplicativo. Cadastro não é inscrição em competição.</p>
         <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -215,25 +222,12 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           </div>
         </div>
         <p className="mt-2 text-xs text-white/70">{atletasQ.data?.atletas?.length ?? 0} atleta(s) vinculado(s) a este clube.</p>
-      </div>
+      </div>}
 
 
-      <div className="mt-5 grid grid-cols-2 gap-2" aria-label="Itens do clube">
-        {([
-          ["pedidos", "Pedidos de cadastro", pedidosCadastro.filter((p: any) => p.status === "pendente").length ? `${pedidosCadastro.filter((p: any) => p.status === "pendente").length} aguardando` : "Nenhum aguardando"],
-          ["financeiro", "Financeiro", pagamentosPendentes > 0 ? `${pagamentosPendentes} comprovante(s) aguardando` : `Saldo ${fmtBRL(financeiro?.saldoDevidoCentavos)}`],
-        ] as const).map(([id, titulo, estado]) => (
-          <button key={id} type="button" aria-expanded={secaoClube === id} onClick={() => setSecaoClube(secaoClube === id ? null : id)}
-            className={`rounded-2xl border p-3 text-center shadow-sm transition ${secaoClube === id ? "border-[var(--brand-orange)] bg-[var(--bg)]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
-            <span className="block text-sm font-extrabold leading-tight">{titulo}</span>
-            <span className="mt-1 block text-[11px] font-bold leading-tight text-[var(--dim)]">{estado}</span>
-            <ChevronDown className={`mx-auto mt-1 h-4 w-4 transition-transform ${secaoClube === id ? "rotate-180" : ""}`} />
-          </button>
-        ))}
-      </div>
-      {pagamentosPendentes > 0 && secaoClube !== "financeiro" && <button type="button" onClick={() => setSecaoClube("financeiro")} className="mt-3 w-full rounded-xl bg-amber-100 p-3 text-center text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando — toque para aprovar ou negar no Financeiro.</button>}
+      {modo === "lancamentos" && pagamentosPendentes > 0 && <button type="button" onClick={() => onAbrirFinanceiro?.()} className="mt-4 w-full rounded-xl bg-amber-100 p-3 text-center text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando liberação — toque para abrir o Financeiro.</button>}
 
-      {secaoClube === "pedidos" && <div className="mt-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/20">
+      {modo === "pedidos" && <div className="mt-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/20">
         <h3 className="font-extrabold">Pedidos de alteração de cadastro dos atletas</h3>
         <p className="mt-1 text-sm text-[var(--dim)]">O atleta editou os dados no aplicativo, mas nada muda até você aprovar. Confira antes e depois, campo a campo. Negar mantém os dados atuais. Documentos privados do atleta não aparecem aqui.</p>
         {pedidosQ.isLoading && <p className="mt-2 text-sm">Carregando pedidos…</p>}
@@ -269,14 +263,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>
       </div>}
 
-      {secaoClube === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
+      {modo === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-extrabold">Pix do clube para inscrição</h3>
           {pixSalvo && !pixAlterado && <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold uppercase text-white">✓ Pix salvo{pixSalvo.atualizadoEm ? ` · ${new Date(pixSalvo.atualizadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}</span>}
           {pixAlterado && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold uppercase text-amber-950">Alterações ainda não salvas</span>}
           {pixCarregado && !pixSalvo && <span className="rounded-full bg-[var(--bg)] px-2.5 py-1 text-[11px] font-extrabold uppercase text-[var(--dim)]">Pix ainda não cadastrado</span>}
         </div>
-        <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao tocar em Inscrever-se em prova paga, abre a página exclusiva do Pix no aplicativo do atleta: ele paga direto para o clube e só sai dela enviando o comprovante. Comprovante enviado libera a próxima inscrição — ele pode inscrever várias vezes, mesma arma ou outras, pagando cada uma, e cada inscrição aparece separada aqui, com check-in, resultado e taxa próprios. Só confirma quando você aprovar o comprovante de cada inscrição no cartão dela. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
+        <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao tocar em Inscrever-se em prova paga, abre a página exclusiva do Pix no aplicativo do atleta: ele paga direto para o clube e só sai dela enviando o comprovante. Comprovante enviado libera a próxima inscrição — ele pode inscrever várias vezes, mesma arma ou outras, pagando cada uma, e cada inscrição aparece separada aqui, com check-in, resultado e taxa próprios. Só confirma quando você aprovar o comprovante de cada inscrição aqui no Financeiro. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Chave Pix do clube<input className={inputCls} value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" /></label>
           <label className="block text-sm font-semibold">Nome do recebedor<input className={inputCls} value={pixNome} onChange={(e) => setPixNome(e.target.value)} placeholder="Igual ao que aparece no banco" /></label>
@@ -285,7 +279,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         <button type="button" className={`${btnCls} mt-3`} disabled={salvarPix.isPending} onClick={() => salvarPix.mutate()}>{salvarPix.isPending ? "Salvando…" : "Salvar Pix do clube"}</button>
         {pixMsg && !pixAlterado && <p className="mt-3 rounded-xl bg-emerald-600 p-3 text-sm font-extrabold text-white">{pixMsg}</p>}
         {pixSalvo && !pixAlterado && !pixMsg && <p className="mt-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200">Esta chave já está salva no servidor. Se você sair e voltar, ela continua aqui.</p>}
-        {pagamentosPendentes > 0 && <p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando sua confirmação nos inscritos da prova.</p>}
+        {pagamentosPendentes > 0 && <p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando sua confirmação aqui no Financeiro.</p>}
         {creditos.length > 0 && <div className="mt-4">
           <h4 className="font-extrabold">Créditos dos atletas neste clube</h4>
           <p className="mt-1 text-sm text-[var(--dim)]">Falta avisada antes pelo aplicativo e aprovada por você vira crédito; a próxima inscrição usa o saldo parcial ou total. Falta sem aviso perde o valor.</p>
@@ -297,7 +291,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>}
       </div>}
 
-      {secaoClube === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
+      {modo === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="font-extrabold">Financeiro das competições</h3>
@@ -340,8 +334,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>
       </div>}
 
-      <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>
-        <h3 className="font-extrabold">Cadastrar competição</h3>
+      {modo === "nova" && <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>
+        <h3 className="font-extrabold">Cadastrar competição nova</h3>
         <label className="block text-sm font-semibold">Nome<input className={inputCls} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Prova de Pistola — Janeiro" /></label>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm font-semibold">Data<input type="date" className={inputCls} value={data} onChange={(e) => setData(e.target.value)} /></label>
@@ -372,9 +366,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         </div>}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} /> Publicar agora no aplicativo dos atletas</label>
         <button className={btnCls} disabled={criar.isPending}>{criar.isPending ? "Salvando…" : "Salvar competição"}</button>
-      </form>
+      </form>}
 
-      <div className="mt-6">
+      {modo === "lancamentos" && <div className="mt-6">
         <h3 className="font-extrabold">Competições cadastradas</h3>
         {compsQ.isLoading && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
         {!compsQ.isLoading && competicoes.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição nova cadastrada. A campanha mensal e o Chá de Fraldas continuam nas ferramentas próprias.</p>}
@@ -394,9 +388,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
               <span className="block text-xs text-[var(--dim)]">{c.data || "Sem data"} {c.hora} · encerrada · {c.categorias.map(labelCat).join(", ")} · {c.inscricoes?.length ?? 0} inscrito(s) — toque para ver ranking, resultados e PDF</span>
             </button>))}</div>}
         </div>}
-      </div>
+      </div>}
 
-      {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
+      {modo === "lancamentos" && comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{comp.nome}</h3><SeloProva status={comp.status} /></div>
         <p className="mt-2 text-sm font-semibold text-[var(--dim)]">{comp.valorCentavos ? <>Inscrição {fmtBRL(comp.valorCentavos)} por atleta · clube {fmtBRL(comp.parteClubeCentavos)} · taxa do aplicativo {fmtBRL(comp.parteTiroFacilCentavos)}</> : "Inscrição gratuita"}</p>
         {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatPortaria: comp.iatResponsavelPortaria ?? "", file: null };
