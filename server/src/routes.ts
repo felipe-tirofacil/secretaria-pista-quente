@@ -3426,6 +3426,16 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       await db.insert(schema.athleteDocuments).values({ athleteId: athlete.id, weaponId: tipo === "cr" ? null : weaponId, tipo: tipo as any, titulo: String(b.titulo ?? "").trim(), arquivoPath: rel, arquivoNome: String(b.arquivoNome ?? `documento.${ext}`), contentType, validade: String(b.validade), dadosJson: JSON.stringify(sanitizarDadosDocumento(b.dados)) });
       return json({ ok: true, ...(await athleteDashboard(athlete)) });
     }
+    const docProtocolar = path.match(/^\/api\/atleta\/documentos\/(\d+)\/protocolar$/);
+    if (docProtocolar && req.method === "POST") {
+      const b = await bodyJson(req);
+      const protocolado = b.protocolado !== false;
+      const rows = await db.update(schema.athleteDocuments)
+        .set({ protocoladoAt: protocolado ? new Date() : null })
+        .where(and(eq(schema.athleteDocuments.id, Number(docProtocolar[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).returning();
+      if (!rows[0]) return json({ ok: false, message: "Documento não encontrado." }, 404);
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
     const docArquivo = path.match(/^\/api\/atleta\/documentos\/(\d+)\/arquivo$/);
     if (docArquivo && req.method === "GET") {
       const rows = await db.select().from(schema.athleteDocuments).where(and(eq(schema.athleteDocuments.id, Number(docArquivo[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).limit(1);

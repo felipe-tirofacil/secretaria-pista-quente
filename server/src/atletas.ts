@@ -209,7 +209,7 @@ export function sanitizarDadosDocumento(input: any): Record<string, string> {
 export function publicDocument(d: typeof schema.athleteDocuments.$inferSelect) {
   let dados: Record<string, string> = {};
   try { dados = sanitizarDadosDocumento(JSON.parse(d.dadosJson || "{}")); } catch { dados = {}; }
-  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, dados, alerta: alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
+  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, dados, protocolado: Boolean((d as any).protocoladoAt), alerta: (d as any).protocoladoAt ? { dias: diasParaVencer(d.validade), nivel: null } : alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
 }
 export function parseCategorias(raw: string): string[] {
   try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter(isCategoria) : []; } catch { return []; }

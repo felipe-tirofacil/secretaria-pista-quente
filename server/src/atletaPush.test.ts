@@ -129,14 +129,21 @@ describe("vencimento de documentos", () => {
     expect(push.marcoVencimentoDocumento(61, "cr")).toBeNull();
     expect(push.marcoVencimentoDocumento(60, "cr")).toBe("60");
     expect(push.marcoVencimentoDocumento(45, "craf")).toBe("60");
+    expect(push.marcoVencimentoDocumento(30, "cr")).toBe("30");
+    expect(push.marcoVencimentoDocumento(27, "craf")).toBe("30");
+    expect(push.marcoVencimentoDocumento(25, "cr")).toBe("25");
+    expect(push.marcoVencimentoDocumento(10, "craf")).toBe("10");
+    expect(push.marcoVencimentoDocumento(5, "cr")).toBe("5");
     expect(push.marcoVencimentoDocumento(45, "guia_transito")).toBeNull();
     expect(push.marcoVencimentoDocumento(37, "guia_transito")).toBe("37");
     expect(push.marcoVencimentoDocumento(15, "cr")).toBe("15");
-    expect(push.marcoVencimentoDocumento(7, "craf")).toBe("7");
+    expect(push.marcoVencimentoDocumento(7, "craf")).toBe("10");
     expect(push.marcoVencimentoDocumento(2, "guia_transito")).toBe("2");
     expect(push.marcoVencimentoDocumento(1, "guia_transito")).toBe("1");
     expect(push.marcoVencimentoDocumento(0, "guia_transito")).toBe("0");
-    expect(push.marcoVencimentoDocumento(-1, "cr")).toBe("vencido");
+    expect(push.marcoVencimentoDocumento(-1, "cr")).toBe("vencido-0");
+    expect(push.marcoVencimentoDocumento(-6, "craf")).toBe("vencido-1");
+    expect(push.marcoVencimentoDocumento(-30, "guia_transito")).toBe("vencido");
   });
   test("dias calculados no fuso de São Paulo", () => {
     expect(push.diasParaVencerDocumento("2027-01-01", new Date("2026-12-30T02:00:00Z"))).toBe(3);

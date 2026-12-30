@@ -445,6 +445,11 @@ function migrate(sqliteDb: Database) {
   const atletaDocCols = sqliteDb.query("PRAGMA table_info(athlete_documents)").all() as { name: string }[];
   if (atletaDocCols.length > 0 && !atletaDocCols.some((c) => c.name === "dados_json"))
     sqliteDb.exec("ALTER TABLE athlete_documents ADD COLUMN dados_json TEXT NOT NULL DEFAULT '{}'");
+  if (atletaDocCols.length > 0 && !atletaDocCols.some((c) => c.name === "protocolado_at"))
+    sqliteDb.exec("ALTER TABLE athlete_documents ADD COLUMN protocolado_at INTEGER");
+  const atletaArmaCols = sqliteDb.query("PRAGMA table_info(athlete_weapons)").all() as { name: string }[];
+  if (atletaArmaCols.length > 0 && !atletaArmaCols.some((c) => c.name === "craf_protocolado_at"))
+    sqliteDb.exec("ALTER TABLE athlete_weapons ADD COLUMN craf_protocolado_at INTEGER");
   // Registro de acesso ao simulado em bancos antigos (16/12/2026):
   const simCols = sqliteDb
     .query("PRAGMA table_info(simulado_purchases)")

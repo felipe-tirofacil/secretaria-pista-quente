@@ -1087,13 +1087,14 @@ function MiniaturaDoc({ d, altura = "h-20" }: { d: any; altura?: string }) {
 // título nem espaço branco entre título e validade; a linha só iguala
 // a altura pelo cartão mais alto dela, sem esticar além do conteúdo.
 function statusDocCurto(d: any): { texto: string; classe: string } {
+  if (d?.protocolado) return { texto: `✓ Protocolado · ${fmtData(d.validade)}`, classe: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" };
   const st = statusDoc(d);
   if (d?.alerta?.nivel === "vencido") return { texto: `Vencido em ${fmtData(d.validade)}`, classe: st.classe };
   if (d?.alerta?.nivel) return { texto: `Vence ${fmtData(d.validade)} · ${d.alerta.dias}d`, classe: st.classe };
   return { texto: `Válido até ${fmtData(d.validade)}`, classe: st.classe };
 }
-function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir }: {
-  d: any; arma: any; destaque?: boolean; aoAbrir: () => void; aoExcluir: () => void;
+function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir, aoProtocolar }: {
+  d: any; arma: any; destaque?: boolean; aoAbrir: () => void; aoExcluir: () => void; aoProtocolar: () => void;
 }) {
   const st = statusDocCurto(d);
   // O tipo ja esta no selo do cartao: tirar o prefixo repetido do titulo
@@ -1123,6 +1124,10 @@ function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir }: {
         <span className={`block whitespace-nowrap rounded-full px-2 py-1 text-center text-[11px] font-bold leading-tight tracking-tight ${st.classe}`}>
           {st.texto}
         </span>
+        <button type="button" onClick={aoProtocolar}
+          className={`mt-1.5 flex min-h-9 w-full items-center justify-center whitespace-nowrap rounded-lg px-1 text-xs font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
+          {d.protocolado ? "✓ Protocolado · desfazer" : "Já protocolei"}
+        </button>
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           <button type="button" onClick={aoAbrir}
             className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-1 text-xs font-bold text-[var(--on-accent)]">
@@ -1137,8 +1142,8 @@ function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir }: {
     </article>
   );
 }
-function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
-  d: any; arma: any; aoFechar: () => void; aoExcluir: () => void;
+function DetalheDocumento({ d, arma, aoFechar, aoExcluir, aoProtocolar }: {
+  d: any; arma: any; aoFechar: () => void; aoExcluir: () => void; aoProtocolar: () => void;
 }) {
   const st = statusDoc(d);
   const ehImagem = String(d.contentType ?? "").startsWith("image/");
@@ -1213,6 +1218,13 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
             </div>
           ))}
         </dl>
+        <button type="button" onClick={aoProtocolar}
+          className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-extrabold ${d.protocolado ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-emerald-700 text-white"}`}>
+          {d.protocolado ? "✓ Já protocolei · desfazer" : "Já protocolei meu processo"}
+        </button>
+        <p className="mt-1.5 text-center text-xs font-semibold text-[var(--dim)]">
+          {d.protocolado ? "Os avisos deste documento estão parados." : "Para parar os avisos deste documento."}
+        </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" className={btnCls} onClick={() => setTentativa((v) => v + 1)}><Eye className="h-5 w-5" />Abrir de novo</button>
           <button type="button" className={btnGhostCls} onClick={aoExcluir}><Trash2 className="h-5 w-5" />Excluir</button>
@@ -1238,6 +1250,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
   const [armaAberta, setArmaAberta] = useState<number | null>(null);
   const [docAberto, setDocAberto] = useState<any | null>(null);
+  const documentoDaNotificacao = Number(new URLSearchParams(window.location.search).get("documento") ?? 0);
+  const [abriuDocumentoDaNotificacao, setAbriuDocumentoDaNotificacao] = useState(false);
+  useEffect(() => {
+    if (abriuDocumentoDaNotificacao || !documentoDaNotificacao || !dash?.documents) return;
+    const doc = dash.documents.find((d: any) => d.id === documentoDaNotificacao);
+    if (doc) { setTab("documentos"); setDocAberto(doc); setAbriuDocumentoDaNotificacao(true); }
+  }, [dash, documentoDaNotificacao, abriuDocumentoDaNotificacao]);
   const [catEvolucao, setCatEvolucao] = useState<string | null>(null);
   const [provaAberta, setProvaAberta] = useState<number | null>(null);
   const [encerradasAbertas, setEncerradasAbertas] = useState(false);
@@ -1317,6 +1336,15 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     if (!data.ok) { setErro(data.message || "Não foi possível concluir."); return null; }
     if (data.athlete) setDash(data); else await load();
     setMsg(okMsg); return data;
+  }
+  async function protocolarDocumento(d: any) {
+    const novo = !d.protocolado;
+    const r = await mutate(`/api/atleta/documentos/${d.id}/protocolar`, { protocolado: novo },
+      novo ? "Pronto: avisos deste documento parados." : "Avisos deste documento voltaram.");
+    if (r && docAberto?.id === d.id) {
+      const atualizado = (r.documents ?? []).find((x: any) => x.id === d.id);
+      if (atualizado) setDocAberto(atualizado);
+    }
   }
   function selecionarClube(subscriberEmail: string) {
     setClubeSelecionado(subscriberEmail);
@@ -1665,6 +1693,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <CartaoDocumento key={d.id} d={d} destaque={ehCr}
                   arma={dash.weapons.find((w: any) => w.id === d.weaponId)}
                   aoAbrir={() => setDocAberto(d)}
+                  aoProtocolar={() => void protocolarDocumento(d)}
                   aoExcluir={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }} />
               ))}
             </div>
@@ -2058,6 +2087,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           <DetalheDocumento d={docAberto}
             arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
             aoFechar={() => setDocAberto(null)}
+            aoProtocolar={() => void protocolarDocumento(docAberto)}
             aoExcluir={() => {
               if (window.confirm("Excluir este documento guardado?")) {
                 void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");

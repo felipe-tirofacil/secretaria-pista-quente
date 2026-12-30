@@ -354,18 +354,22 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
 
 
 // --- Documento vencendo/vencido (29/12/2026) -------------------------
-// CR e CRAF avisam primeiro faltando 60 dias; GT começa nos 37.
-// Depois todos avisam faltando 37, 15, 7, 2 e 1 dia, no dia do
-// vencimento e depois de vencido. Cada marco tem chave própria por
+// CR e CRAF: 60 dias, 30 dias e depois de 5 em 5 dias até vencer
+// e já vencido. GT mantém avisos curtos: 37, 15, 7, 2 e 1 dia, no
+// dia do vencimento e vencido. "Já protocolei" para os avisos. Cada marco tem chave própria por
 // documento e validade: conferir de novo não duplica, e corrigir a
 // validade cria avisos novos para a data certa. O texto nunca leva
 // número do documento; só tipo, arma (quando houver) e validade.
 export const MARCOS_VENCIMENTO_DOCUMENTO = [37, 15, 7, 2, 1, 0] as const;
-export const MARCOS_VENCIMENTO_CR_CRAF = [60, ...MARCOS_VENCIMENTO_DOCUMENTO] as const;
+export const MARCOS_VENCIMENTO_CR_CRAF = [60, 30, 25, 20, 15, 10, 5, 0] as const;
 
 export function marcoVencimentoDocumento(dias: number, tipo = ""): string | null {
   if (!Number.isFinite(dias)) return null;
-  if (dias < 0) return "vencido";
+  if (dias < 0) {
+    return tipo === "cr" || tipo === "craf"
+      ? `vencido-${Math.floor((Math.abs(dias) - 1) / 5)}`
+      : "vencido";
+  }
   const marcos = tipo === "cr" || tipo === "craf" ? MARCOS_VENCIMENTO_CR_CRAF : MARCOS_VENCIMENTO_DOCUMENTO;
   for (const marco of [...marcos].sort((a, b) => a - b)) {
     if (dias <= marco) return String(marco);
@@ -402,9 +406,9 @@ export async function notificarDocumentosVencendo(hoje = new Date()) {
       db.select().from(schema.athleteWeapons),
     ]);
     const armaPorId = new Map(armas.map((a) => [a.id, a]));
-    const itens: { athleteId: number; chave: string; tipo: string; validade: string; arma: string }[] = [];
+    const itens: { athleteId: number; chave: string; tipo: string; validade: string; arma: string; documentoId?: number }[] = [];
     for (const d of docs) {
-      if (!d.validade) continue;
+      if (!d.validade || (d as any).protocoladoAt) continue;
       const arma = d.weaponId ? armaPorId.get(d.weaponId) : undefined;
       itens.push({
         athleteId: d.athleteId,
@@ -412,13 +416,14 @@ export async function notificarDocumentosVencendo(hoje = new Date()) {
         tipo: d.tipo,
         validade: d.validade,
         arma: arma?.especificacao || arma?.modelo || "",
+        documentoId: d.id,
       });
     }
     // Arma cadastrada pelo CRAF sem documento CRAF guardado também
     // avisa pela validade do cadastro, sem duplicar quem tem o arquivo.
     const armasComCraf = new Set(docs.filter((d) => d.tipo === "craf" && d.weaponId).map((d) => d.weaponId));
     for (const a of armas) {
-      if (!a.validadeCraf || armasComCraf.has(a.id)) continue;
+      if (!a.validadeCraf || armasComCraf.has(a.id) || (a as any).crafProtocoladoAt) continue;
       itens.push({
         athleteId: a.athleteId,
         chave: `arma-craf:${a.id}:${a.validadeCraf}`,
@@ -435,15 +440,15 @@ export async function notificarDocumentosVencendo(hoje = new Date()) {
       if (!marco) continue;
       avaliados++;
       const rotulo = rotuloDocumento(item.tipo);
-      const quando = marco === "vencido"
+      const quando = marco.startsWith("vencido")
         ? `venceu em ${validadeBr(item.validade)}`
         : dias === 0
           ? `vence hoje, ${validadeBr(item.validade)}`
           : `vence em ${dias} ${dias === 1 ? "dia" : "dias"}, ${validadeBr(item.validade)}`;
       const payload: PushPayload = {
-        title: marco === "vencido" ? `⚠️ ${rotulo} vencido` : `⚠️ ${rotulo} vencendo`,
-        body: `${rotulo}${item.arma ? ` · ${item.arma}` : ""} ${quando}. Toque para abrir Documentos.`,
-        url: "/atleta?guia=documentos",
+        title: marco.startsWith("vencido") ? `⚠️ ${rotulo} vencido` : `⚠️ ${rotulo} vencendo`,
+        body: `${rotulo}${item.arma ? ` · ${item.arma}` : ""} ${quando}. Toque para abrir e marcar Já protocolei.`,
+        url: item.documentoId ? `/atleta?guia=documentos&documento=${item.documentoId}` : "/atleta?guia=documentos",
         tag: `documento-${item.chave.replace(/[^a-zA-Z0-9_-]/g, "-")}-${marco}`,
       };
       const r = await notificarAtletas(

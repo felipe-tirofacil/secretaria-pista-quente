@@ -1154,6 +1154,7 @@ export const athleteWeapons = sqliteTable("athlete_weapons", {
   amparoLegal: text("amparo_legal").notNull().default(""),
   dataExpedicaoCraf: text("data_expedicao_craf").notNull().default(""),
   validadeCraf: text("validade_craf").notNull().default(""),
+  crafProtocoladoAt: integer("craf_protocolado_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_weapons_athlete_idx").on(t.athleteId)]);
@@ -1170,6 +1171,7 @@ export const athleteDocuments = sqliteTable("athlete_documents", {
   validade: text("validade").notNull().default(""),
   // Campos lidos do documento (CR/GT) e conferidos pelo atleta.
   dadosJson: text("dados_json").notNull().default("{}"),
+  protocoladoAt: integer("protocolado_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_documents_athlete_idx").on(t.athleteId), index("athlete_documents_weapon_idx").on(t.weaponId)]);
 
