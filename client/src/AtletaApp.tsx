@@ -17,6 +17,7 @@ import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
 import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
 import { IconeArma, tipoIconeArma } from "./IconesArmas";
+import { compartilharStory, storyColocacao, storyEvolucao } from "./compartilharStory";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -1345,6 +1346,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     if (doc) { setTab("documentos"); setDocAberto(doc); setAbriuDocumentoDaNotificacao(true); }
   }, [dash, documentoDaNotificacao, abriuDocumentoDaNotificacao]);
   const [catEvolucao, setCatEvolucao] = useState<string | null>(null);
+  const [compartilhando, setCompartilhando] = useState<string | null>(null);
+  const compartilhar = async (chave: string, gerar: () => HTMLCanvasElement, arquivo: string, titulo: string) => {
+    setCompartilhando(chave);
+    try { await compartilharStory(gerar(), arquivo, titulo); }
+    catch { /* geração/compartilhamento falhou: nada a travar na tela */ }
+    finally { setCompartilhando(null); }
+  };
   const [provaAberta, setProvaAberta] = useState<number | null>(null);
   const [encerradasAbertas, setEncerradasAbertas] = useState(false);
   const [mostrarFormDoc, setMostrarFormDoc] = useState(false);
@@ -2091,6 +2099,19 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-amber-300"><span className="inline-flex items-center justify-center gap-1.5"><Trophy aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />Recorde</span></p><p className="w-full whitespace-nowrap text-center text-[clamp(15px,4.6vw,17px)] font-extrabold leading-tight">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 ? <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-extrabold leading-tight"><span className="inline-flex items-center justify-center gap-1.5"><Flame aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-300" strokeWidth={2.2} />{x.sequenciaPodios} pódios seguidos</span></p> : <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">seu melhor resultado</p>}</div>
               <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-sky-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-sky-300"><span className="inline-flex items-center justify-center gap-1.5"><Target aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />Próxima meta</span></p><p className="w-full whitespace-nowrap text-center text-[clamp(13px,4vw,16px)] font-extrabold leading-tight">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p><p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">na próxima prova</p></div>
             </div>
+            <button type="button" disabled={compartilhando !== null}
+              onClick={() => void compartilhar("evolucao", () => storyEvolucao({
+                categoria: x.label, categorias: resumos.map((r: any) => r.label), atleta: dash.athlete.nome,
+                colocacaoUltima: x.ultima.colocacao ?? null, totalUltima: x.ultima.totalCategoria ?? null,
+                recorde: x.melhorPontos, melhorTempo: x.melhorTempoMs !== null ? fmtSeg(x.melhorTempoMs) : "—",
+                media: Number(x.mediaPontos.toFixed(0)),
+                barras: rows.map((r: any) => ({ pontos: r.pontuacaoFinal, data: fmtData(r.competicaoData || "").slice(0, 5), tempo: r.tempo ?? "", ultima: r.id === x.ultima.id })),
+                sequenciaPodios: x.sequenciaPodios,
+                meta: `${x.melhorPontos + 1} pts${x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}`,
+              }), "minha-evolucao-tiro-facil.png", "Minha evolução")}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-amber-300/60 px-4 py-2 text-sm font-extrabold text-amber-300 disabled:opacity-60">
+              <Share className="h-4 w-4 shrink-0" />{compartilhando === "evolucao" ? "Gerando imagem..." : "Compartilhar evolução"}
+            </button>
           </div>;
         })()}
         {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
@@ -2126,6 +2147,16 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     {dPos !== null && dPos !== 0 && <span className={`whitespace-nowrap ${dPos > 0 ? "text-emerald-700" : "text-[#7f2d3e]"}`}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{Math.abs(dPos) === 1 ? "ão" : "ões"}</span>}
                   </p></div>}
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
+                  {r.pontuacaoFinal !== null && r.colocacao && <button type="button" disabled={compartilhando !== null}
+                    onClick={() => void compartilhar(`prova-${r.id}`, () => storyColocacao({
+                      competicao: r.competicaoNome ?? c?.nome ?? "Competição",
+                      data: fmtData(r.competicaoData || c?.data || ""), categoria: r.categoriaLabel,
+                      atleta: dash.athlete.nome, colocacao: r.colocacao, total: r.totalCategoria,
+                      pontos: r.pontuacaoFinal, tempo: r.tempo ?? "—",
+                    }), "minha-colocacao-tiro-facil.png", "Minha colocação")}
+                    className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0b2239] px-4 py-2 text-[13px] font-extrabold text-amber-300 disabled:opacity-60">
+                    <Share className="h-4 w-4 shrink-0" />{compartilhando === `prova-${r.id}` ? "Gerando imagem..." : "Compartilhar colocação"}
+                  </button>}
                 </div>
               </div>
             </article>
