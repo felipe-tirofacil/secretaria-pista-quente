@@ -257,12 +257,14 @@ async function enviarPushMago(payload: { title: string; body: string; url: strin
 // Aviso de ação do aluno: chave única gravada antes do envio, então
 // repetir a ação não duplica. Nunca derruba a ação do aluno.
 
-// Treino esquecido aberto (30/12/2026, pedido de Felipe): se o treino
-// passar de 4 horas em andamento, o aluno recebe UMA notificação no
-// aparelho dele lembrando de encerrar. Chave única por treino gravada
-// antes do envio: verificação repetida, reinício do servidor ou outro
-// aparelho nunca duplicam. Sem assinatura ativa do aluno, não marca
-// como avisado: se ele ativar depois, ainda recebe o aviso.
+// Treino esquecido aberto (30/12/2026, pedido de Felipe: "Me
+// notifique quando treino da pessoa passar de 4h"): quem recebe o
+// aviso é o FELIPE (treinador), com nome do aluno e treino, UMA vez
+// por treino. O aluno também recebe o lembrete dele, se tiver
+// ativado as notificações na página dele (opcional). Chaves únicas
+// separadas por destinatário, gravadas antes do envio: verificação
+// repetida, reinício do servidor ou outro aparelho nunca duplicam,
+// e um destinatário sem assinatura não bloqueia o outro.
 const TREINO_ESQUECIDO_MS = 4 * 60 * 60 * 1000;
 async function avisaTreinosEsquecidos(): Promise<void> {
   try {
@@ -274,6 +276,14 @@ async function avisaTreinosEsquecidos(): Promise<void> {
         if (registro.status !== "em_andamento") continue;
         const inicio = Date.parse(registro.inicio);
         if (!Number.isFinite(inicio) || agora - inicio < TREINO_ESQUECIDO_MS) continue;
+        // Aviso principal: Felipe, no painel do treinador.
+        notificarFelipe(`treino-esquecido-felipe:${registro.id}`, {
+          title: "Treino aberto há mais de 4 horas",
+          body: `${ALUNAS[usuario].nome} · Treino ${registro.treino} aberto há mais de 4 horas. Provavelmente esqueceu de encerrar.`,
+          url: "/painel/",
+          tag: `mago-treino-esquecido-felipe-${registro.id}`,
+        });
+        // Lembrete opcional ao aluno, só se ele ativou no aparelho dele.
         const store = loadPush();
         const subs = store.alunoSubs[usuario] ?? [];
         if (!subs.length) continue;
@@ -2642,7 +2652,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-treino-esquecido-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-treino-esquecido-felipe-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
