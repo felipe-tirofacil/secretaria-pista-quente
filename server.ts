@@ -9,7 +9,7 @@
 // A senha fica guardada só como hash scrypt no volume de dados.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import * as webpush from "web-push";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -1892,11 +1892,29 @@ type CompraGuia = {
   expiraEm?: string;
   emailVencimentoEnviadoEm?: string;
 };
+// Acesso cortesia do Shake Proteico para uma aluna (pedido de Felipe
+// em 2026-12-30): só este guia, validade de 6 meses, código guardado
+// apenas como hash SHA-256. O e-mail é o login de cortesia entregue
+// junto do código; não recebe reenvio nem e-mail de vencimento.
+const CORTESIA_SHAKE: CompraGuia = {
+  pagamentoId: "cortesia-shakes-proteicos-20261230",
+  slug: "shakes-proteicos",
+  email: "aluna.cortesia@mago.tirofacil.com.br",
+  nome: "Aluna cortesia",
+  codigoHash: "sha256:be767055b7699bea65d3ff201794afc96d964476d6357ba0f16346c0c3dc14e4",
+  status: "aprovada",
+  criadoEm: "2026-12-30T12:56:30.000Z",
+  atualizadoEm: "2026-12-30T12:56:30.000Z",
+  expiraEm: "2027-06-30T12:56:30.000Z",
+  emailVencimentoEnviadoEm: "2026-12-30T12:56:30.000Z",
+};
 function loadComprasGuias(): CompraGuia[] {
+  let compras: CompraGuia[] = [];
   try {
-    if (existsSync(COMPRAS_GUIAS_FILE)) return JSON.parse(readFileSync(COMPRAS_GUIAS_FILE, "utf8")) as CompraGuia[];
+    if (existsSync(COMPRAS_GUIAS_FILE)) compras = JSON.parse(readFileSync(COMPRAS_GUIAS_FILE, "utf8")) as CompraGuia[];
   } catch {}
-  return [];
+  if (!compras.some((c) => c.pagamentoId === CORTESIA_SHAKE.pagamentoId)) compras.push({ ...CORTESIA_SHAKE });
+  return compras;
 }
 function saveComprasGuias(compras: CompraGuia[]) {
   mkdirSync(DATA_DIR, { recursive: true });
@@ -1912,6 +1930,12 @@ function novoCodigoGuia(): string {
 }
 function hashCodigoGuia(codigo: string): string {
   return createHmac("sha256", SECRET).update("codigo-guia:" + codigo.toUpperCase().replace(/[^A-Z0-9]/g, "")).digest("hex");
+}
+function codigoGuiaConfere(c: CompraGuia, codigo: string): boolean {
+  const limpo = codigo.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.codigoHash.startsWith("sha256:"))
+    return c.codigoHash === "sha256:" + createHash("sha256").update(limpo).digest("hex");
+  return c.codigoHash === hashCodigoGuia(codigo);
 }
 function cookieGuiaNome(slug: string): string {
   return "mago_guia_" + slug.replace(/-/g, "_");
@@ -2811,7 +2835,7 @@ const server = Bun.serve({
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
       if (muitasTentativasGuia(ip + ":" + slug))
         return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
-      const comprasLogin = loadComprasGuias().filter((c) => c.slug === slug && c.email === email && c.status === "aprovada" && c.codigoHash === hashCodigoGuia(codigo));
+      const comprasLogin = loadComprasGuias().filter((c) => c.slug === slug && c.email === email && c.status === "aprovada" && codigoGuiaConfere(c, codigo));
       const compra = comprasLogin.find((c) => compraGuiaVigente(c));
       if (!compra) {
         if (comprasLogin.length > 0) {
@@ -2841,11 +2865,11 @@ const server = Bun.serve({
       if (muitasTentativasGuia("reenviar:" + ip + ":" + slug))
         return json({ ok: false, message: "Muitos reenvios. Aguarde alguns minutos." }, 429);
       const compras = loadComprasGuias();
-      const compra = compras.find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c));
+      const compra = compras.find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c) && c.pagamentoId !== CORTESIA_SHAKE.pagamentoId);
       if (compra) {
         const codigo = novoCodigoGuia();
         for (const c of compras) {
-          if (c.slug === slug && c.email === email && compraGuiaVigente(c)) {
+          if (c.slug === slug && c.email === email && compraGuiaVigente(c) && c.pagamentoId !== CORTESIA_SHAKE.pagamentoId) {
             c.codigoHash = hashCodigoGuia(codigo);
             c.atualizadoEm = new Date().toISOString();
           }
