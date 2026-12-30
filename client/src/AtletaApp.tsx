@@ -1723,7 +1723,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       </section>}
 
       {tab === "documentos" && <section className="mt-4 space-y-3">
-        <p className="px-1 text-sm font-semibold text-[var(--dim)]">Documentos da sua conta única: valem para todos os seus clubes e só você abre. O clube não vê seus documentos privados.</p>
         <div className="grid gap-2 min-[520px]:grid-cols-2">
           <button type="button" onClick={() => setMostrarFormCraf(!mostrarFormCraf)}
             className="tf-card flex items-center gap-2 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-3 text-left dark:bg-amber-950/30">
