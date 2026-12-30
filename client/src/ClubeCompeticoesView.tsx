@@ -63,6 +63,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
   const [pixChave, setPixChave] = useState(""); const [pixNome, setPixNome] = useState(""); const [pixCidade, setPixCidade] = useState("");
   const [pixCarregado, setPixCarregado] = useState(false);
+  const [pixSalvo, setPixSalvo] = useState<{ chave: string; nome: string; cidade: string; atualizadoEm: string | null } | null>(null);
+  const [pixMsg, setPixMsg] = useState("");
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
@@ -77,6 +79,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   useEffect(() => {
     if (!pixCarregado && compsQ.data?.pix) {
       setPixChave(compsQ.data.pix.chave ?? ""); setPixNome(compsQ.data.pix.nome ?? ""); setPixCidade(compsQ.data.pix.cidade ?? "");
+      if (compsQ.data.pix.chave) setPixSalvo({ chave: compsQ.data.pix.chave, nome: compsQ.data.pix.nome ?? "", cidade: compsQ.data.pix.cidade ?? "", atualizadoEm: compsQ.data.pix.atualizadoEm ?? null });
       setPixCarregado(true);
     }
   }, [compsQ.data?.pix, pixCarregado]);
@@ -125,7 +128,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     },
     onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT."),
   });
-  const salvarPix = useMutation({ mutationFn: () => api.salvarPixClube({ chave: pixChave, nome: pixNome, cidade: pixCidade }), onSuccess: (r: any) => tratar(r, r?.message || "Pix do clube salvo.") });
+  const pixAlterado = !!pixSalvo && (pixChave.trim() !== pixSalvo.chave || pixNome.trim() !== pixSalvo.nome || pixCidade.trim() !== pixSalvo.cidade);
+  const salvarPix = useMutation({ mutationFn: () => api.salvarPixClube({ chave: pixChave, nome: pixNome, cidade: pixCidade }), onSuccess: (r: any) => { if (r?.ok && r?.pix) { setPixSalvo({ chave: r.pix.chave, nome: r.pix.nome, cidade: r.pix.cidade, atualizadoEm: r.pix.atualizadoEm ?? null }); setPixMsg(r.message || "✓ Pix salvo."); } tratar(r, r?.message || "✓ Pix salvo."); } });
   const decidirPedido = useMutation({ mutationFn: ({ id, acao }: any) => api.decidirPedidoCadastroAtleta(id, acao), onSuccess: (r: any) => tratar(r, r?.message || "Pedido respondido.") });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
     (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
@@ -250,7 +254,12 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       </div>
 
       <div className="mt-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
-        <h3 className="font-extrabold">Pix do clube para inscrição</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-extrabold">Pix do clube para inscrição</h3>
+          {pixSalvo && !pixAlterado && <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold uppercase text-white">✓ Pix salvo{pixSalvo.atualizadoEm ? ` · ${new Date(pixSalvo.atualizadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}</span>}
+          {pixAlterado && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold uppercase text-amber-950">Alterações ainda não salvas</span>}
+          {pixCarregado && !pixSalvo && <span className="rounded-full bg-[var(--bg)] px-2.5 py-1 text-[11px] font-extrabold uppercase text-[var(--dim)]">Pix ainda não cadastrado</span>}
+        </div>
         <p className="mt-1 text-sm text-[var(--dim)]">Cadastre uma vez. Ao se inscrever em prova paga, o atleta vê o QR Code e o copia e cola com o valor exato, paga direto para o clube e envia o comprovante no aplicativo. A vaga fica reservada por 24 horas e só confirma quando você aprovar o comprovante no cartão do inscrito. Sem Pix cadastrado, prova paga não aceita inscrição pelo aplicativo.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Chave Pix do clube<input className={inputCls} value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" /></label>
@@ -258,6 +267,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <label className="block text-sm font-semibold">Cidade do recebedor<input className={inputCls} value={pixCidade} onChange={(e) => setPixCidade(e.target.value)} placeholder="Ex.: São Pedro da Aldeia" /></label>
         </div>
         <button type="button" className={`${btnCls} mt-3`} disabled={salvarPix.isPending} onClick={() => salvarPix.mutate()}>{salvarPix.isPending ? "Salvando…" : "Salvar Pix do clube"}</button>
+        {pixMsg && !pixAlterado && <p className="mt-3 rounded-xl bg-emerald-600 p-3 text-sm font-extrabold text-white">{pixMsg}</p>}
+        {pixSalvo && !pixAlterado && !pixMsg && <p className="mt-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200">Esta chave já está salva no servidor. Se você sair e voltar, ela continua aqui.</p>}
         {pagamentosPendentes > 0 && <p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando sua confirmação nos inscritos da prova.</p>}
         {creditos.length > 0 && <div className="mt-4">
           <h4 className="font-extrabold">Créditos dos atletas neste clube</h4>

@@ -722,6 +722,8 @@ function migrate(sqliteDb: Database) {
   const pixClubNames = new Set(pixClubCols.map((c) => c.name));
   if (pixClubNames.size > 0) for (const col of ["pix_chave","pix_nome","pix_cidade"])
     if (!pixClubNames.has(col)) sqliteDb.exec(`ALTER TABLE club_settings ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+  if (pixClubNames.size > 0 && !pixClubNames.has("pix_atualizado_em"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN pix_atualizado_em INTEGER;");
   sqliteDb.exec(`CREATE TABLE IF NOT EXISTS athlete_club_credits (
     id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
     subscriber_email TEXT NOT NULL, registration_id INTEGER,

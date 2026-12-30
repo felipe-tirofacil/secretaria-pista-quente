@@ -465,6 +465,7 @@ export const clubSettings = sqliteTable(
     pixChave: text("pix_chave").notNull().default(""),
     pixNome: text("pix_nome").notNull().default(""),
     pixCidade: text("pix_cidade").notNull().default(""),
+    pixAtualizadoEm: integer("pix_atualizado_em", { mode: "timestamp_ms" }),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

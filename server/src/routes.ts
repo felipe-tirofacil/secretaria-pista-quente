@@ -3777,18 +3777,20 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     if (path === "/api/clube/competicoes/pix" && req.method === "GET") {
       const club: any = await ensureClubInvite(auth.email, auth.nome);
-      return json({ ok: true, pix: { chave: club.pixChave ?? "", nome: club.pixNome ?? "", cidade: club.pixCidade ?? "" } });
+      return json({ ok: true, pix: { chave: club.pixChave ?? "", nome: club.pixNome ?? "", cidade: club.pixCidade ?? "", salvo: !!club.pixChave, atualizadoEm: club.pixAtualizadoEm?.toISOString() ?? null } });
     }
     if (path === "/api/clube/competicoes/pix" && req.method === "POST") {
       const b = await bodyJson(req);
       const erroPix = validarPixClube(b.chave, b.nome);
       if (erroPix) return json({ ok: false, message: erroPix }, 400);
       const club = await ensureClubInvite(auth.email, auth.nome);
+      const agoraPix = new Date();
+      const pixSalvo = { chave: String(b.chave).trim(), nome: String(b.nome).trim().slice(0, 80), cidade: String(b.cidade ?? "").trim().slice(0, 60) };
       await db.update(schema.clubSettings).set({
-        pixChave: String(b.chave).trim(), pixNome: String(b.nome).trim().slice(0, 80),
-        pixCidade: String(b.cidade ?? "").trim().slice(0, 60), updatedAt: new Date(),
+        pixChave: pixSalvo.chave, pixNome: pixSalvo.nome,
+        pixCidade: pixSalvo.cidade, pixAtualizadoEm: agoraPix, updatedAt: agoraPix,
       } as any).where(eq(schema.clubSettings.id, club.id));
-      return json({ ok: true, message: "Pix do clube salvo. O atleta já vê a chave, o QR Code e o valor exato ao se inscrever em prova paga." });
+      return json({ ok: true, pix: { ...pixSalvo, salvo: true, atualizadoEm: agoraPix.toISOString() }, message: "✓ Pix salvo. O atleta já vê a chave, o QR Code e o valor exato ao se inscrever em prova paga." });
     }
     if (path === "/api/clube/competicoes" && req.method === "GET") {
       await expirarReservasPagamento().catch(() => 0);
@@ -3807,7 +3809,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       for (const r of regs) if (r.athleteId) nomesAtletas.set(r.athleteId, r.nome);
       const creditos = creditosRows.map((r) => ({ id: r.id, athleteId: r.athleteId, nome: nomesAtletas.get(r.athleteId) ?? "Atleta", tipo: r.tipo, valorCentavos: r.valorCentavos, descricao: r.descricao, createdAt: r.createdAt?.toISOString() ?? null }));
       const pagamentosPendentes = regs.filter((r) => r.pagamentoStatus === "aguardando_confirmacao").length;
-      return json({ ok: true, notificacoes, financeiro, pix: { chave: clubPix.pixChave ?? "", nome: clubPix.pixNome ?? "", cidade: clubPix.pixCidade ?? "" }, creditos, pagamentosPendentes, competicoes: comps.map((c) => ({ ...publicCompetition(c, "", true), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
+      return json({ ok: true, notificacoes, financeiro, pix: { chave: clubPix.pixChave ?? "", nome: clubPix.pixNome ?? "", cidade: clubPix.pixCidade ?? "", salvo: !!clubPix.pixChave, atualizadoEm: clubPix.pixAtualizadoEm?.toISOString() ?? null }, creditos, pagamentosPendentes, competicoes: comps.map((c) => ({ ...publicCompetition(c, "", true), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
