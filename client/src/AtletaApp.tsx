@@ -9,7 +9,7 @@ import {
   AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Crosshair,
   Download, Eye, EyeOff, FileBadge2, FileText, Fingerprint, Flag, Flame, History, Home, IdCard, KeyRound, Medal, Target,
   Image as ImageIcon, Lock, LogOut, MapPin, Route,
-  Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
+  Pencil, Plus, RefreshCw, Settings, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
   Trophy, Upload, X,
 } from "lucide-react";
 import iconeAtletaUrl from "./assets/icone-atleta.png";
@@ -233,7 +233,7 @@ function AlvoCarregando({ texto, escuro = false }: { texto: string; escuro?: boo
   );
 }
 
-function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void }) {
+function Topo({ atualizar, atualizando, sair, seguranca, ajustes }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void; ajustes?: () => void }) {
   return (
     <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628] px-2 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] text-white min-[420px]:px-3">
       <div className="mx-auto flex max-w-3xl items-center gap-1.5 min-[420px]:gap-2">
@@ -248,13 +248,19 @@ function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => vo
         </button>
         {seguranca && (
           <button type="button" onClick={seguranca} aria-label="Segurança e Face ID"
-            className="flex min-h-10 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            className="flex min-h-10 min-w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 px-1.5 min-[420px]:min-w-9 min-[420px]:px-2 text-sm font-bold">
             <Lock className="h-[18px] w-[18px]" />
+          </button>
+        )}
+        {ajustes && (
+          <button type="button" onClick={ajustes} aria-label="Ajustes"
+            className="flex min-h-10 min-w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 px-1.5 min-[420px]:min-w-9 min-[420px]:px-2 text-sm font-bold">
+            <Settings className="h-[18px] w-[18px]" />
           </button>
         )}
         {sair && (
           <button type="button" onClick={sair} aria-label="Sair"
-            className="flex min-h-10 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            className="flex min-h-10 min-w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 px-1.5 min-[420px]:min-w-9 min-[420px]:px-2 text-sm font-bold">
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         )}
@@ -1237,7 +1243,7 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir, aoProtocolar }: {
   );
 }
 
-type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "seguranca";
+type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "ajustes";
 
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const veioDeAtualizar = useVeioDeAtualizar("atleta-veio-de-atualizar");
@@ -1458,7 +1464,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       )}
       <main className="mx-auto w-full max-w-3xl px-4 pb-32">
         <Topo atualizar={atualizar} atualizando={pwa.atualizando} sair={sair}
-          seguranca={dash ? () => { setTab("seguranca"); window.scrollTo({ top: 0 }); } : undefined} />
+          seguranca={dash ? () => { setTab("ajustes"); window.scrollTo({ top: 0 }); } : undefined}
+          ajustes={dash ? () => { setTab("ajustes"); window.scrollTo({ top: 0 }); } : undefined} />
         {conteudo}
       </main>
     </div>
@@ -1607,17 +1614,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             </button>
           ))}
         </div>
-        <CartaoNotificacoes />
-        <button type="button" onClick={() => setTab("seguranca")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 text-left">
-          <Icone tom={security?.enabled ? "verde" : "ambar"}><Lock className="h-5 w-5" /></Icone>
-          <span className="min-w-0 flex-1">
-            <strong className="block font-[family-name:var(--font-display)]">Segurança e Face ID</strong>
-            <span className="text-sm text-[var(--dim)]">{security?.enabled
-              ? `Trava ativada neste aparelho${security.hasPasskey ? " com Face ID" : ""}. Tolerância de 15 minutos ao sair do aplicativo.`
-              : "Ative PIN + Face ID para proteger documentos e armas neste aparelho."}</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0" />
-        </button>
         <div className={cardCls}>
           <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Documentos pedindo atenção"
             texto="Toque num alerta para abrir o documento." />
@@ -2049,7 +2045,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         <GuiaInstalar instalado={pwa.instalado} aoInstalar={() => pwa.instalar()} />
       </section>}
 
-      {tab === "seguranca" && <section className="mt-4 space-y-4">
+      {tab === "ajustes" && <section className="mt-4 space-y-4">
+        <h2 className="flex items-center gap-2 px-1 font-[family-name:var(--font-display)] text-xl font-extrabold"><Settings className="h-6 w-6 text-amber-600" />Ajustes</h2>
+        <CartaoNotificacoes />
         <div className={cardCls}>
           <TituloSecao icone={<Lock className="h-5 w-5" />} titulo="Segurança neste aparelho"
             texto="Trava com PIN + Face ID/passkey, só neste aparelho e só no seu perfil. Ao trocar de tela, ir para segundo plano ou fechar, você tem 15 minutos de tolerância: voltou dentro desse tempo, abre direto; passou, pede Face ID ou PIN e o servidor não entrega documentos nem armas antes de desbloquear." />
