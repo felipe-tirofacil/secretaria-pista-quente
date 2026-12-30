@@ -1679,7 +1679,7 @@ const NAV_ICONS = {
 const TABS = [["inicio","🏠","Início"],["aprender","📖","Aprender"],["casa","🧹","Casa"],["artes","🎨","Artes"],["jogos","🎮","Jogos"],["premios","🏆","Prêmios"]];
 
 // ---------- Estado da tela ----------
-let role = null, S = null, tab = "inicio", day = 1;
+let role = null, parentPanel = false, S = null, tab = "inicio", day = 1;
 let heard = new Set(), matchSel = null, matchDone = new Set(), sentencePicked = [], sentenceTiles = [];
 let histFeedback = "", wordDraft = "";
 let photoDrafts = {}; // chave -> dataUrl reduzida
@@ -2430,7 +2430,7 @@ function resetDayEphemeral() {
 }
 async function refresh() {
   const data = await api("/api/state");
-  role = data.role; S = data.state; applySoundSetting();
+  role = data.role; parentPanel = Boolean(data.parentPanel); S = data.state; applySoundSetting();
   if (day > S.unlockedDay) day = S.unlockedDay;
   try {
     if (S.lastUnlockedDay && localStorage.getItem("ultimoDiaLiberado") !== String(S.lastUnlockedDay)) {
@@ -2577,11 +2577,16 @@ async function doLogin() {
     toast(role === "parent" ? "Olá! Painel do pai liberado no botão de engrenagem." : "Que bom te ver! Vamos explorar? 🌟");
   } catch (e) { toast(e.message); }
 }
+async function closeParentPanel() {
+  try { await post("/api/panel-logout"); } catch {}
+  parentPanel = false; closeModal(); await refresh(); renderApp();
+  toast("Painel fechado. Você continua como " + (role === "parent" ? "pai/mãe" : "criança") + ".");
+}
 async function doLogout() {
   krStopRace();
   musicMode = null; stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop();
   try { await post("/api/logout"); } catch {}
-  role = null; S = null; loginRole = "child"; renderLogin();
+  role = null; parentPanel = false; S = null; loginRole = "child"; renderLogin();
 }
 
 // ---------- Estrutura do app ----------
@@ -2595,7 +2600,7 @@ function renderApp() {
     <div class="who"><b>${name}</b><span>${role === "parent" ? "Você entrou como pai" : "Minha página de aventuras"}</span></div>
     <span class="pill" title="Estrelas">⭐ ${S.stars}</span>
     <span class="pill" title="Moedas">🪙 ${S.coins}</span>
-    ${role === "parent"
+    ${(role === "parent" || parentPanel)
       ? `<button class="icon-btn" title="Painel do pai" onclick="openParent()">⚙️</button>`
       : `<button class="icon-btn" title="Área do pai" onclick="openParentLogin()">🔑</button>`}
     <button class="icon-btn" title="Sair" onclick="doLogout()">🚪</button>`;
@@ -2675,7 +2680,7 @@ function viewHome() {
   return `
   <section class="hero">
     <img class="hero-img" src="/coruja-exploradora.webp" alt="Corujinha exploradora com estrela dourada sobre ilhas flutuantes">
-    <button class="lock" title="Painel do pai" aria-label="Painel do pai" onclick="${role === "parent" ? "openParent()" : "openParentLogin()"}">🔒</button>
+    <button class="lock" title="Painel do pai" aria-label="Painel do pai" onclick="${(role === "parent" || parentPanel) ? "openParent()" : "openParentLogin()"}">🔒</button>
     <div class="shade">
       <h2>Olá, ${name}!</h2>
       <p>${doneCount === rows.length ? "Você completou as missões deste mundo!" : `Sua missão de hoje é no mundo ${esc(d.name)}.`}</p>
@@ -7491,7 +7496,7 @@ async function loginAsParent(btn) {
   if (!code) return ppSetNotice("error", "Digite a senha do pai.");
   if (btn) { btn.disabled = true; btn.textContent = "Entrando…"; }
   try {
-    await post("/api/login", { role: "parent", code });
+    await post("/api/login", { role: "parent", code, panelOnly: true }); parentPanel = true;
     await refresh(); ppDraft = null; ppNotice = null;
     closeModal(); renderApp(); openParent();
   } catch (e) {
@@ -7559,7 +7564,7 @@ function ppAccordion(openIndex = -1) {
   });
 }
 function openParent(keepDraft = false) {
-  if (role !== "parent") return openParentLogin();
+  if (!parentPanel && role !== "parent") return openParentLogin();
   const ppOpenIndex = ppOpenSectionIndex(); // -1 ao abrir o painel: tudo fechado
   if (!keepDraft || !ppDraft) ppInitDraft();
   const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", korean: "🇰🇷 Coreano", history: "🇧🇷 História", word: "✨ Palavra culta", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏖️ Cabo Frio", game: "🎮 Jogos" };
@@ -7828,7 +7833,7 @@ function openParent(keepDraft = false) {
     <p class="muted" style="font-weight:600">Esta página controla o que acontece dentro dela: missões curtas, sem anúncios, sem chat e sem links para fora. Para limitar o aparelho inteiro (outros aplicativos e horários), combine com o controle dos pais do celular: Family Link, no Android, ou Tempo de Uso, no iPhone.</p>
   </div>
 
-  <p></p><button class="btn big soft" onclick="closeModal()">Fechar painel</button>
+  <p></p><button class="btn big soft" onclick="closeParentPanel()">Fechar painel e voltar</button>
   <p></p><button class="btn big pink" onclick="closeModal();doLogout()">Sair da página</button>`);
   ppAccordion(ppOpenIndex); ppLoadParentAvatar();
 }
