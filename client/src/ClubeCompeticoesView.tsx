@@ -371,7 +371,7 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
       {modo === "lancamentos" && <div className="mt-6">
         <h3 className="font-extrabold">Competições cadastradas</h3>
         {compsQ.isLoading && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
-        {!compsQ.isLoading && competicoes.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição nova cadastrada. A campanha mensal e o Chá de Fraldas continuam nas ferramentas próprias.</p>}
+        {!compsQ.isLoading && competicoes.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição nova cadastrada.</p>}
         {!compsQ.isLoading && competicoes.length > 0 && ativas.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição ativa. As já realizadas ficam em Competições executadas.</p>}
         <div className="mt-3 space-y-2">{ativas.map((c) => (
           <button key={c.id} onClick={() => setSelected(c.id)} className={`w-full rounded-2xl border p-4 text-left ${comp?.id === c.id ? "border-[var(--brand-orange)]" : "border-[var(--border)]"}`}>
