@@ -1560,19 +1560,19 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
   return molde(
     <>
-      <section className="mt-5 overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-xl">
-        <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
-        <div className="p-6">
-          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
-          <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
-          <label className="mt-3 block">
-            <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300"><MapPin className="h-4 w-4" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
+      <section className="mt-4 overflow-hidden rounded-[20px] bg-[#0b2239] text-center text-white shadow-lg">
+        <div className="h-0.5 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="px-4 py-3.5">
+          <p className="flex items-center justify-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300"><Crosshair className="h-3.5 w-3.5" />Aplicativo do atleta</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
+          <label className="mt-2.5 block">
+            <span className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300"><MapPin className="h-3.5 w-3.5" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
             <select aria-label="Selecionar clube" value={clubeAtual?.subscriberEmail ?? ""}
               onChange={(e) => selecionarClube(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 pr-9 text-[13px] font-bold leading-tight text-white outline-none focus:border-amber-300 sm:text-base">
+              className="mt-1 min-h-10 w-full rounded-lg border border-white/25 bg-white/10 px-2 py-2 pr-7 text-center text-[11px] font-bold leading-tight tracking-tight text-white outline-none focus:border-amber-300 sm:text-sm">
               {clubesConta.map((c: any) => <option key={c.subscriberEmail} value={c.subscriberEmail} className="text-slate-900">{c.nome}</option>)}
             </select>
-            <span className="mt-1.5 block text-xs font-semibold text-white/70">Competições e histórico são deste clube. Documentos e armas são da sua conta e valem para todos.</span>
+            <span className="mt-1.5 block text-[11px] font-semibold leading-snug text-white/70">Competições e histórico deste clube.<br />Documentos e armas valem para todos.</span>
           </label>
         </div>
       </section>
