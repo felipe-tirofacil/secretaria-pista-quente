@@ -2040,7 +2040,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         const ativas = competitions.filter((c: any) => c.status !== "encerrada");
         const encerradas = competitions.filter((c: any) => c.status === "encerrada");
         return <>{ativas.map(renderProva)}
-          {encerradas.length > 0 && <button type="button" onClick={() => setEncerradasAbertas(!encerradasAbertas)} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-left text-sm font-extrabold">Competições encerradas ({encerradas.length}) <span className="float-right">{encerradasAbertas ? "▾" : "▸"}</span></button>}
+          {encerradas.length > 0 && <button type="button" aria-expanded={encerradasAbertas} onClick={() => setEncerradasAbertas(!encerradasAbertas)} className="flex w-full items-center gap-2 rounded-2xl border border-amber-400/70 bg-gradient-to-r from-[#0b2239] to-[#12365c] px-4 py-2.5 text-left text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(11,34,57,0.28)]"><Trophy aria-hidden className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.2} /><span className="min-w-0 flex-1">Competições encerradas ({encerradas.length})</span><span aria-hidden className="shrink-0 text-amber-300">{encerradasAbertas ? "▾" : "▸"}</span></button>}
           {encerradasAbertas && encerradas.map(renderProva)}</>;
         })()}
         {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto={`Quando ${clubeAtual?.nome ?? "o clube"} publicar uma prova, ela aparece aqui para inscrição.`} /></div>}
