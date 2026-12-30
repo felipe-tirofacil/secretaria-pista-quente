@@ -56,6 +56,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
   const atletasQ = useQuery({ queryKey: ["clube-atletas"], queryFn: () => api.listClubeAtletas(), enabled: !!open });
+  const pedidosQ = useQuery({ queryKey: ["clube-pedidos-cadastro"], queryFn: () => api.listPedidosCadastroAtletas(), enabled: !!open });
+  const pedidosCadastro: any[] = pedidosQ.data?.pedidos ?? [];
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
   const notif = compsQ.data?.notificacoes as { atletasVinculados: number; comNotificacoes: number; aparelhos: number } | undefined;
@@ -84,7 +86,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR Code — Cadastro de atletas</title><style>body{font-family:Arial,sans-serif;text-align:center;color:#0b2239;margin:40px}h1{font-size:34px;margin:0 0 8px}p{font-size:20px;margin:8px 0}img{width:520px;max-width:90vw;height:auto;margin:24px auto;display:block}.link{font-size:13px;word-break:break-all;color:#444}</style></head><body><h1>Cadastro de atletas</h1><p>Aponte a câmera do celular para o QR Code</p><p>e entre no aplicativo do atleta do clube.</p><img src="${qrDataUrl}" alt="QR Code de cadastro dos atletas"><p class="link">${inviteUrl}</p><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`);
     w.document.close();
   }
-  function invalidar() { qc.invalidateQueries({ queryKey: ["clube-competicoes"] }); qc.invalidateQueries({ queryKey: ["clube-atletas"] }); }
+  function invalidar() { qc.invalidateQueries({ queryKey: ["clube-competicoes"] }); qc.invalidateQueries({ queryKey: ["clube-atletas"] }); qc.invalidateQueries({ queryKey: ["clube-pedidos-cadastro"] }); }
   function tratar(res: any, okMsg: string) {
     if (!res?.ok) { setErro(res?.message || "Não foi possível concluir."); return; }
     setErro(""); setMsg(okMsg); invalidar();
@@ -103,6 +105,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     },
     onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT."),
   });
+  const decidirPedido = useMutation({ mutationFn: ({ id, acao }: any) => api.decidirPedidoCadastroAtleta(id, acao), onSuccess: (r: any) => tratar(r, r?.message || "Pedido respondido.") });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
     (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
     + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : textoAviso(r?.aviso))) });
@@ -186,6 +189,43 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           </div>
         </div>
         <p className="mt-2 text-xs text-white/70">{atletasQ.data?.atletas?.length ?? 0} atleta(s) vinculado(s) a este clube.</p>
+      </div>
+
+
+      <div className="mt-5 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/20">
+        <h3 className="font-extrabold">Pedidos de alteração de cadastro dos atletas</h3>
+        <p className="mt-1 text-sm text-[var(--dim)]">O atleta editou os dados no aplicativo, mas nada muda até você aprovar. Confira antes e depois, campo a campo. Negar mantém os dados atuais. Documentos privados do atleta não aparecem aqui.</p>
+        {pedidosQ.isLoading && <p className="mt-2 text-sm">Carregando pedidos…</p>}
+        {!pedidosQ.isLoading && pedidosCadastro.length === 0 && <p className="mt-2 text-sm font-semibold">Nenhum pedido de alteração.</p>}
+        <div className="mt-3 space-y-3">
+          {pedidosCadastro.map((pedido: any) => {
+            const campos = [["Nome", pedido.antes?.nome, pedido.depois?.nome], ["WhatsApp", pedido.antes?.whatsapp, pedido.depois?.whatsapp], ["E-mail", pedido.antes?.email, pedido.depois?.email]].filter(([, a, d]) => a !== d);
+            return (
+              <article key={pedido.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="flex-1">{pedido.antes?.nome || "Atleta"}</strong>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase ${pedido.status === "pendente" ? "bg-amber-100 text-amber-800" : pedido.status === "aprovado" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                    {pedido.status === "pendente" ? "Aguardando você" : pedido.status === "aprovado" ? "Aprovado" : "Negado"}
+                  </span>
+                </div>
+                <div className="mt-3 overflow-hidden rounded-xl border border-[var(--border)] text-sm">
+                  <div className="grid grid-cols-[86px_1fr_1fr] bg-[var(--bg)] px-3 py-2 font-extrabold"><span>Campo</span><span>Antes</span><span>Depois</span></div>
+                  {campos.map(([titulo, antes, depois]: any) => (
+                    <div key={titulo} className="grid grid-cols-[86px_1fr_1fr] gap-2 border-t border-[var(--border)] px-3 py-2">
+                      <strong>{titulo}</strong><span className="break-all line-through opacity-60">{antes || "—"}</span><span className="break-all font-bold">{depois || "—"}</span>
+                    </div>
+                  ))}
+                </div>
+                {pedido.status === "pendente" && (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button type="button" className={btnCls} disabled={decidirPedido.isPending} onClick={() => decidirPedido.mutate({ id: pedido.id, acao: "aprovar" })}>Aprovar e aplicar</button>
+                    <button type="button" className={btnSecCls} disabled={decidirPedido.isPending} onClick={() => decidirPedido.mutate({ id: pedido.id, acao: "negar" })}>Negar e manter</button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
       </div>
 
       <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>

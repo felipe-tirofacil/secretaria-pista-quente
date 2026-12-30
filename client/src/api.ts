@@ -501,6 +501,8 @@ export const api = {
   // --- Clube de Tiro — Competições e aplicativo do atleta (27/12/2026) ---
   getClubeAtletasLink: async () => get("/api/clube/atletas/link"),
   listClubeAtletas: async () => get("/api/clube/atletas"),
+  listPedidosCadastroAtletas: async () => get("/api/clube/atletas/pedidos-cadastro"),
+  decidirPedidoCadastroAtleta: (id: number, acao: string) => post(`/api/clube/atletas/pedidos-cadastro/${id}/${acao}`, {}),
   listClubeCompeticoes: async () => get("/api/clube/competicoes"),
   createClubeCompeticao: (args: Record<string, unknown>) => post("/api/clube/competicoes", args),
   clubeCompeticaoAcao: (id: number, acao: string) => post(`/api/clube/competicoes/${id}/${acao}`, {}),

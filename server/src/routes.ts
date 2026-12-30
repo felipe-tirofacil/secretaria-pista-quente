@@ -159,9 +159,10 @@ import {
   verificarRegistroPasskey, type AthleteSessionRow,
 } from "./atletaSeguranca";
 import {
-  contagemPushClube, estadoPushAtleta, notificarNovaCompeticao, notificarRankingPublicado,
+  contagemPushClube, estadoPushAtleta, notificarAtletas, notificarNovaCompeticao, notificarRankingPublicado,
   notificarTeste, pushPublicKey, removerAssinaturaPush, salvarAssinaturaPush,
 } from "./atletaPush";
+import { criarPedidoCadastro, decidirPedidoCadastro, publicPedido } from "./atletaCadastro";
 import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
@@ -3313,6 +3314,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    if (path === "/api/atleta/cadastro/pedido" && req.method === "POST") {
+      const b = await bodyJson(req);
+      try {
+        await criarPedidoCadastro(athlete, String(b.subscriberEmail ?? ""), b);
+        return json({ ok: true, message: "Pedido enviado para a Secretaria do clube. Seus dados só mudam depois da aprovação.", ...(await athleteDashboard(athlete)) });
+      } catch (e: any) { return json({ ok: false, message: e?.message || "Não foi possível enviar o pedido." }, 400); }
+    }
     // Teste de notificação: só diz que funcionou se o serviço de
     // push aceitou para pelo menos um aparelho da conta.
     if (path === "/api/atleta/notificacoes/teste" && req.method === "POST") {
@@ -3517,6 +3525,25 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       // O clube não vê documentos privados do atleta: só nome e
       // WhatsApp, o necessário para selecionar/inscrever na prova.
       return json({ ok: true, atletas: athletes.map((a) => ({ id: a.id, nome: a.nome, whatsapp: a.whatsapp })) });
+    }
+    if (path === "/api/clube/atletas/pedidos-cadastro" && req.method === "GET") {
+      const pedidos = await db.select().from(schema.athleteProfileChangeRequests)
+        .where(eq(schema.athleteProfileChangeRequests.subscriberEmail, auth.email))
+        .orderBy(desc(schema.athleteProfileChangeRequests.createdAt)).limit(50);
+      return json({ ok: true, pedidos: pedidos.map((x) => publicPedido(x)) });
+    }
+    const pedidoAcao = path.match(/^\/api\/clube\/atletas\/pedidos-cadastro\/(\d+)\/(aprovar|negar)$/);
+    if (pedidoAcao && req.method === "POST") {
+      try {
+        const row = await decidirPedidoCadastro(Number(pedidoAcao[1]), auth.email, pedidoAcao[2] === "aprovar");
+        const aprovado = row.status === "aprovado";
+        await notificarAtletas(`cadastro-pedido-${row.id}-${row.status}`, new Map([[row.athleteId, {
+          title: aprovado ? "✅ Cadastro atualizado" : "Cadastro mantido",
+          body: aprovado ? "A Secretaria aprovou a alteração dos seus dados." : "A Secretaria não aprovou a alteração. Seus dados continuam como estavam.",
+          url: "/atleta", tag: `cadastro-pedido-${row.id}`,
+        }]])).catch(() => {});
+        return json({ ok: true, pedido: publicPedido(row), message: aprovado ? "Alteração aprovada e aplicada no cadastro do atleta." : "Pedido negado. Os dados do atleta foram mantidos." });
+      } catch (e: any) { return json({ ok: false, message: e?.message || "Não foi possível responder o pedido." }, 400); }
     }
     if (path === "/api/clube/competicoes" && req.method === "GET") {
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));

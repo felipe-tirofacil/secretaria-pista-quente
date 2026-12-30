@@ -574,6 +574,49 @@ function CartaoNotificacoes() {
   );
 }
 
+
+// Dados do cadastro em Ajustes (30/12/2026): atleta edita, mas nada
+// muda até a Secretaria do clube aprovar comparando antes/depois.
+function CadastroAjustes({ athlete, clube, pedidos, mutate }: { athlete: any; clube: any; pedidos: any[]; mutate: any }) {
+  const [nome, setNome] = useState(athlete?.nome ?? "");
+  const [whatsapp, setWhatsapp] = useState(athlete?.whatsapp ?? "");
+  const [email, setEmail] = useState(athlete?.email ?? "");
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => { setNome(athlete?.nome ?? ""); setWhatsapp(athlete?.whatsapp ?? ""); setEmail(athlete?.email ?? ""); }, [athlete?.nome, athlete?.whatsapp, athlete?.email]);
+  const pendente = pedidos.find((x) => x.status === "pendente");
+  const ultimo = pedidos[0];
+  const rotulo = (st: string) => st === "pendente" ? "Aguardando a Secretaria" : st === "aprovado" ? "Aprovado e aplicado" : "Negado — dados mantidos";
+  const linha = (titulo: string, antes: string, depois: string) => antes === depois ? null : (
+    <p key={titulo} className="text-sm leading-snug"><strong>{titulo}:</strong> <span className="line-through opacity-60">{antes || "—"}</span> → <strong>{depois || "—"}</strong></p>
+  );
+  return (
+    <section className={cardCls}>
+      <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Dados do cadastro"
+        texto={`Edite e envie para a Secretaria${clube?.nome ? ` do ${clube.nome}` : " do clube"} autorizar. Seus dados só mudam depois da aprovação.`} />
+      {ultimo && (
+        <div className={`mt-4 rounded-2xl p-4 ${ultimo.status === "pendente" ? "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100" : ultimo.status === "aprovado" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-200"}`}>
+          <p className="font-[family-name:var(--font-display)] font-extrabold">{rotulo(ultimo.status)}</p>
+          <div className="mt-1.5 space-y-1">
+            {linha("Nome", ultimo.antes?.nome ?? "", ultimo.depois?.nome ?? "")}
+            {linha("WhatsApp", ultimo.antes?.whatsapp ?? "", ultimo.depois?.whatsapp ?? "")}
+            {linha("E-mail", ultimo.antes?.email ?? "", ultimo.depois?.email ?? "")}
+          </div>
+        </div>
+      )}
+      <div className="mt-4 space-y-3">
+        <Campo rotulo="Nome completo"><input className={inputCls} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></Campo>
+        <Campo rotulo="WhatsApp com DDD"><input className={inputCls} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" autoComplete="tel" /></Campo>
+        <Campo rotulo="E-mail"><input className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" /></Campo>
+        <button type="button" className={btnCls} disabled={enviando || !!pendente || !clube}
+          onClick={async () => { setEnviando(true); await mutate("/api/atleta/cadastro/pedido", { subscriberEmail: clube?.subscriberEmail, nome, whatsapp, email }, "Pedido enviado para a Secretaria do clube. Seus dados só mudam depois da aprovação."); setEnviando(false); }}>
+          <Pencil className="h-5 w-5" />{pendente ? "Aguardando a Secretaria" : enviando ? "Enviando…" : "Enviar para a Secretaria aprovar"}
+        </button>
+        {!clube && <p className="text-sm text-[var(--dim)]">Vincule um clube pelo link dele para pedir alteração.</p>}
+      </div>
+    </section>
+  );
+}
+
 // --- Guia de instalação na tela inicial -------------------------------
 function GuiaInstalar({ instalado, aoInstalar }: {
   instalado: boolean; aoInstalar: () => Promise<string>;
@@ -2047,6 +2090,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "ajustes" && <section className="mt-4 space-y-4">
         <h2 className="flex items-center gap-2 px-1 font-[family-name:var(--font-display)] text-xl font-extrabold"><Settings className="h-6 w-6 text-amber-600" />Ajustes</h2>
+        <CadastroAjustes athlete={dash.athlete} clube={clubeAtual} pedidos={dash.cadastroPedidos ?? []} mutate={mutate} />
         <CartaoNotificacoes />
         <div className={cardCls}>
           <TituloSecao icone={<Lock className="h-5 w-5" />} titulo="Segurança neste aparelho"

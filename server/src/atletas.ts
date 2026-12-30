@@ -8,6 +8,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { getDb } from "./db";
+import { pedidosDoAtleta } from "./atletaCadastro";
 import * as schema from "./schema";
 import { checkPassword, hashPassword, randomToken } from "./auth";
 import { diasParaVencer } from "./documentos";
@@ -156,7 +157,7 @@ export async function athleteDashboard(athlete: AthleteRow) {
     for (const rows of porCategoria.values()) rows.forEach((r, i) => colocacaoPorInscricao.set(r.id, { colocacao: i + 1, totalCategoria: rows.length }));
   }
   return {
-    athlete: publicAthlete(athlete), clubs,
+    athlete: publicAthlete(athlete), clubs, cadastroPedidos: await pedidosDoAtleta(athlete.id),
     weapons: weapons.map(publicWeapon),
     documents: documents.map(publicDocument),
     alerts: documents.map(publicDocument).filter((d) => d.alerta.nivel),

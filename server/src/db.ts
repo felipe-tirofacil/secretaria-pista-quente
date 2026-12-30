@@ -352,6 +352,13 @@ CREATE TABLE IF NOT EXISTS athlete_club_memberships (
   subscriber_email TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS athlete_club_membership_unique ON athlete_club_memberships (athlete_id, subscriber_email);
 CREATE INDEX IF NOT EXISTS athlete_club_subscriber_idx ON athlete_club_memberships (subscriber_email);
+CREATE TABLE IF NOT EXISTS athlete_profile_change_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  subscriber_email TEXT NOT NULL, antes_json TEXT NOT NULL DEFAULT '{}',
+  depois_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'pendente',
+  decided_by TEXT NOT NULL DEFAULT '', decided_at INTEGER, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS athlete_profile_change_athlete_idx ON athlete_profile_change_requests (athlete_id);
+CREATE INDEX IF NOT EXISTS athlete_profile_change_club_idx ON athlete_profile_change_requests (subscriber_email, status);
 CREATE TABLE IF NOT EXISTS athlete_weapons (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   categoria TEXT NOT NULL, especificacao TEXT NOT NULL DEFAULT '', calibre TEXT NOT NULL DEFAULT '',

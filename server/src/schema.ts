@@ -1234,6 +1234,21 @@ export const clubCompetitionRegistrations = sqliteTable("club_competition_regist
   index("club_registrations_subscriber_idx").on(t.subscriberEmail),
 ]);
 
+// Pedido de alteração de cadastro (30/12/2026): atleta edita em
+// Ajustes, nada muda até a Secretaria do clube aprovar comparando
+// antes/depois. Negar mantém os dados atuais.
+export const athleteProfileChangeRequests = sqliteTable("athlete_profile_change_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  subscriberEmail: text("subscriber_email").notNull(),
+  antesJson: text("antes_json").notNull().default("{}"),
+  depoisJson: text("depois_json").notNull().default("{}"),
+  status: text("status", { enum: ["pendente", "aprovado", "negado"] }).notNull().default("pendente"),
+  decidedBy: text("decided_by").notNull().default(""),
+  decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("athlete_profile_change_athlete_idx").on(t.athleteId), index("athlete_profile_change_club_idx").on(t.subscriberEmail, t.status)]);
+
 // Notificações Web Push do aplicativo do atleta (29/12/2026, pedido
 // de Felipe): opt-in por aparelho, aviso de competição nova do clube
 // vinculado e de ranking publicado, com posição personalizada para
