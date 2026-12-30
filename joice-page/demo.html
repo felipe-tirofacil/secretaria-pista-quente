@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atende Fácil — Demonstração</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f4f1e8;color:#17352c}
+button{font:inherit;cursor:pointer}.app{max-width:520px;margin:auto;min-height:100vh;background:#fbfaf5;box-shadow:0 0 40px #17352c18;padding-bottom:92px}
+.top{background:linear-gradient(145deg,#123c31,#1d5a49);color:#fff;padding:24px 20px 22px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.top:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #d8b96a55;border-radius:50%;right:-90px;top:-110px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff05}
+.brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}.logo{width:54px;height:54px;border:1px solid #d8b96a;border-radius:50%;display:grid;place-items:center;font-family:Georgia,serif;font-size:22px;color:#ecd28a;background:#ffffff10}
+.brand small{letter-spacing:.18em;text-transform:uppercase;color:#cfe2d8;font-size:10px}.brand h1{font-family:Georgia,serif;font-weight:500;font-size:25px;margin:2px 0}.brand p{margin:0;color:#d9e8df;font-size:13px}
+.demo{margin-top:17px;display:inline-flex;gap:7px;align-items:center;background:#fff3cf;color:#6d5510;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;position:relative;z-index:1}
+main{padding:18px 16px}.hello{font-family:Georgia,serif;font-size:27px;margin:2px 0 4px}.sub{color:#68776f;margin:0 0 16px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.card{background:#fff;border:1px solid #e7dfcb;border-radius:19px;padding:16px;box-shadow:0 7px 22px #17352c0b}
+.metric small{color:#718078;text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:800}.metric b{display:block;font-size:27px;margin:5px 0 2px}.metric span{font-size:12px;color:#5d7a6d}.gold{color:#a9822d}.green{color:#247052}
+h2{font-family:Georgia,serif;font-weight:500;font-size:22px;margin:24px 0 11px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{font-size:11px;font-weight:800;border-radius:999px;padding:5px 8px;background:#e8f3ec;color:#247052;white-space:nowrap}.pill.warn{background:#fff1cf;color:#8a6410}.pill.soft{background:#eef1ed;color:#5f6f67}
+.list{display:grid;gap:10px}.item{background:#fff;border:1px solid #e7dfcb;border-radius:17px;padding:13px;display:flex;gap:12px;align-items:center}
+.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#e7f0e9;color:#1d5a49;font-weight:800;flex:none;border:1px solid #d8b96a66}
+.item h3{margin:0 0 3px;font-size:15px}.item p{margin:0;color:#718078;font-size:12.5px;line-height:1.35}.grow{flex:1;min-width:0}.time{font-weight:800;color:#1d5a49}
+.bar{height:9px;background:#edf0e9;border-radius:99px;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2d7a5d,#d8b96a);border-radius:99px}
+.chart{display:flex;align-items:end;gap:8px;height:150px;padding:16px 4px 0;border-bottom:1px solid #e3ddca}.col{flex:1;text-align:center;color:#718078;font-size:10px}.col i{display:block;margin:0 auto 7px;width:72%;border-radius:8px 8px 2px 2px;background:linear-gradient(#2d7a5d,#174c3c)}.col:nth-child(6) i{background:linear-gradient(#e2c476,#b98f35)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:11px 2px;border-bottom:1px solid #eee7d6;text-align:left}td:last-child,th:last-child{text-align:right}.pos{color:#247052;font-weight:800}.neg{color:#a65345;font-weight:800}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.cal span{padding:9px 0;border-radius:10px;background:#f1efe7;font-size:12px}.cal .done{background:#dcefe2;color:#1d5a49;font-weight:800}.cal .miss{background:#fff1cf;color:#8a6410;font-weight:800}.cal .head{background:none;color:#8a968f;font-weight:800}
+.note{background:#eef6f0;border:1px solid #cfe3d5;color:#285846;border-radius:16px;padding:14px;font-size:13px;line-height:1.45}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);background:#fffffff2;backdrop-filter:blur(14px);border-top:1px solid #e7dfcb;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.nav button{border:0;background:none;color:#718078;font-size:10.5px;font-weight:700;padding:5px 1px;border-radius:12px}.nav b{display:block;font-size:19px;line-height:1.15}.nav .on{color:#1d5a49;background:#e9f3ec}
+.hidden{display:none}.search{width:100%;border:1px solid #ded4ba;background:#fff;border-radius:14px;padding:13px 14px;font-size:14px;margin-bottom:12px;color:#17352c}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:#68776f;margin-top:12px}
+@media(min-width:700px){.app{margin:24px auto;border-radius:30px;overflow:hidden}.nav{bottom:24px;border-radius:0 0 30px 30px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div class="brand"><div class="logo">MV</div><div><small>Clínica de fisioterapia</small><h1>Movimento &amp; Vida</h1><p>Dra. Marina Valente · CREFITO demonstrativo</p></div></div>
+  <div class="demo">● Demonstração · pacientes e valores fictícios</div>
+</header>
+<main id="conteudo"></main>
+<nav class="nav" id="nav"></nav>
+</div>
+<script>
+const pacientes=[
+["Ana Beatriz Lima","Pilates clínico","Seg · Qua · Sex · 07:00","Pago",92,"AL"],
+["Carlos Eduardo Prado","Reabilitação de joelho","Ter · Qui · 08:00","Pago",88,"CP"],
+["Fernanda Rocha","Coluna e postura","Seg · Qua · 09:00","Vence em 3 dias",95,"FR"],
+["José Martins","Fortalecimento funcional","Ter · Qui · Sex · 10:00","Pago",84,"JM"],
+["Mariana Costa","Pós-operatório de ombro","Seg · Qua · Sex · 11:00","Pago",90,"MC"],
+["Roberto Almeida","Mobilidade e equilíbrio","Ter · Qui · 14:00","Pago",86,"RA"],
+["Luciana Ferreira","Pilates clínico","Seg · Qua · 15:00","Pendente",78,"LF"],
+["Paulo Henrique Santos","Reabilitação esportiva","Ter · Qui · Sex · 16:00","Pago",94,"PS"],
+["Camila Duarte","Gestante · Pilates","Seg · Qua · Sex · 17:00","Pago",97,"CD"],
+["Ricardo Nogueira","Dor lombar","Ter · Qui · 18:00","Pago",82,"RN"],
+["Juliana Mendes","Reabilitação de tornozelo","Seg · Qua · 19:00","Pago",89,"JM"],
+["Sérgio Barbosa","Condicionamento terapêutico","Ter · Sex · 20:00","Vence em 5 dias",81,"SB"]];
+const agenda=[["07:00","Ana Beatriz Lima","Pilates clínico","Confirmada"],["08:00","Carlos Eduardo Prado","Reabilitação de joelho","Confirmada"],["09:00","Fernanda Rocha","Coluna e postura","Confirmada"],["10:00","José Martins","Fortalecimento funcional","Aguardando"],["11:00","Mariana Costa","Pós-operatório de ombro","Confirmada"],["14:00","Roberto Almeida","Mobilidade e equilíbrio","Confirmada"],["15:00","Luciana Ferreira","Pilates clínico","Confirmada"],["16:00","Paulo Henrique Santos","Reabilitação esportiva","Confirmada"]];
+const financeiro=[["Mensalidades recebidas","R$ 14.280,00","pos"],["Avaliações fisioterapêuticas","R$ 2.400,00","pos"],["Sessões avulsas","R$ 1.770,00","pos"],["Aluguel da clínica","− R$ 2.800,00","neg"],["Materiais e manutenção","− R$ 642,50","neg"],["Energia, internet e limpeza","− R$ 918,20","neg"]];
+const abas=[["inicio","⌂","Início"],["pacientes","♡","Pacientes"],["agenda","▦","Agenda"],["evolucao","↗","Evolução"],["financeiro","◈","Financeiro"]];
+let aba=new URLSearchParams(location.search).get("aba")||"inicio";
+if(!abas.some(a=>a[0]===aba))aba="inicio";
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function nav(){document.querySelector("#nav").innerHTML=abas.map(a=>`<button class="${aba===a[0]?"on":""}" onclick="ir('${a[0]}')"><b>${a[1]}</b>${a[2]}</button>`).join("")}
+function ir(a){aba=a;history.replaceState(null,"","?aba="+a);render();scrollTo(0,0)}
+function inicio(){return `<h2 class="hello">Bom dia, Marina 🌿</h2><p class="sub">Quarta-feira, 30 de dezembro · 8 atendimentos hoje</p>
+<div class="grid">
+<div class="card metric"><small>Pacientes ativos</small><b>42</b><span>+6 neste mês</span></div>
+<div class="card metric"><small>Receita de dezembro</small><b>R$ 18.450</b><span>+18% sobre novembro</span></div>
+<div class="card metric"><small>Presença média</small><b>91%</b><span>Últimos 30 dias</span></div>
+<div class="card metric"><small>A receber</small><b class="gold">R$ 2.340</b><span>5 mensalidades</span></div></div>
+<h2>Próximos atendimentos</h2><div class="list">${agenda.slice(0,4).map(a=>itemAgenda(a)).join("")}</div>
+<h2>Precisa da sua atenção</h2><div class="list">
+<div class="item"><div class="avatar">FR</div><div class="grow"><h3>Fernanda Rocha</h3><p>Mensalidade vence em 3 dias</p></div><span class="pill warn">Cobrar</span></div>
+<div class="item"><div class="avatar">MC</div><div class="grow"><h3>Mariana Costa</h3><p>Reavaliação do ombro marcada para sexta</p></div><span class="pill">Avaliar</span></div>
+<div class="item"><div class="avatar">LF</div><div class="grow"><h3>Luciana Ferreira</h3><p>2 faltas seguidas · enviar mensagem</p></div><span class="pill warn">Contato</span></div></div>`}
+function itemAgenda(a){return `<div class="item"><div class="time">${a[0]}</div><div class="grow"><h3>${a[1]}</h3><p>${a[2]} · 50 min</p></div><span class="pill ${a[3]==="Confirmada"?"":"warn"}">${a[3]}</span></div>`}
+function pacientesView(){return `<h2 class="hello">Pacientes</h2><p class="sub">42 ativos · 12 exibidos nesta demonstração</p><input class="search" placeholder="Buscar paciente..." oninput="filtrar(this.value)"><div class="list" id="lista">${pacientes.map(p=>`<div class="item paciente" data-nome="${esc(p[0].toLowerCase())}"><div class="avatar">${p[5]}</div><div class="grow"><h3>${p[0]}</h3><p>${p[1]}<br>${p[2]}</p><div class="bar"><i style="width:${p[4]}%"></i></div></div><span class="pill ${p[3]==="Pago"?"":"warn"}">${p[3]}</span></div>`).join("")}</div>`}
+function filtrar(q){document.querySelectorAll(".paciente").forEach(e=>e.classList.toggle("hidden",!e.dataset.nome.includes(q.toLowerCase())))}
+function agendaView(){return `<h2 class="hello">Agenda de hoje</h2><p class="sub">Quarta-feira, 30 de dezembro · 8 atendimentos</p><div class="note"><b>Dia quase cheio:</b> 7 horários confirmados e 1 aguardando confirmação.</div><h2>Horários</h2><div class="list">${agenda.map(itemAgenda).join("")}</div><h2>Resumo da semana</h2><div class="grid"><div class="card metric"><small>Sessões</small><b>38</b><span>Seg a sex</span></div><div class="card metric"><small>Confirmações</small><b>94%</b><span>36 de 38</span></div></div>`}
+function evolucao(){const dias=["S","T","Q","Q","S","S","D"];let cal=dias.map(d=>`<span class="head">${d}</span>`).join("");for(let i=1;i<=31;i++){const cls=[3,10,17].includes(i)?"miss":(i<=30&&![6,7,13,14,20,21,27,28].includes(i)?"done":"");cal+=`<span class="${cls}">${i}</span>`}
+return `<h2 class="hello">Evolução</h2><p class="sub">Mariana Costa · pós-operatório de ombro</p>
+<div class="card"><div class="row"><div><small class="gold"><b>AMPLITUDE DO OMBRO</b></small><h2 style="margin:4px 0">82° → 146°</h2></div><span class="pill">+78%</span></div>
+<svg viewBox="0 0 320 130" width="100%" height="145"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d7a5d" stop-opacity=".28"/><stop offset="1" stop-color="#2d7a5d" stop-opacity="0"/></linearGradient></defs><path d="M15 112 C70 104 92 88 135 76 S225 42 305 18 L305 122 L15 122Z" fill="url(#g)"/><path d="M15 112 C70 104 92 88 135 76 S225 42 305 18" fill="none" stroke="#247052" stroke-width="4" stroke-linecap="round"/><circle cx="305" cy="18" r="6" fill="#d8b96a"/></svg>
+<div class="progress-label"><span>Setembro</span><span>Outubro</span><span>Novembro</span><span>Dezembro</span></div></div>
+<div class="grid" style="margin-top:11px"><div class="card metric"><small>Dor relatada</small><b>8 → 2</b><span>Escala de 0 a 10</span></div><div class="card metric"><small>Sessões feitas</small><b>34</b><span>desde setembro</span></div></div>
+<h2>Frequência de dezembro</h2><div class="card"><div class="cal">${cal}</div><div class="progress-label"><span>● Sessão realizada</span><span>● Falta justificada</span><b>92% de presença</b></div></div>
+<h2>Últimas anotações</h2><div class="list"><div class="item"><div class="avatar">✓</div><div class="grow"><h3>Elevação sem compensação</h3><p>29/12 · Força em progressão, sem dor ao final da sessão.</p></div></div><div class="item"><div class="avatar">↗</div><div class="grow"><h3>Retorno às atividades</h3><p>22/12 · Já alcança prateleiras e dirige sem limitação.</p></div></div></div>`}
+function financeiroView(){const meses=[["Jul",52],["Ago",58],["Set",64],["Out",71],["Nov",79],["Dez",94]];
+return `<h2 class="hello">Financeiro</h2><p class="sub">Dezembro de 2026 · clínica demonstrativa</p>
+<div class="grid"><div class="card metric"><small>Recebido</small><b class="green">R$ 18.450</b><span>+18% no mês</span></div><div class="card metric"><small>Despesas</small><b>R$ 4.361</b><span>23,6% da receita</span></div><div class="card metric"><small>Resultado</small><b>R$ 14.089</b><span>Saldo positivo</span></div><div class="card metric"><small>A receber</small><b class="gold">R$ 2.340</b><span>5 pacientes</span></div></div>
+<h2>Crescimento da receita</h2><div class="card"><div class="chart">${meses.map(m=>`<div class="col"><i style="height:${m[1]}px"></i>${m[0]}</div>`).join("")}</div><p class="sub" style="margin:12px 0 0">De R$ 10.920 em julho para <b>R$ 18.450</b> em dezembro.</p></div>
+<h2>Movimentações do mês</h2><div class="card"><table>${financeiro.map(f=>`<tr><td>${f[0]}</td><td class="${f[2]}">${f[1]}</td></tr>`).join("")}</table></div>
+<h2>Mensalidades próximas</h2><div class="list"><div class="item"><div class="avatar">FR</div><div class="grow"><h3>Fernanda Rocha</h3><p>Vence em 02/01 · R$ 520,00</p></div><span class="pill warn">Em 3 dias</span></div><div class="item"><div class="avatar">SB</div><div class="grow"><h3>Sérgio Barbosa</h3><p>Vence em 04/01 · R$ 480,00</p></div><span class="pill soft">Em 5 dias</span></div></div>`}
+function render(){nav();document.querySelector("#conteudo").innerHTML={inicio:inicio,pacientes:pacientesView,agenda:agendaView,evolucao:evolucao,financeiro:financeiroView}[aba]()}
+render();
+</script>
+</body>
+</html>

@@ -212,7 +212,7 @@ const server = Bun.serve({
       }
       // Cadastro publico = joice-page/cadastro.html, com o cartao de
       // apresentacao da Joice no topo; painel/evolucao seguem no index.html.
-      const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : (path === "/paciente" || path === "/paciente/") ? "paciente.html" : "index.html";
+      const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : (path === "/paciente" || path === "/paciente/") ? "paciente.html" : (path === "/demo" || path === "/demo/") ? "demo.html" : "index.html";
       const index = serveFile(join(JOICE_PAGE_DIR, paginaJoice));
       if (index) {
         for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
@@ -224,7 +224,7 @@ const server = Bun.serve({
         // receber a origem da pagina; sem isso ele mostra erro. So a
         // origem vai, nunca o endereco completo nem dados da paciente.
         index.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-        if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao"))
+        if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao") || path.startsWith("/demo"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
         // Anti-cache total do HTML da Joice (16/12/2026): o Safari do
         // iPhone segurava a versao antiga/quebrada da Area da Paciente
