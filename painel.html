@@ -114,7 +114,7 @@ button,input,textarea{font:inherit}button{-webkit-tap-highlight-color:transparen
     <div class="alertas-topo"><div class="alertas-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg></div><h2>Notificações dos alunos</h2></div>
     <p class="sem-alerta" id="notif-status">Aviso no seu celular quando aluno iniciar e finalizar treino, registrar carga e mandar observação.</p>
     <div class="g-botoes">
-      <button type="button" class="g-btn ok" id="notif-ativar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1.05em;height:1.05em;vertical-align:-0.18em;margin-right:6px"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Ativar notificações</button>
+      <button type="button" class="g-btn ok" id="notif-ativar">🔔 Ativar notificações</button>
       <button type="button" class="g-btn" id="notif-teste" hidden>Enviar notificação de teste</button>
       <button type="button" class="g-btn perigo" id="notif-desativar" hidden>Desativar neste aparelho</button>
     </div>
@@ -833,7 +833,7 @@ async function conferir(){
     if(sub&&Notification.permission==='granted'){
       // ressincroniza o mesmo aparelho no servidor, sem duplicar
       await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'assinar',subscription:sub.toJSON()})}).catch(function(){});
-      dizer('Notificações ativadas neste aparelho. Você será avisado das ações dos alunos.');
+      dizer('✅ Notificações ativadas neste aparelho. Você será avisado das ações dos alunos.');
       btnAtivar.hidden=true;btnTeste.hidden=false;btnDes.hidden=false;
     }else if(Notification.permission==='denied'){
       dizer('Notificação bloqueada neste aparelho. Libere nas configurações do celular e toque em Ativar de novo.');
@@ -853,7 +853,7 @@ btnAtivar.addEventListener('click',async function(){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ParaBytes(info.publicKey)});
     var r=await (await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'assinar',subscription:sub.toJSON()})})).json();
     if(!r.ok)throw new Error('assinar');
-    dizer(r.testeEnviado?'Notificações ativadas neste aparelho. Enviamos uma de teste agora.':'Ativado neste aparelho, mas o teste não confirmou entrega. Toque em Enviar teste.');
+    dizer(r.testeEnviado?'✅ Notificações ativadas neste aparelho. Enviamos uma de teste agora.':'✅ Ativado neste aparelho, mas o teste não confirmou entrega. Toque em Enviar teste.');
     btnAtivar.hidden=true;btnTeste.hidden=false;btnDes.hidden=false;
   }catch(e){dizer('Não consegui ativar agora. Confira se abriu pelo ícone instalado e tente de novo.');btnAtivar.disabled=false;}
 });
@@ -862,7 +862,7 @@ btnTeste.addEventListener('click',async function(){
   try{
     var sub=await assinaturaAtual();
     var r=await (await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'teste',endpoint:sub?sub.endpoint:''})})).json();
-    dizer(r.enviados?'Teste enviado para este aparelho.':'Teste não confirmou entrega neste aparelho. Toque em Ativar de novo.');
+    dizer(r.enviados?'✅ Teste enviado para este aparelho.':'Teste não confirmou entrega neste aparelho. Toque em Ativar de novo.');
   }catch(e){dizer('Teste não saiu agora. Tente de novo.');}
   btnTeste.disabled=false;
 });
