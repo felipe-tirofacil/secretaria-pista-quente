@@ -1347,9 +1347,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   }, [dash, documentoDaNotificacao, abriuDocumentoDaNotificacao]);
   const [catEvolucao, setCatEvolucao] = useState<string | null>(null);
   const [compartilhando, setCompartilhando] = useState<string | null>(null);
-  const compartilhar = async (chave: string, gerar: () => HTMLCanvasElement, arquivo: string, titulo: string) => {
+  const compartilhar = async (chave: string, gerar: () => Promise<HTMLCanvasElement>, arquivo: string, titulo: string) => {
     setCompartilhando(chave);
-    try { await compartilharStory(gerar(), arquivo, titulo); }
+    try { await compartilharStory(await gerar(), arquivo, titulo); }
     catch { /* geração/compartilhamento falhou: nada a travar na tela */ }
     finally { setCompartilhando(null); }
   };

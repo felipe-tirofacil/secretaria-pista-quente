@@ -4,6 +4,7 @@
 // evolução exatamente como o cartão do aplicativo. Rodapé discreto
 // com logo e "Conheça a tirofacil.com.br" acima da área inferior do
 // Instagram, para não sumir atrás dos botões do story.
+import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 const W = 1080, H = 1920;
 const NAVY = "#0b2239", NAVY2 = "#123a5f", AMBER = "#fbbf24", AMBER2 = "#f59e0b";
 
@@ -45,26 +46,56 @@ function fonteQueCabe(ctx: CanvasRenderingContext2D, t: string, peso: number, ta
 function caixa(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
 }
-function logoRodape(ctx: CanvasRenderingContext2D, cy: number) {
+let logoPromise: Promise<HTMLImageElement> | null = null;
+function carregarLogo() {
+  if (!logoPromise) logoPromise = new Promise((resolve, reject) => {
+    const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = tiroFacilLogoUrl;
+  });
+  return logoPromise;
+}
+async function logoRodape(ctx: CanvasRenderingContext2D, cy: number) {
   const frase = "Conheça a tirofacil.com.br";
   ctx.font = "600 42px system-ui, -apple-system, 'Segoe UI', sans-serif";
   const larg = ctx.measureText(frase).width;
-  const cxLogo = W / 2 - larg / 2 - 52;
-  // Logo discreta: alvo dourado com sinal de certo.
-  ctx.save();
-  ctx.strokeStyle = AMBER; ctx.lineWidth = 7;
-  for (const r of [34, 23, 12]) { ctx.beginPath(); ctx.arc(cxLogo, cy, r, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.beginPath(); ctx.moveTo(cxLogo - 13, cy + 1); ctx.lineTo(cxLogo - 4, cy + 10); ctx.lineTo(cxLogo + 14, cy - 11); ctx.stroke();
-  ctx.restore();
+  const logo = await carregarLogo();
+  const tam = 76, xLogo = W / 2 - larg / 2 - tam - 22;
+  ctx.save(); ctx.beginPath(); ctx.arc(xLogo + tam / 2, cy, tam / 2, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(logo, xLogo, cy - tam / 2, tam, tam); ctx.restore();
   texto(ctx, frase, W / 2 + 34, cy + 2, "600 42px system-ui, -apple-system, 'Segoe UI', sans-serif", "rgba(255,255,255,0.88)");
+}
+// Ícones próprios em linha, mesmo desenho do aplicativo (Medal/Trophy/Target/Flame).
+function iconeMedalha(ctx: CanvasRenderingContext2D, cx: number, cy: number, tam: number, cor: string) {
+  ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = tam * 0.09; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(cx - tam*.28, cy - tam*.48); ctx.lineTo(cx - tam*.08, cy - tam*.12); ctx.lineTo(cx + tam*.08, cy - tam*.12); ctx.lineTo(cx + tam*.28, cy - tam*.48); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy + tam*.18, tam*.30, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy + tam*.18, tam*.11, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+}
+function iconeTrofeu(ctx: CanvasRenderingContext2D, cx: number, cy: number, tam: number, cor: string) {
+  ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = tam*.09; ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.beginPath(); ctx.moveTo(cx-tam*.28,cy-tam*.42); ctx.lineTo(cx+tam*.28,cy-tam*.42); ctx.lineTo(cx+tam*.24,cy); ctx.quadraticCurveTo(cx+tam*.2,cy+tam*.22,cx,cy+tam*.24); ctx.quadraticCurveTo(cx-tam*.2,cy+tam*.22,cx-tam*.24,cy); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx-tam*.34,cy-tam*.24,tam*.16,Math.PI*.5,Math.PI*1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx+tam*.34,cy-tam*.24,tam*.16,-Math.PI*.5,Math.PI*.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy+tam*.24); ctx.lineTo(cx,cy+tam*.38); ctx.moveTo(cx-tam*.24,cy+tam*.48); ctx.lineTo(cx+tam*.24,cy+tam*.48); ctx.stroke(); ctx.restore();
+}
+function iconeAlvo(ctx: CanvasRenderingContext2D, cx: number, cy: number, tam: number, cor: string) {
+  ctx.save(); ctx.strokeStyle=cor; ctx.lineWidth=tam*.09;
+  for (const r of [.46,.30,.14]) { ctx.beginPath(); ctx.arc(cx,cy,tam*r,0,Math.PI*2); ctx.stroke(); } ctx.restore();
+}
+function iconeChama(ctx: CanvasRenderingContext2D, cx: number, cy: number, tam: number, cor: string) {
+  ctx.save(); ctx.strokeStyle=cor; ctx.lineWidth=tam*.09; ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.beginPath(); ctx.moveTo(cx+tam*.05,cy-tam*.5); ctx.bezierCurveTo(cx+tam*.38,cy-tam*.18,cx+tam*.42,cy+tam*.08,cx+tam*.34,cy+tam*.28); ctx.bezierCurveTo(cx+tam*.24,cy+tam*.5,cx-tam*.24,cy+tam*.5,cx-tam*.34,cy+tam*.28); ctx.bezierCurveTo(cx-tam*.44,cy+tam*.05,cx-tam*.2,cy-tam*.16,cx-tam*.12,cy-tam*.34); ctx.bezierCurveTo(cx-tam*.02,cy-tam*.2,cx+tam*.02,cy-tam*.08,cx-tam*.04,cy+tam*.08); ctx.bezierCurveTo(cx+tam*.12,cy+tam*.02,cx+tam*.12,cy-tam*.2,cx+tam*.05,cy-tam*.5); ctx.stroke(); ctx.restore();
+}
+function rotuloComIcone(ctx: CanvasRenderingContext2D, rotulo: string, cx: number, cy: number, fonte: string, cor: string, icone: (c:CanvasRenderingContext2D,x:number,y:number,t:number,cor:string)=>void) {
+  ctx.font=fonte; const larg=ctx.measureText(rotulo).width; const tam=42;
+  icone(ctx, cx-larg/2-tam/2-10, cy, tam, icone === iconeChama ? AMBER : cor);
+  texto(ctx, rotulo, cx+tam/2+6, cy, fonte, cor);
 }
 
 export type DadosColocacao = {
   competicao: string; data: string; categoria: string; atleta: string;
   colocacao: number; total: number; pontos: number; tempo: string;
 };
-export function storyColocacao(d: DadosColocacao): HTMLCanvasElement {
+export async function storyColocacao(d: DadosColocacao): HTMLCanvasElement {
   const c = novoCanvas(); const ctx = c.getContext("2d")!;
   fundo(ctx);
   texto(ctx, "R E S U L T A D O   D A   P R O V A", W / 2, 430, "800 40px system-ui, sans-serif", AMBER);
@@ -96,7 +127,7 @@ export function storyColocacao(d: DadosColocacao): HTMLCanvasElement {
     texto(ctx, valor, bx + bw / 2, by + 72, fonteQueCabe(ctx, valor, 900, 84, bw - 60), "#fff");
     texto(ctx, rotulo, bx + bw / 2, by + 140, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.65)");
   }
-  logoRodape(ctx, 1660);
+  await logoRodape(ctx, 1660);
   return c;
 }
 
@@ -107,7 +138,7 @@ export type DadosEvolucao = {
   barras: { pontos: number; data: string; tempo: string; ultima: boolean }[];
   sequenciaPodios: number; meta: string;
 };
-export function storyEvolucao(d: DadosEvolucao): HTMLCanvasElement {
+export async function storyEvolucao(d: DadosEvolucao): HTMLCanvasElement {
   const c = novoCanvas(); const ctx = c.getContext("2d")!;
   fundo(ctx, false);
   alvoCanto(ctx, W + 120, 300, 460);
@@ -120,6 +151,8 @@ export function storyEvolucao(d: DadosEvolucao): HTMLCanvasElement {
   texto(ctx, "SUA EVOLUÇÃO", px, y0 + 78, "800 34px system-ui, sans-serif", AMBER, "left");
   texto(ctx, d.categoria, px, y0 + 145, fonteQueCabe(ctx, d.categoria, 900, 72, pw * 0.62), "#fff", "left");
   if (d.colocacaoUltima) {
+    const corMedalha = d.colocacaoUltima === 1 ? "#fcd34d" : d.colocacaoUltima === 2 ? "#cbd5e1" : "#d97706";
+    if (d.colocacaoUltima <= 3) iconeMedalha(ctx, x0 + w - 205, y0 + 105, 72, corMedalha);
     texto(ctx, `${d.colocacaoUltima}º`, x0 + w - 48, y0 + 105, "900 96px system-ui, sans-serif", AMBER, "right");
     texto(ctx, `de ${d.totalUltima} na última`, x0 + w - 48, y0 + 175, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.7)", "right");
   }
@@ -157,14 +190,15 @@ export function storyEvolucao(d: DadosEvolucao): HTMLCanvasElement {
   texto(ctx, "Pontos por prova · dourada = última", W / 2, baseY + 132, "600 34px system-ui, sans-serif", "rgba(255,255,255,0.6)");
   const my = baseY + 175, mw = (pw - 20) / 2;
   caixa(ctx, px, my, mw, 210, 36, "rgba(251,191,36,0.16)");
-  texto(ctx, "RECORDE", px + mw / 2, my + 48, "800 32px system-ui, sans-serif", AMBER);
+  rotuloComIcone(ctx, "RECORDE", px + mw / 2, my + 48, "800 32px system-ui, sans-serif", AMBER, iconeTrofeu);
   texto(ctx, `${d.recorde} pts`, px + mw / 2, my + 112, "900 58px system-ui, sans-serif", "#fff");
-  texto(ctx, d.sequenciaPodios > 1 ? `${d.sequenciaPodios} pódios seguidos` : "seu melhor resultado", px + mw / 2, my + 168, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.85)");
+  if (d.sequenciaPodios > 1) rotuloComIcone(ctx, `${d.sequenciaPodios} pódios seguidos`, px + mw / 2, my + 168, "700 34px system-ui, sans-serif", "#fff", iconeChama);
+  else texto(ctx, "seu melhor resultado", px + mw / 2, my + 168, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.85)");
   caixa(ctx, px + mw + 20, my, mw, 210, 36, "rgba(56,189,248,0.16)");
-  texto(ctx, "PRÓXIMA META", px + mw + 20 + mw / 2, my + 48, "800 32px system-ui, sans-serif", "#7dd3fc");
+  rotuloComIcone(ctx, "PRÓXIMA META", px + mw + 20 + mw / 2, my + 48, "800 32px system-ui, sans-serif", "#7dd3fc", iconeAlvo);
   texto(ctx, d.meta, px + mw + 20 + mw / 2, my + 112, fonteQueCabe(ctx, d.meta, 900, 52, mw - 40), "#fff");
   texto(ctx, "na próxima prova", px + mw + 20 + mw / 2, my + 168, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.7)");
-  logoRodape(ctx, 1660);
+  await logoRodape(ctx, 1660);
   return c;
 }
 
