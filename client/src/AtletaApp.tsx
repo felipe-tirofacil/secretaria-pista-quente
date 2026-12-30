@@ -1382,7 +1382,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
   const [ajusteAberto, setAjusteAberto] = useState<string | null>(null);
-  const [tab, setTab] = useState<Guia>(() => new URLSearchParams(window.location.search).get("guia") === "documentos" ? "documentos" : "inicio");
+  const [tab, setTab] = useState<Guia>(() => {
+    const guia = new URLSearchParams(window.location.search).get("guia");
+    return guia === "documentos" || guia === "competicoes" || guia === "historico" ? guia : "inicio";
+  });
   const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
@@ -1392,7 +1395,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [armaAberta, setArmaAberta] = useState<number | null>(null);
   const [docAberto, setDocAberto] = useState<any | null>(null);
   const documentoDaNotificacao = Number(new URLSearchParams(window.location.search).get("documento") ?? 0);
+  const competicaoDaNotificacao = Number(new URLSearchParams(window.location.search).get("competicao") ?? 0);
   const [abriuDocumentoDaNotificacao, setAbriuDocumentoDaNotificacao] = useState(false);
+  const [abriuCompeticaoDaNotificacao, setAbriuCompeticaoDaNotificacao] = useState(false);
   useEffect(() => {
     if (abriuDocumentoDaNotificacao || !documentoDaNotificacao || !dash?.documents) return;
     const doc = dash.documents.find((d: any) => d.id === documentoDaNotificacao);
@@ -1424,6 +1429,22 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   // competições/inscrições/histórico; documentos e armas são da conta.
   const [clubeSelecionado, setClubeSelecionado] = useState(() => localStorage.getItem("atleta-clube-selecionado") ?? "");
   const [clubePendente, setClubePendente] = useState<{ nome: string } | null>(null);
+  // Toque na notificação de competição nova/ranking: abre Provas já
+  // no clube daquela competição, mesmo se o seletor do topo estava
+  // em outro clube (30/12/2026: prova publicada não aparecia porque
+  // a lista filtra pelo clube selecionado).
+  useEffect(() => {
+    if (abriuCompeticaoDaNotificacao || !competicaoDaNotificacao || !dash?.competitions) return;
+    const comp = dash.competitions.find((c: any) => c.id === competicaoDaNotificacao);
+    if (!comp) return;
+    if (comp.subscriberEmail) {
+      setClubeSelecionado(comp.subscriberEmail);
+      localStorage.setItem("atleta-clube-selecionado", comp.subscriberEmail);
+    }
+    setTab("competicoes");
+    setProvaAberta(comp.id);
+    setAbriuCompeticaoDaNotificacao(true);
+  }, [dash, competicaoDaNotificacao, abriuCompeticaoDaNotificacao]);
 
   async function load() {
     let pendente: { nome: string } | null = null;

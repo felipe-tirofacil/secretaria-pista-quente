@@ -274,7 +274,9 @@ export async function notificarNovaCompeticao(
     const payload: PushPayload = {
       title: "🏆 Nova competição",
       body: `${comp.nome} · ${clube}${quando ? ` · ${quando}` : ""}. Toque para se inscrever.`,
-      url: "/atleta",
+      // Abre Provas já no clube desta competição: sem isso, atleta
+      // com outro clube selecionado no topo não via a prova nova.
+      url: `/atleta?guia=competicoes&competicao=${comp.id}`,
       tag: `competicao-${comp.id}`,
     };
     // Aviso automático: uma vez por competição. Aviso manual do
@@ -331,13 +333,13 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
           ? {
               title: `${MEDALHA[i]} Você ficou em ${ORDINAL[i]} lugar!`,
               body: `${comp.nome} · ${rotulo}: ${pontos}. Toque para ver o ranking.`,
-              url: "/atleta",
+              url: `/atleta?guia=competicoes&competicao=${comp.id}`,
               tag: `ranking-${comp.id}`,
             }
           : {
               title: "🏆 Ranking publicado",
               body: `${comp.nome} · ${rotulo}: você fez ${pontos}. Toque para ver sua posição.`,
-              url: "/atleta",
+              url: `/atleta?guia=competicoes&competicao=${comp.id}`,
               tag: `ranking-${comp.id}`,
             };
         // Atleta em duas categorias: fica a melhor posição (pódio
