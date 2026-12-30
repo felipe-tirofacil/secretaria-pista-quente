@@ -2203,7 +2203,7 @@ function currentWeek() { return weekOf(Math.min(28, Math.max(1, (S && S.maxUnloc
 function pickWeek(w) {
   const first = (w - 1) * 7 + 1;
   if (first > S.unlockedDay && !(S.pendingDay && weekOf(S.pendingDay) === w))
-    return toast("🔒 Esta semana ainda está fechada. Ela abre às 6h da manhã depois de terminar a semana anterior!");
+    return toast("🔒 Esta semana ainda está fechada. Ela abre às 6h da manhã, um dia novo por manhã!");
   viewWeek = w;
   day = Math.min(S.unlockedDay, first + 6);
   if (day < first) day = Math.max(1, S.unlockedDay);
@@ -7742,7 +7742,7 @@ function openParent(keepDraft = false) {
   </div>
 
   <h3>🗺️ Semanas e mundos</h3>
-  <p class="muted"><b>Semana atual: ${currentWeek()} de 4.</b> O próximo dia só libera às 6h da manhã depois de concluir as atividades, inclusive na virada de semana.${S.pendingDay ? " <b>" + nextUnlockText() + ".</b>" : ""}</p>
+  <p class="muted"><b>Semana atual: ${currentWeek()} de 4.</b> Um dia novo libera às 6h de cada manhã, inclusive na virada de semana. Se o dia anterior não foi concluído, ele continua aberto para terminar depois e o dia novo abre mesmo assim, sem atrasar a contagem.${S.pendingDay ? " <b>" + nextUnlockText() + ".</b>" : ""}</p>
   ${S.blocked ? '<p class="unlock-note">🌟 As 4 semanas terminaram e o aplicativo está aguardando a liberação de novas aventuras. O progresso dela está guardado e você continua vendo tudo por aqui.</p>' : ""}
   <p class="muted">Normalmente o próximo mundo abre sozinho ao terminar inglês, história e palavra do dia. Aqui você pode liberar ou fechar manualmente.</p>
   <div class="pp-inline"><select id="cfgUnlock" class="field" aria-label="Mundos liberados">
