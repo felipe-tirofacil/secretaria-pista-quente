@@ -4105,7 +4105,7 @@ const server = Bun.serve({
       const manifesto = serveArquivo(join(ROOT, "manifest.webmanifest"), "public, max-age=86400");
       if (manifesto) return manifesto;
     }
-    if (path === "/assets/apple-touch-icon.png" || path === "/assets/icon-192.png" || path === "/assets/icon-512.png") {
+    if (["/assets/apple-touch-icon.png","/assets/icon-192.png","/assets/icon-512.png","/assets/capa-padrao-logo-circulo-dourado.jpg","/assets/logo-mago-circulo-dourado.jpg","/assets/fundo-feminino-claro.jpg","/assets/fundo-feminino-escuro.jpg","/assets/fundo-masculino-claro.jpg","/assets/fundo-masculino-escuro.jpg"].includes(path)) {
       const icone = serveArquivo(join(ROOT, path.slice(1)), "public, max-age=86400");
       if (icone) return icone;
     }
