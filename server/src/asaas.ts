@@ -108,6 +108,10 @@ export function handleAsaasWebhook(_payload: unknown): { ok: boolean; message: s
 import { handleKiwifyEvent } from "./kiwify";
 import { identifyKiwifyProduct, recordSimuladoPurchase, revokeSimuladoPurchase } from "./simulado";
 import { normalizeEmail } from "./auth";
+import { getDb } from "./db";
+import * as schema from "./schema";
+import { eq } from "drizzle-orm";
+import { PRECOS_ESPACO_EXTRA } from "./treinosAtleta";
 
 const LINKS_ASSINATURA = new Set(["4m3j9j262uq5s7b3", "jvainkycnutstcdc", "ddrq1sa12p7tqz0q", "4c1ef4y4l67qp7pw"]);
 
@@ -121,6 +125,37 @@ export async function handleAsaasWebhook(body: any) {
     ? identifyKiwifyProduct(extRef.slice("simulado:".length) === "combo" ? "Combo" : extRef.slice("simulado:".length))
     : null;
   const isSimulado = !!simKey && simKey !== "assinatura";
+  if (extRef.startsWith("atleta-espaco:")) {
+    const [, athleteIdRaw, planoRaw] = extRef.split(":");
+    const athleteId = Number(athleteIdRaw);
+    const plano = planoRaw === "anual" ? "anual" : "mensal";
+    if (!athleteId) return { ok: false, message: "Atleta do espaço extra inválido." };
+    const db = getDb();
+    const rows = await db.select().from(schema.athleteStorageSubscriptions)
+      .where(eq(schema.athleteStorageSubscriptions.athleteId, athleteId)).limit(1);
+    const atual = rows[0];
+    const base = new Date(String(payment.paymentDate ?? payment.confirmedDate ?? payment.dueDate ?? new Date().toISOString()));
+    const pagoAte = new Date(base);
+    if (plano === "anual") pagoAte.setFullYear(pagoAte.getFullYear() + 1); else pagoAte.setMonth(pagoAte.getMonth() + 1);
+    const valores: any = {
+      athleteId, plano,
+      asaasCustomerId: String(payment.customer ?? atual?.asaasCustomerId ?? ""),
+      asaasSubscriptionId: String(payment.subscription ?? atual?.asaasSubscriptionId ?? ""),
+      updatedAt: new Date(),
+    };
+    if (event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED") {
+      valores.status = "ativa";
+      valores.pagoAte = atual?.pagoAte && atual.pagoAte > pagoAte ? atual.pagoAte : pagoAte;
+    } else if (event === "PAYMENT_OVERDUE") {
+      valores.status = "atrasada"; valores.pagoAte = atual?.pagoAte ?? null;
+    } else if (event === "PAYMENT_REFUNDED" || event === "PAYMENT_CHARGEBACK_REQUESTED") {
+      valores.status = "cancelada"; valores.pagoAte = null;
+    } else return { ok: true, message: `Evento ${event} ignorado para espaço extra.` };
+    if (atual) await db.update(schema.athleteStorageSubscriptions).set(valores)
+      .where(eq(schema.athleteStorageSubscriptions.athleteId, athleteId));
+    else await db.insert(schema.athleteStorageSubscriptions).values(valores);
+    return { ok: true, message: `Espaço extra do atleta ${valores.status}.` };
+  }
   if (paymentLink && !LINKS_ASSINATURA.has(paymentLink) && !isSimulado) {
     return { ok: true, message: "Pagamento de outro link, ignorado." };
   }
@@ -162,4 +197,76 @@ export async function handleAsaasWebhook(body: any) {
     accessUntil: null, productName: "Assinatura Tiro Facil", productId: paymentLink,
     orderRef: "", raw: body,
   });
+}
+
+async function asaasCall(path: string, init?: RequestInit) {
+  const key = process.env.ASAAS_API_KEY ?? "";
+  const res = await fetch(`${asaasBaseUrl()}${path}`, {
+    ...init,
+    headers: { access_token: key, "Content-Type": "application/json", "User-Agent": "TiroFacil/1.0", ...(init?.headers ?? {}) },
+  });
+  const data: any = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.errors?.[0]?.description || "O Asaas recusou a cobrança agora. Tente de novo.");
+  return data;
+}
+
+// Assinatura do espaço extra das fotos de treino: R$ 9,90/mês ou
+// R$ 59,90/ano. Só libera manter todas as fotos quando o webhook
+// confirma o pagamento — nunca no clique.
+export async function criarAssinaturaEspacoExtra(args: { athleteId: number; nome: string; email: string; plano: "mensal" | "anual" }) {
+  if (!asaasConfigured())
+    return { ok: false, configured: false, checkoutUrl: null as string | null,
+      message: "A cobrança do espaço extra ainda não está ligada. Suas últimas 50 fotos continuam guardadas e nenhuma foto é apagada sem você confirmar." };
+  const db = getDb();
+  const existentes = await db.select().from(schema.athleteStorageSubscriptions)
+    .where(eq(schema.athleteStorageSubscriptions.athleteId, args.athleteId)).limit(1);
+  let customerId = existentes[0]?.asaasCustomerId ?? "";
+  if (!customerId) {
+    const busca = await asaasCall(`/customers?email=${encodeURIComponent(args.email)}&limit=1`);
+    customerId = String(busca?.data?.[0]?.id ?? "");
+  }
+  if (!customerId) {
+    const cliente = await asaasCall("/customers", { method: "POST", body: JSON.stringify({
+      name: args.nome || "Atleta Tiro Fácil", email: args.email,
+      externalReference: `atleta:${args.athleteId}`,
+    }) });
+    customerId = String(cliente.id ?? "");
+  }
+  const hoje = new Date();
+  const vencimento = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  const assinatura = await asaasCall("/subscriptions", { method: "POST", body: JSON.stringify({
+    customer: customerId, billingType: "UNDEFINED",
+    value: PRECOS_ESPACO_EXTRA[args.plano], nextDueDate: vencimento,
+    cycle: args.plano === "anual" ? "YEARLY" : "MONTHLY",
+    description: `Tiro Fácil Atleta — manter todas as fotos de treino (${args.plano})`,
+    externalReference: `atleta-espaco:${args.athleteId}:${args.plano}`,
+  }) });
+  const subscriptionId = String(assinatura.id ?? "");
+  const valores: any = { athleteId: args.athleteId, plano: args.plano, status: "pendente",
+    asaasCustomerId: customerId, asaasSubscriptionId: subscriptionId, updatedAt: new Date() };
+  if (existentes[0]) await db.update(schema.athleteStorageSubscriptions).set(valores)
+    .where(eq(schema.athleteStorageSubscriptions.athleteId, args.athleteId));
+  else await db.insert(schema.athleteStorageSubscriptions).values(valores);
+  let checkoutUrl: string | null = null;
+  try {
+    const pagamentos = await asaasCall(`/subscriptions/${subscriptionId}/payments?limit=1`);
+    checkoutUrl = String(pagamentos?.data?.[0]?.invoiceUrl ?? "") || null;
+  } catch {}
+  return { ok: true, configured: true, checkoutUrl,
+    message: checkoutUrl ? "Cobrança criada. Pague para manter todas as fotos." : "Assinatura criada. A cobrança chega no seu e-mail." };
+}
+
+export async function cancelarAssinaturaEspacoExtra(athleteId: number) {
+  const db = getDb();
+  const rows = await db.select().from(schema.athleteStorageSubscriptions)
+    .where(eq(schema.athleteStorageSubscriptions.athleteId, athleteId)).limit(1);
+  const atual = rows[0];
+  if (!atual?.asaasSubscriptionId) return { ok: false, message: "Nenhuma assinatura de espaço extra encontrada." };
+  if (asaasConfigured()) await asaasCall(`/subscriptions/${atual.asaasSubscriptionId}`, { method: "DELETE" });
+  await db.update(schema.athleteStorageSubscriptions)
+    .set({ status: "cancelada", updatedAt: new Date() })
+    .where(eq(schema.athleteStorageSubscriptions.athleteId, athleteId));
+  return { ok: true, message: atual.pagoAte
+    ? "Assinatura cancelada. Você mantém todas as fotos até o fim do período já pago."
+    : "Assinatura cancelada." };
 }

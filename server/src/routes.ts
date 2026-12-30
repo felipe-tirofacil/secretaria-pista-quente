@@ -57,7 +57,7 @@ import {
   verifyTwoFactorCode,
 } from "./security";
 import { detectImage, isPdf, saveUpload, uploadPath, uploadUrl } from "./storage";
-import { publicRegistroTreino, validarRegistroTreino } from "./treinosAtleta";
+import { LIMITE_FOTOS_TREINO, PRECOS_ESPACO_EXTRA, TAMANHO_MAX_FOTO_TREINO, espacoExtraAtivo, publicRegistroTreino, validarRegistroTreino } from "./treinosAtleta";
 import { DOCUMENTO_TIPOS, isDocumentoTipo, listDocumentos } from "./documentos";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { generateInstructorPage, type PageData } from "./pageGenerator";
@@ -98,7 +98,7 @@ import {
   renameDevice,
   revokeDevice,
 } from "./devices";
-import { asaasConfigured, createDeviceUpgradeCheckout } from "./asaas";
+import { asaasConfigured, cancelarAssinaturaEspacoExtra, createDeviceUpgradeCheckout, criarAssinaturaEspacoExtra } from "./asaas";
 import {
   disconnectWhatsApp,
   ensureDefaultSectors,
@@ -3341,26 +3341,81 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
     // Registro de treino por modelo (30/12/2026): privado do atleta,
     // clube nenhum vê pontuação nem foto do alvo.
-    const listarTreinos = async () => {
-      const rows = await db.select().from(schema.athleteTrainingRecords)
-        .where(eq(schema.athleteTrainingRecords.athleteId, athlete.id))
-        .orderBy(asc(schema.athleteTrainingRecords.data), asc(schema.athleteTrainingRecords.id));
-      return rows.map(publicRegistroTreino);
+    const linhasTreinos = async () => db.select().from(schema.athleteTrainingRecords)
+      .where(eq(schema.athleteTrainingRecords.athleteId, athlete.id))
+      .orderBy(asc(schema.athleteTrainingRecords.data), asc(schema.athleteTrainingRecords.id));
+    const listarTreinos = async () => (await linhasTreinos()).map(publicRegistroTreino);
+    const estadoEspaco = async () => {
+      const rows = await linhasTreinos();
+      const subs = await db.select().from(schema.athleteStorageSubscriptions)
+        .where(eq(schema.athleteStorageSubscriptions.athleteId, athlete.id)).limit(1);
+      const sub = subs[0];
+      return {
+        fotos: rows.filter((r) => r.fotoPath).length,
+        limite: LIMITE_FOTOS_TREINO,
+        extraAtivo: espacoExtraAtivo(sub),
+        plano: sub?.plano ?? null, status: sub?.status ?? null,
+        pagoAte: sub?.pagoAte?.toISOString() ?? null,
+        precos: PRECOS_ESPACO_EXTRA,
+      };
+    };
+    const respostaTreinos = async (extra: any = {}) => ({ ok: true, treinos: await listarTreinos(), espaco: await estadoEspaco(), ...extra });
+    // Limite de fotos (30/12/2026): últimas 50 por atleta. Ao passar,
+    // nada é apagado sem confirmação: devolve 409 com a foto mais
+    // antiga e só apaga (só a foto, o treino fica) se o atleta
+    // confirmar. Espaço extra ativo mantém todas.
+    const prepararFotoTreino = async (b: any, fotoAtualPath = "") => {
+      const bytes = Buffer.from(String(b.dataBase64 ?? ""), "base64");
+      if (!bytes.length || bytes.length > TAMANHO_MAX_FOTO_TREINO)
+        return { erro: json({ ok: false, message: "A foto do alvo precisa ficar leve, com até 300 KB. Tire de novo ou escolha outra foto." }, 400) };
+      const image = detectImage(bytes);
+      if (!image) return { erro: json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400) };
+      if (!fotoAtualPath) {
+        const espaco = await estadoEspaco();
+        if (!espaco.extraAtivo && espaco.fotos >= LIMITE_FOTOS_TREINO) {
+          const comFoto = (await linhasTreinos()).filter((r) => r.fotoPath);
+          const antiga = comFoto[0];
+          if (b.confirmarApagarAntiga !== true)
+            return { erro: json({ ok: false, codigo: "limite_fotos",
+              message: `Você já guarda ${LIMITE_FOTOS_TREINO} fotos de treino. Para guardar esta, a foto mais antiga (${antiga?.data ?? ""}) será apagada — o treino e a pontuação dela continuam. Ou mantenha todas com o espaço extra.`,
+              fotoAntiga: antiga ? { id: antiga.id, modeloId: antiga.modeloId, data: antiga.data } : null,
+              espaco }, 409) };
+          if (antiga) {
+            await db.update(schema.athleteTrainingRecords)
+              .set({ fotoPath: "", fotoNome: "", fotoTipo: "", updatedAt: new Date() })
+              .where(and(eq(schema.athleteTrainingRecords.id, antiga.id), eq(schema.athleteTrainingRecords.athleteId, athlete.id)));
+            try { unlinkSync(uploadPath(antiga.fotoPath)); } catch {}
+          }
+        }
+      }
+      return { fotoPath: saveUpload("atleta-treinos", bytes, image.ext),
+        fotoNome: String(b.fotoNome ?? `alvo.${image.ext}`).slice(0, 160), fotoTipo: image.contentType };
     };
     if (path === "/api/atleta/treinos" && req.method === "GET")
-      return json({ ok: true, treinos: await listarTreinos() });
+      return json(await respostaTreinos());
+    if (path === "/api/atleta/treinos/espaco-extra" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const plano = b.plano === "anual" ? "anual" : "mensal";
+      try {
+        const r = await criarAssinaturaEspacoExtra({ athleteId: athlete.id, nome: athlete.nome, email: athlete.email, plano });
+        return json({ ...(await respostaTreinos()), ok: r.ok, configured: r.configured, checkoutUrl: r.checkoutUrl, message: r.message }, r.ok ? 200 : 503);
+      } catch (e: any) { return json({ ok: false, message: e?.message || "Não foi possível criar a cobrança agora." }, 502); }
+    }
+    if (path === "/api/atleta/treinos/espaco-extra/cancelar" && req.method === "POST") {
+      try {
+        const r = await cancelarAssinaturaEspacoExtra(athlete.id);
+        return json({ ...(await respostaTreinos()), ok: r.ok, message: r.message }, r.ok ? 200 : 404);
+      } catch (e: any) { return json({ ok: false, message: e?.message || "Não foi possível cancelar agora." }, 502); }
+    }
     if (path === "/api/atleta/treinos" && req.method === "POST") {
       const b = await bodyJson(req);
       const v = validarRegistroTreino(b);
       if ("erro" in v) return json({ ok: false, message: v.erro }, 400);
       let fotoPath = "", fotoNome = "", fotoTipo = "";
       if (b.dataBase64) {
-        const bytes = Buffer.from(String(b.dataBase64), "base64");
-        if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie a foto do alvo com até 12 MB." }, 400);
-        const image = detectImage(bytes);
-        if (!image) return json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400);
-        fotoPath = saveUpload("atleta-treinos", bytes, image.ext);
-        fotoNome = String(b.fotoNome ?? `alvo.${image.ext}`).slice(0, 160); fotoTipo = image.contentType;
+        const foto = await prepararFotoTreino(b);
+        if ("erro" in foto) return foto.erro;
+        fotoPath = foto.fotoPath; fotoNome = foto.fotoNome; fotoTipo = foto.fotoTipo;
       }
       await db.insert(schema.athleteTrainingRecords).values({
         athleteId: athlete.id, modeloId: v.modeloId, data: v.data,
@@ -3368,7 +3423,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         observacao: String(b.observacao ?? "").trim().slice(0, 300),
         fotoPath, fotoNome, fotoTipo,
       });
-      return json({ ok: true, message: "Treino registrado.", treinos: await listarTreinos() });
+      return json(await respostaTreinos({ message: "Treino registrado." }));
     }
     const treinoFoto = path.match(/^\/api\/atleta\/treinos\/(\d+)\/foto$/);
     if (treinoFoto && req.method === "GET") {
@@ -3391,12 +3446,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       let { fotoPath, fotoNome, fotoTipo } = atual;
       if (b.removerFoto === true) { fotoPath = ""; fotoNome = ""; fotoTipo = ""; }
       if (b.dataBase64) {
-        const bytes = Buffer.from(String(b.dataBase64), "base64");
-        if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie a foto do alvo com até 12 MB." }, 400);
-        const image = detectImage(bytes);
-        if (!image) return json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400);
-        fotoPath = saveUpload("atleta-treinos", bytes, image.ext);
-        fotoNome = String(b.fotoNome ?? `alvo.${image.ext}`).slice(0, 160); fotoTipo = image.contentType;
+        const foto = await prepararFotoTreino(b, atual.fotoPath);
+        if ("erro" in foto) return foto.erro;
+        fotoPath = foto.fotoPath; fotoNome = foto.fotoNome; fotoTipo = foto.fotoTipo;
       }
       await db.update(schema.athleteTrainingRecords).set({
         data: v.data, pontuacao: v.pontuacao, pontuacaoMaxima: v.pontuacaoMaxima,
@@ -3404,14 +3456,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         fotoPath, fotoNome, fotoTipo, updatedAt: new Date(),
       }).where(and(eq(schema.athleteTrainingRecords.id, atual.id), eq(schema.athleteTrainingRecords.athleteId, athlete.id)));
       if (atual.fotoPath && atual.fotoPath !== fotoPath) { try { unlinkSync(uploadPath(atual.fotoPath)); } catch {} }
-      return json({ ok: true, message: "Treino atualizado.", treinos: await listarTreinos() });
+      return json(await respostaTreinos({ message: "Treino atualizado." }));
     }
     if (treinoEditar && req.method === "DELETE") {
       const rows = await db.delete(schema.athleteTrainingRecords)
         .where(and(eq(schema.athleteTrainingRecords.id, Number(treinoEditar[1])), eq(schema.athleteTrainingRecords.athleteId, athlete.id))).returning();
       if (!rows[0]) return json({ ok: false, message: "Treino não encontrado." }, 404);
       if (rows[0].fotoPath) { try { unlinkSync(uploadPath(rows[0].fotoPath)); } catch {} }
-      return json({ ok: true, message: "Treino excluído.", treinos: await listarTreinos() });
+      return json(await respostaTreinos({ message: "Treino excluído." }));
     }
     if (path === "/api/atleta/cadastro/pedido" && req.method === "POST") {
       const b = await bodyJson(req);

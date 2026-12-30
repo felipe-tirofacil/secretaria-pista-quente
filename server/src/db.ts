@@ -419,6 +419,12 @@ CREATE TABLE IF NOT EXISTS athlete_training_records (
   foto_path TEXT NOT NULL DEFAULT '', foto_nome TEXT NOT NULL DEFAULT '',
   foto_tipo TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS athlete_training_athlete_idx ON athlete_training_records (athlete_id, modelo_id, data);
+CREATE TABLE IF NOT EXISTS athlete_storage_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL UNIQUE,
+  plano TEXT NOT NULL DEFAULT 'mensal', status TEXT NOT NULL DEFAULT 'pendente',
+  asaas_customer_id TEXT NOT NULL DEFAULT '', asaas_subscription_id TEXT NOT NULL DEFAULT '',
+  pago_ate INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_storage_athlete_unique ON athlete_storage_subscriptions (athlete_id);
 CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pencil, Printer, Target, Trash2, Trophy, X } from "lucide-react";
-import { comprimirFotoDocumento } from "./comprimirFoto";
+import { comprimirFotoTreino } from "./comprimirFoto";
 import { MODALIDADES_PROVA, buildTargetSvg, type ModalidadeProva } from "./modelosProvas";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
+type EspacoFotos = { fotos: number; limite: number; extraAtivo: boolean; plano: string | null; status: string | null; pagoAte: string | null; precos: { mensal: number; anual: number } };
 type RegistroTreino = { id: number; modeloId: string; data: string; pontuacao: number; pontuacaoMaxima: number; observacao: string; fotoUrl: string; fotoNome: string };
 const inputCls = "mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-base text-[var(--text)] outline-none focus:border-amber-500";
 const fmtData = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
@@ -42,7 +43,7 @@ async function alvoPng(mod: ModalidadeProva, logoDataUrl: string) {
 }
 
 
-function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; registros: RegistroTreino[]; recarregar: (t: RegistroTreino[]) => void }) {
+function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; registros: RegistroTreino[]; recarregar: (d: any) => void }) {
   const hoje = new Date(); const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<RegistroTreino | null>(null);
@@ -67,12 +68,21 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
     setSalvando(true); setErro("");
     try {
       const corpo: any = { modeloId: mod.id, data, pontuacao, observacao };
-      if (foto) { const comprimida = await comprimirFotoDocumento(foto); corpo.dataBase64 = await fileBase64(comprimida); corpo.fotoNome = comprimida.name; }
+      if (foto) { const comprimida = await comprimirFotoTreino(foto); corpo.dataBase64 = await fileBase64(comprimida); corpo.fotoNome = comprimida.name; }
       if (editando && removerFoto && !foto) corpo.removerFoto = true;
-      const d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
+      let d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
         { method: editando ? "PATCH" : "POST", body: JSON.stringify(corpo) });
+      if (!d.ok && d.codigo === "limite_fotos") {
+        const antiga = d.fotoAntiga?.data ? fmtData(d.fotoAntiga.data) : "mais antiga";
+        if (!window.confirm(`Você já guarda ${d.espaco?.limite ?? 50} fotos de treino.\n\nGuardar esta foto apaga a foto mais antiga, de ${antiga}. O treino e a pontuação dela continuam guardados.\n\nApagar a foto antiga e salvar?`)) {
+          setErro("Treino não salvo: nenhuma foto foi apagada. Você pode salvar sem foto ou manter todas com o espaço extra."); return;
+        }
+        corpo.confirmarApagarAntiga = true;
+        d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
+          { method: editando ? "PATCH" : "POST", body: JSON.stringify(corpo) });
+      }
       if (!d.ok) { setErro(d.message || "Não foi possível salvar o treino."); return; }
-      recarregar(d.treinos ?? []); setFormAberto(false);
+      recarregar(d); setFormAberto(false);
     } catch { setErro("Não foi possível salvar o treino. Confira a conexão e tente de novo."); }
     finally { setSalvando(false); }
   }
@@ -80,7 +90,7 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
     if (!window.confirm(`Excluir o treino de ${fmtData(r.data)} com ${fmtPontos(r.pontuacao)} pontos?`)) return;
     const d = await reqTreinos(`/api/atleta/treinos/${r.id}`, { method: "DELETE" });
     if (!d.ok) { setErro(d.message || "Não foi possível excluir."); return; }
-    recarregar(d.treinos ?? []); setFotoAberta(null);
+    recarregar(d); setFotoAberta(null);
   }
 
   return <div className="mt-5 border-t border-[var(--border)] pt-4">
@@ -175,7 +185,7 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
   </div>;
 }
 
-function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeProva; logoDataUrl: string; registros: RegistroTreino[]; recarregar: (t: RegistroTreino[]) => void }) {
+function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeProva; logoDataUrl: string; registros: RegistroTreino[]; recarregar: (d: any) => void }) {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
   const preview = mod.alvoA4 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildTargetSvg(mod, logoDataUrl))}` : "";
@@ -241,6 +251,25 @@ export function TreinosView() {
   const [aberto, setAberto] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [treinos, setTreinos] = useState<RegistroTreino[]>([]);
+  const [espaco, setEspaco] = useState<EspacoFotos | null>(null);
+  const [assinando, setAssinando] = useState("");
+  const [erroEspaco, setErroEspaco] = useState("");
+  const aplicar = (d: any) => { if (d?.treinos) setTreinos(d.treinos); if (d?.espaco) setEspaco(d.espaco); };
+  async function assinarEspaco(plano: "mensal" | "anual") {
+    setAssinando(plano); setErroEspaco("");
+    try {
+      const d = await reqTreinos("/api/atleta/treinos/espaco-extra", { method: "POST", body: JSON.stringify({ plano }) });
+      aplicar(d);
+      if (d.checkoutUrl) window.open(d.checkoutUrl, "_blank");
+      else setErroEspaco(d.message || "Não foi possível criar a cobrança agora.");
+    } catch { setErroEspaco("Não foi possível criar a cobrança agora. Confira a conexão."); }
+    finally { setAssinando(""); }
+  }
+  async function cancelarEspaco() {
+    if (!window.confirm("Cancelar o espaço extra? Você mantém todas as fotos até o fim do período já pago.")) return;
+    const d = await reqTreinos("/api/atleta/treinos/espaco-extra/cancelar", { method: "POST", body: "{}" });
+    aplicar(d); setErroEspaco(d.message || "");
+  }
   useEffect(() => {
     let vivo = true;
     fetch(tiroFacilLogoUrl).then((r) => r.blob()).then((blob) => new Promise<string>((resolve) => {
@@ -249,7 +278,7 @@ export function TreinosView() {
       reader.onerror = () => resolve("");
       reader.readAsDataURL(blob);
     })).then((url) => { if (vivo && url) setLogoDataUrl(url); }).catch(() => {});
-    reqTreinos("/api/atleta/treinos").then((d) => { if (vivo && d.ok) setTreinos(d.treinos ?? []); }).catch(() => {});
+    reqTreinos("/api/atleta/treinos").then((d) => { if (vivo && d.ok) aplicar(d); }).catch(() => {});
     return () => { vivo = false; };
   }, []);
 
@@ -262,6 +291,20 @@ export function TreinosView() {
         <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/75">Você vai ao clube e tá cansado<br />de usar o mesmo alvo?<br />Treine com nossos modelos de provas<br />e leve seu amigo pra competir com você.<br /><strong className="font-extrabold text-amber-200">Quem perder paga a conta! 💸</strong></p>
       </div>
     </div>
+    {espaco && <div className="tf-card rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-center">
+      <p className="text-sm font-extrabold">Fotos de treino guardadas: {espaco.fotos}{espaco.extraAtivo ? "" : ` de ${espaco.limite}`}</p>
+      {espaco.extraAtivo ? <>
+        <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">Espaço extra ativo{espaco.plano ? ` (${espaco.plano})` : ""}: você mantém todas as fotos{espaco.pagoAte ? ` até ${fmtData(espaco.pagoAte.slice(0, 10))}` : ""}.</p>
+        {espaco.status === "ativa" && <button type="button" onClick={() => void cancelarEspaco()} className="mt-2 text-[13px] font-bold text-red-600">Cancelar espaço extra</button>}
+      </> : <>
+        <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">Sem o espaço extra, ficam as últimas {espaco.limite} fotos. Ao passar do limite, o aplicativo avisa antes e só apaga a foto mais antiga se você confirmar — o treino e a pontuação continuam.</p>
+        <div className="mt-2.5 flex gap-2">
+          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("mensal")} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{assinando === "mensal" ? "Criando…" : "Manter todas · R$ 9,90/mês"}</button>
+          <button type="button" disabled={!!assinando} onClick={() => void assinarEspaco("anual")} className={`${btn} bg-amber-400 text-[#0b2239] disabled:opacity-60`}>{assinando === "anual" ? "Criando…" : "Manter todas · R$ 59,90/ano"}</button>
+        </div>
+      </>}
+      {erroEspaco && <p role="alert" className="mt-2 text-[13px] font-semibold leading-relaxed text-red-600">{erroEspaco}</p>}
+    </div>}
     {MODALIDADES_PROVA.map((mod) => {
       const open = aberto === mod.id;
       return <article key={mod.id} className="tf-card overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)]">
@@ -278,7 +321,7 @@ export function TreinosView() {
           </span>
           <ChevronDown className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
-        {open && <Detalhe mod={mod} logoDataUrl={logoDataUrl} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={setTreinos} />}
+        {open && <Detalhe mod={mod} logoDataUrl={logoDataUrl} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={aplicar} />}
       </article>;
     })}
   </section>;

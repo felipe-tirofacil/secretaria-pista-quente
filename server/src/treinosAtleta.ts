@@ -46,3 +46,10 @@ export function publicRegistroTreino(r: any) {
     fotoNome: r.fotoNome ?? "",
   };
 }
+
+export const LIMITE_FOTOS_TREINO = 50;
+export const TAMANHO_MAX_FOTO_TREINO = 300 * 1024;
+export const PRECOS_ESPACO_EXTRA = { mensal: 9.9, anual: 59.9 } as const;
+export function espacoExtraAtivo(row: { status?: string; pagoAte?: Date | null } | null | undefined, agora = new Date()) {
+  return !!row && (row.status === "ativa" || row.status === "cancelada") && !!row.pagoAte && row.pagoAte.getTime() >= agora.getTime();
+}

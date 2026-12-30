@@ -1313,6 +1313,20 @@ export const athleteTrainingRecords = sqliteTable("athlete_training_records", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_training_athlete_idx").on(t.athleteId, t.modeloId, t.data)]);
 
+// Espaço extra das fotos de treino (30/12/2026): sem ele, o atleta
+// guarda as últimas 50 fotos; com assinatura ativa, mantém todas.
+export const athleteStorageSubscriptions = sqliteTable("athlete_storage_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull().unique(),
+  plano: text("plano", { enum: ["mensal", "anual"] }).notNull().default("mensal"),
+  status: text("status", { enum: ["pendente", "ativa", "atrasada", "cancelada"] }).notNull().default("pendente"),
+  asaasCustomerId: text("asaas_customer_id").notNull().default(""),
+  asaasSubscriptionId: text("asaas_subscription_id").notNull().default(""),
+  pagoAte: integer("pago_ate", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_storage_athlete_unique").on(t.athleteId)]);
+
 // Notificações Web Push do aplicativo do atleta (29/12/2026, pedido
 // de Felipe): opt-in por aparelho, aviso de competição nova do clube
 // vinculado e de ranking publicado, com posição personalizada para
