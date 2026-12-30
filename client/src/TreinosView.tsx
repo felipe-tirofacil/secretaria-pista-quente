@@ -258,19 +258,42 @@ function Cronometro({ mod }: { mod: ModalidadeProva }) {
   const timerRef = useRef<number | null>(null);
   const ultimoBipRef = useRef(99);
 
-  function bip(frequencia: number, duracaoS: number, volume = 0.9) {
+  function bip(frequencia: number, duracaoS: number, volume = 1) {
     try {
       const ctx = audioRef.current;
       if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const ganho = ctx.createGain();
-      osc.type = "square";
-      osc.frequency.value = frequencia;
-      ganho.gain.setValueAtTime(volume, ctx.currentTime);
-      ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duracaoS);
-      osc.connect(ganho).connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duracaoS);
+      // Volume máximo sem distorcer: fundamental + harmônicos somando
+      // normalizado, envelope sustentado (não apaga no meio) e compressor
+      // segurando o teto. Alto-falante de celular responde melhor assim.
+      const agora = ctx.currentTime;
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -6;
+      compressor.knee.value = 0;
+      compressor.ratio.value = 20;
+      compressor.attack.value = 0.002;
+      compressor.release.value = 0.1;
+      const mestre = ctx.createGain();
+      const teto = Math.min(1, volume);
+      mestre.gain.setValueAtTime(0.0001, agora);
+      mestre.gain.exponentialRampToValueAtTime(teto, agora + 0.008);
+      mestre.gain.setValueAtTime(teto, agora + Math.max(0.01, duracaoS - 0.06));
+      mestre.gain.exponentialRampToValueAtTime(0.0001, agora + duracaoS);
+      mestre.connect(compressor).connect(ctx.destination);
+      const harmonicos: Array<[number, number, OscillatorType]> = [
+        [1, 0.62, "square"],
+        [2, 0.24, "sine"],
+        [3, 0.14, "sine"],
+      ];
+      for (const [multiplo, peso, tipo] of harmonicos) {
+        const osc = ctx.createOscillator();
+        const ganho = ctx.createGain();
+        osc.type = tipo;
+        osc.frequency.value = frequencia * multiplo;
+        ganho.gain.value = peso;
+        osc.connect(ganho).connect(mestre);
+        osc.start(agora);
+        osc.stop(agora + duracaoS + 0.02);
+      }
     } catch {}
   }
   function liberarAudio() {
@@ -288,21 +311,21 @@ function Cronometro({ mod }: { mod: ModalidadeProva }) {
     setFase("contagem");
     setContagem(4);
     ultimoBipRef.current = 4;
-    bip(880, 0.18);
+    bip(1046, 0.22, 1);
     const inicio = Date.now();
     timerRef.current = window.setInterval(() => {
       const passado = (Date.now() - inicio) / 1000;
       const falta = 4 - passado;
       if (falta <= 0) {
         pararTimer();
-        bip(1568, 0.9, 1); // bip alto e longo: fogo
+        bip(1760, 1, 1); // bip máximo e longo: fogo
         try { navigator.vibrate?.(200); } catch {}
         comecarSerie(duracao * 1000);
         return;
       }
       const inteiro = Math.ceil(falta);
       setContagem(inteiro);
-      if (inteiro !== ultimoBipRef.current) { ultimoBipRef.current = inteiro; bip(880, 0.18); }
+      if (inteiro !== ultimoBipRef.current) { ultimoBipRef.current = inteiro; bip(1046, 0.22, 1); }
     }, 50);
   }
   function comecarSerie(ms: number) {
@@ -318,8 +341,8 @@ function Cronometro({ mod }: { mod: ModalidadeProva }) {
         restanteRef.current = 0;
         setRestanteMs(0);
         setFase("fim");
-        bip(1046, 0.35, 1);
-        window.setTimeout(() => bip(1046, 0.7, 1), 420);
+        bip(1318, 0.4, 1);
+        window.setTimeout(() => bip(1318, 0.85, 1), 470);
         try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch {}
         return;
       }
@@ -536,8 +559,8 @@ export function TreinosView() {
       <div className="h-0.5 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
       <div className="px-4 py-4">
         <p className="flex items-center justify-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300"><Target className="h-4 w-4" />Modelos de provas</p>
-        <h2 className="mt-1 font-[family-name:var(--font-display)] text-[19px] font-extrabold uppercase leading-tight tracking-wide">Competição entre amigos</h2>
-        <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/75">Você vai ao clube e tá cansado<br />de usar o mesmo alvo?<br />Treine com nossos modelos de provas<br />e leve seu amigo pra competir com você.<br /><strong className="font-extrabold text-amber-200">Quem perder paga a conta! 💸</strong></p>
+        <h2 className="mt-1 whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(16px,5vw,19px)] font-extrabold uppercase leading-tight tracking-wide">Competição entre amigos</h2>
+        <p className="mx-auto mt-2 max-w-sm text-[clamp(11.5px,3.5vw,13px)] leading-relaxed text-white/75"><span className="block whitespace-nowrap">Você vai ao clube e tá cansado</span><span className="block whitespace-nowrap">de usar o mesmo alvo?</span><span className="block whitespace-nowrap">Treine com nossos modelos de provas</span><span className="block whitespace-nowrap">e leve seu amigo pra competir com você.</span><strong className="block whitespace-nowrap font-extrabold text-amber-200">Quem perder paga a conta! 💸</strong></p>
       </div>
     </div>
     {espaco && (espaco.extraAtivo || espaco.fotos >= espaco.limite) && <div className="tf-card rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 text-center">
@@ -557,24 +580,25 @@ export function TreinosView() {
     {MODALIDADES_PROVA.map((mod) => {
       const open = aberto === mod.id;
       return <article key={mod.id} className="tf-card overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex w-full items-center gap-2 px-4 py-3.5">
+        <div className="flex w-full items-center gap-1.5 px-3 py-3">
         <button type="button" aria-expanded={open} onClick={() => setAberto(open ? "" : mod.id)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-amber-300"><Crosshair className="h-6 w-6" /></span>
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-amber-300"><Crosshair className="h-5.5 w-5.5" /></span>
           <span className="min-w-0 flex-1">
-            <strong className="block font-[family-name:var(--font-display)] leading-tight">{mod.nome}</strong>
-            <span className="mt-0.5 block text-xs font-semibold leading-snug text-[var(--dim)]">{mod.arma} · {mod.tiros} · 7 m</span>
-            <span className="block text-xs font-semibold leading-snug text-[var(--dim)]">{mod.alvoA4 ? "Alvo A4 para baixar" : "Alvo oficial SAT"}</span>
+            <strong className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(13.5px,4.1vw,16.5px)] leading-tight">{mod.nome}</strong>
+            <span className="mt-0.5 block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-semibold leading-snug text-[var(--dim)]">{mod.arma} · {mod.tiros} · 7 m</span>
+            <span className="block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-semibold leading-snug text-[var(--dim)]">{mod.alvoA4 ? "Alvo A4 para baixar" : "Alvo oficial SAT"}</span>
             {(() => { const meus = treinos.filter((t) => t.modeloId === mod.id); return meus.length
-              ? <span className="block text-xs font-extrabold leading-snug text-amber-700 dark:text-amber-300">{meus.length} {meus.length === 1 ? "treino feito" : "treinos feitos"} · recorde {fmtPontos(Math.max(...meus.map((t) => t.pontuacao)))}</span>
+              ? <span className="block whitespace-nowrap text-[clamp(10px,3vw,12px)] font-extrabold leading-snug text-amber-700 dark:text-amber-300">{meus.length} {meus.length === 1 ? "treino feito" : "treinos feitos"} · recorde {fmtPontos(Math.max(...meus.map((t) => t.pontuacao)))}</span>
               : null; })()}
           </span>
-          <ChevronDown className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown className={`h-4.5 w-4.5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
         <button type="button" aria-label={`Minha evolução em ${mod.nome}`} title="Minha evolução"
           onClick={() => setEvolucaoCard(mod.id)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-amber-300">
+          className="flex w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b2239] px-0 py-1.5 text-amber-300">
           <BarChart3 className="h-5 w-5" />
+          <span className="whitespace-nowrap text-[8px] font-extrabold uppercase leading-none">Evolução</span>
         </button>
         </div>
         {evolucaoCard === mod.id && <Registro mod={mod} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={aplicar} oculto onFecharEvolucao={() => setEvolucaoCard("")} />}
