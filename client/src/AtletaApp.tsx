@@ -1569,7 +1569,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300"><MapPin className="h-4 w-4" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
             <select aria-label="Selecionar clube" value={clubeAtual?.subscriberEmail ?? ""}
               onChange={(e) => selecionarClube(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 pr-9 text-[clamp(11px,3.2vw,15px)] font-bold leading-tight tracking-tight text-white outline-none focus:border-white/50">
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 pr-8 text-[clamp(10.5px,3vw,13.5px)] font-bold leading-tight tracking-tight text-white outline-none focus:border-white/50">
               {clubesConta.map((c: any) => <option key={c.subscriberEmail} value={c.subscriberEmail} className="text-slate-900">{c.nome}</option>)}
             </select>
             <span className="mt-1.5 block text-xs font-semibold text-white/70">Competições e histórico são deste clube. Documentos e armas são da sua conta e valem para todos.</span>
@@ -1590,19 +1590,19 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       )}
 
       {tab === "inicio" && <section className="mt-4 space-y-4">
-        <div className="grid grid-cols-2 gap-2.5">
-          {atalhos.map((a) => (
+        <nav aria-label="Atalhos" className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-[0_2px_10px_rgba(11,34,57,0.07)] dark:border-slate-700 dark:bg-slate-900">
+          {atalhos.map((a, i) => (
             <button key={a.guia} type="button" onClick={() => setTab(a.guia)} aria-label={a.rotulo}
-              className="group flex min-h-16 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-[0_2px_8px_rgba(11,34,57,0.08)] transition duration-150 hover:border-slate-300 hover:shadow-[0_4px_12px_rgba(11,34,57,0.12)] active:translate-y-px active:scale-[0.98] active:shadow-none dark:border-slate-700 dark:bg-slate-900">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-white transition group-active:scale-95 [&>svg]:h-5 [&>svg]:w-5">{a.icone}</span>
+              className={`group flex min-h-[62px] w-full items-center gap-3.5 px-4 py-3 text-left transition duration-150 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 ${i > 0 ? "border-t border-slate-100 dark:border-slate-800" : ""}`}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#0b2239] text-amber-300 transition group-active:scale-95 [&>svg]:h-5 [&>svg]:w-5">{a.icone}</span>
               <span className="min-w-0 flex-1">
-                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(12.5px,3.7vw,16px)] font-extrabold leading-tight text-slate-900 dark:text-white">{a.rotulo}</span>
-                <span className="mt-0.5 block whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500 dark:text-slate-400">{a.texto}</span>
+                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-tight text-slate-900 dark:text-white">{a.rotulo}</span>
+                <span className="mt-0.5 block whitespace-nowrap text-[13px] font-semibold leading-tight text-slate-500 dark:text-slate-400">{a.texto}</span>
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+              <ChevronRight className="h-5 w-5 shrink-0 text-slate-300 transition group-active:translate-x-0.5 dark:text-slate-600" />
             </button>
           ))}
-        </div>
+        </nav>
         <CartaoNotificacoes />
         <button type="button" onClick={() => setTab("seguranca")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 text-left">
           <Icone tom={security?.enabled ? "verde" : "ambar"}><Lock className="h-5 w-5" /></Icone>
