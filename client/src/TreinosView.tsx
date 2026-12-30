@@ -55,6 +55,7 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const [fotoAberta, setFotoAberta] = useState<RegistroTreino | null>(null);
+  const [evolucaoAberta, setEvolucaoAberta] = useState(false);
   const ordenados = [...registros].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
   const recorde = ordenados.length ? Math.max(...ordenados.map((r) => r.pontuacao)) : 0;
   const media = ordenados.length ? ordenados.reduce((s, r) => s + r.pontuacao, 0) / ordenados.length : 0;
@@ -93,8 +94,50 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
     recarregar(d); setFotoAberta(null);
   }
 
+  const formulario = formAberto ? <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+      <p className="text-center font-[family-name:var(--font-display)] font-extrabold">{editando ? "Editar treino" : "Treino feito"}</p>
+      <label className="mt-3 block text-sm font-bold">Data do treino
+        <input type="date" max={hojeIso} value={data} onChange={(e) => setData(e.target.value)} className={inputCls} /></label>
+      <label className="mt-3 block text-sm font-bold">Pontuação (máximo {mod.pontuacaoMaxima})
+        <input inputMode="decimal" value={pontuacao} onChange={(e) => setPontuacao(e.target.value)} placeholder={`Ex.: ${Math.round(mod.pontuacaoMaxima * 0.8)}`} className={inputCls} /></label>
+      <label className="mt-3 block text-sm font-bold">Foto do alvo
+        <span className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-center text-sm font-bold">
+          <Camera className="h-5 w-5 shrink-0 text-amber-600" />
+          {foto ? foto.name : editando?.fotoUrl && !removerFoto ? "Trocar a foto do alvo" : "Fotografar ou escolher o alvo"}
+        </span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+          onChange={(e) => { setFoto(e.target.files?.[0] ?? null); setRemoverFoto(false); }} /></label>
+      {editando?.fotoUrl && !foto && !removerFoto && <button type="button" onClick={() => setRemoverFoto(true)} className="mt-2 w-full text-center text-[13px] font-bold text-red-600">Remover a foto guardada</button>}
+      {removerFoto && <p className="mt-2 text-center text-[13px] font-semibold text-[var(--dim)]">A foto será removida ao salvar.</p>}
+      <label className="mt-3 block text-sm font-bold">Observação <span className="font-semibold text-[var(--dim)]">(opcional)</span>
+        <input value={observacao} maxLength={300} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: treinei com o João" className={inputCls} /></label>
+      {erro && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+      <div className="mt-3 flex gap-2">
+        <button type="button" disabled={salvando} onClick={() => setFormAberto(false)} className={`${btn} border border-[var(--border)] bg-[var(--surface)]`}>Cancelar</button>
+        <button type="button" disabled={salvando} onClick={() => void salvar()} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{salvando ? "Salvando…" : "Salvar treino"}</button>
+      </div>
+    </div> : null;
+
   return <div className="mt-5 border-t border-[var(--border)] pt-4">
-    <h3 className="text-center font-[family-name:var(--font-display)] font-extrabold">Meu treino</h3>
+    <div className="flex gap-2">
+      <button type="button" onClick={abrirNovo} className={`${btn} bg-amber-400 text-[#0b2239]`}>
+        <CheckCircle2 className="h-5 w-5" />Marcar treino feito
+      </button>
+      <button type="button" onClick={() => setEvolucaoAberta(true)} className={`${btn} bg-[#0b2239] text-white`}>
+        <Trophy className="h-5 w-5 text-amber-300" />Minha evolução{ordenados.length ? ` (${ordenados.length})` : ""}
+      </button>
+    </div>
+    {!editando && formulario}
+    {erro && !formAberto && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+    {evolucaoAberta && <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`Minha evolução — ${mod.nome}`}
+      onClick={() => setEvolucaoAberta(false)}>
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-[20px] bg-[var(--surface)] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Minha evolução</h3>
+          <button type="button" aria-label="Fechar minha evolução" onClick={() => setEvolucaoAberta(false)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)]"><X className="h-6 w-6" /></button>
+        </div>
+        <p className="mt-0.5 text-center text-sm font-bold text-[var(--dim)]">{mod.nome}</p>
     {ordenados.length ? <>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {[[`${ordenados.length}`, ordenados.length === 1 ? "treino feito" : "treinos feitos"],
@@ -123,34 +166,7 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
       </div>
     </> : <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Nenhum treino registrado ainda.<br />Fez a prova? Marque aqui e acompanhe sua evolução.</p>}
 
-    {!formAberto && <button type="button" onClick={abrirNovo} className={`${btn} mt-3 w-full bg-amber-400 text-[#0b2239]`}>
-      <CheckCircle2 className="h-5 w-5" />Marcar treino feito
-    </button>}
-    {formAberto && <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-      <p className="text-center font-[family-name:var(--font-display)] font-extrabold">{editando ? "Editar treino" : "Treino feito"}</p>
-      <label className="mt-3 block text-sm font-bold">Data do treino
-        <input type="date" max={hojeIso} value={data} onChange={(e) => setData(e.target.value)} className={inputCls} /></label>
-      <label className="mt-3 block text-sm font-bold">Pontuação (máximo {mod.pontuacaoMaxima})
-        <input inputMode="decimal" value={pontuacao} onChange={(e) => setPontuacao(e.target.value)} placeholder={`Ex.: ${Math.round(mod.pontuacaoMaxima * 0.8)}`} className={inputCls} /></label>
-      <label className="mt-3 block text-sm font-bold">Foto do alvo
-        <span className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-center text-sm font-bold">
-          <Camera className="h-5 w-5 shrink-0 text-amber-600" />
-          {foto ? foto.name : editando?.fotoUrl && !removerFoto ? "Trocar a foto do alvo" : "Fotografar ou escolher o alvo"}
-        </span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
-          onChange={(e) => { setFoto(e.target.files?.[0] ?? null); setRemoverFoto(false); }} /></label>
-      {editando?.fotoUrl && !foto && !removerFoto && <button type="button" onClick={() => setRemoverFoto(true)} className="mt-2 w-full text-center text-[13px] font-bold text-red-600">Remover a foto guardada</button>}
-      {removerFoto && <p className="mt-2 text-center text-[13px] font-semibold text-[var(--dim)]">A foto será removida ao salvar.</p>}
-      <label className="mt-3 block text-sm font-bold">Observação <span className="font-semibold text-[var(--dim)]">(opcional)</span>
-        <input value={observacao} maxLength={300} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: treinei com o João" className={inputCls} /></label>
-      {erro && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
-      <div className="mt-3 flex gap-2">
-        <button type="button" disabled={salvando} onClick={() => setFormAberto(false)} className={`${btn} border border-[var(--border)] bg-[var(--surface)]`}>Cancelar</button>
-        <button type="button" disabled={salvando} onClick={() => void salvar()} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{salvando ? "Salvando…" : "Salvar treino"}</button>
-      </div>
-    </div>}
-    {erro && !formAberto && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
-
+        {editando && formulario}
     {ordenados.some((r) => r.fotoUrl) && <>
       <h4 className="mt-4 text-center text-sm font-extrabold">Fotos dos meus alvos</h4>
       <div className="mt-2 grid grid-cols-3 gap-2">
@@ -173,6 +189,9 @@ function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; regist
         <button type="button" aria-label={`Editar treino de ${fmtData(r.data)}`} onClick={() => abrirEdicao(r)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)]"><Pencil className="h-4.5 w-4.5" /></button>
         <button type="button" aria-label={`Excluir treino de ${fmtData(r.data)}`} onClick={() => void excluir(r)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-red-600"><Trash2 className="h-4.5 w-4.5" /></button>
       </div>)}
+    </div>}
+        <button type="button" onClick={() => setEvolucaoAberta(false)} className={`${btn} mt-4 w-full bg-[#0b2239] text-white`}>Fechar</button>
+      </div>
     </div>}
     {fotoAberta && <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4" role="dialog" aria-label="Foto do alvo">
       <div className="flex items-center justify-between gap-3 text-white">
