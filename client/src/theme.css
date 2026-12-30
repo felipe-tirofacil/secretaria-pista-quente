@@ -459,3 +459,12 @@ input[type="date"], input[type="time"] {
 .secretaria-certo{stroke-dasharray:44;stroke-dashoffset:44;opacity:0;filter:drop-shadow(0 0 5px rgba(240,180,41,.55));animation:secretaria-certo 2.5s ease-in-out infinite}
 @keyframes secretaria-certo{0%,55%{stroke-dashoffset:44;opacity:0}72%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @media (prefers-reduced-motion:reduce){.secretaria-linha,.secretaria-certo{animation:none!important;opacity:1;stroke-dashoffset:0}}
+
+/* Atleta: cartões sem filete amarelo, sombra neutra (2026-12-29) */
+.atleta-app .tf-card, .atleta-app .tf-card-sm {
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(11,34,57,0.05), 0 10px 24px -18px rgba(11,34,57,0.35) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .atleta-app .tf-card, .atleta-app .tf-card-sm { border-color: #1e3a52 !important; }
+}

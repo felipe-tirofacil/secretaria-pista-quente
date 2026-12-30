@@ -1456,7 +1456,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           </div>
         </div>
       )}
-      <main className="mx-auto w-full max-w-3xl px-4 pb-32">
+      <main className="atleta-app mx-auto w-full max-w-3xl px-4 pb-32">
         <Topo atualizar={atualizar} atualizando={pwa.atualizando} sair={sair}
           seguranca={dash ? () => { setTab("seguranca"); window.scrollTo({ top: 0 }); } : undefined} />
         {conteudo}
@@ -1511,7 +1511,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   if (!dash) return molde(
     <>
       <section className="mt-5 overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-xl">
-        <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="h-px bg-white/10" />
         <div className="p-6">
           <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
           <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold leading-tight">{clube}</h1>
@@ -1561,7 +1561,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   return molde(
     <>
       <section className="mt-5 overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-xl">
-        <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="h-px bg-white/10" />
         <div className="p-6">
           <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
           <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
@@ -1569,7 +1569,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300"><MapPin className="h-4 w-4" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
             <select aria-label="Selecionar clube" value={clubeAtual?.subscriberEmail ?? ""}
               onChange={(e) => selecionarClube(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 pr-9 text-[13px] font-bold leading-tight text-white outline-none focus:border-amber-300 sm:text-base">
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 pr-9 text-[clamp(11px,3.2vw,15px)] font-bold leading-tight tracking-tight text-white outline-none focus:border-white/50">
               {clubesConta.map((c: any) => <option key={c.subscriberEmail} value={c.subscriberEmail} className="text-slate-900">{c.nome}</option>)}
             </select>
             <span className="mt-1.5 block text-xs font-semibold text-white/70">Competições e histórico são deste clube. Documentos e armas são da sua conta e valem para todos.</span>
@@ -1972,40 +1972,40 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             ultima: rows[0] };
         }).filter(Boolean);
         return <section className="mt-4 space-y-3">
-        <p className="truncate whitespace-nowrap px-1 text-[clamp(12px,3.6vw,14px)] font-bold text-[var(--dim)]">Histórico · {clubeAtual?.nome ?? "seu clube"}</p>
+        <p className="px-1 text-[clamp(12px,3.6vw,14px)] font-bold leading-snug text-[var(--dim)]">Histórico · {clubeAtual?.nome ?? "seu clube"}</p>
         {resumos.length > 0 && (() => {
           const x = resumos.find((r: any) => r.cat === catEvolucao) ?? resumos[0];
           const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
-          return <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b2239] to-[#123a5f] p-4 text-white shadow-lg">
+          return <div className="overflow-hidden rounded-3xl bg-[#0b2239] p-5 text-white shadow-[0_12px_32px_-16px_rgba(11,34,57,0.55)] ring-1 ring-slate-900/10">
             <div className="flex items-end justify-between gap-2">
-              <div className="min-w-0"><p className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Sua evolução</p>
+              <div className="min-w-0"><p className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d9b45c]">Sua evolução</p>
               <p className="truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(17px,5.2vw,20px)] font-extrabold leading-tight">{x.label}</p></div>
-              {x.ultima.colocacao && <div className="shrink-0 text-right"><p className="whitespace-nowrap text-[clamp(24px,7.5vw,30px)] font-extrabold leading-none text-amber-300">{medalha(x.ultima.colocacao)} {x.ultima.colocacao}º</p><p className="whitespace-nowrap text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
+              {x.ultima.colocacao && <div className="shrink-0 text-right"><p className="whitespace-nowrap text-[clamp(20px,6vw,26px)] font-extrabold leading-none tabular-nums text-white">{medalha(x.ultima.colocacao)} {x.ultima.colocacao}º</p><p className="whitespace-nowrap text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
             </div>
-            {resumos.length > 1 && <div className="mt-3 flex flex-wrap gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[clamp(11px,3.4vw,12px)] font-extrabold ${r.cat === x.cat ? "bg-amber-400 text-[#0b2239]" : "bg-white/10 text-white/80"}`}>{r.label}</button>)}</div>}
+            {resumos.length > 1 && <div className="mt-3 flex flex-wrap gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[clamp(11px,3.4vw,12px)] font-extrabold ${r.cat === x.cat ? "bg-white text-[#0b2239]" : "bg-white/10 text-white/75 ring-1 ring-white/15"}`}>{r.label}</button>)}</div>}
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="whitespace-nowrap text-[clamp(20px,6.2vw,24px)] font-extrabold leading-none">{x.melhorPontos}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Recorde pts</p></div>
-              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="whitespace-nowrap text-[clamp(18px,5.6vw,24px)] font-extrabold leading-none">{x.melhorTempoMs !== null ? fmtSeg(x.melhorTempoMs) : "—"}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Melhor tempo</p></div>
-              <div className="rounded-2xl bg-white/10 px-1 py-2"><p className="whitespace-nowrap text-[clamp(20px,6.2vw,24px)] font-extrabold leading-none">{x.mediaPontos.toFixed(0)}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Média pts</p></div>
+              <div className="rounded-xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10"><p className="whitespace-nowrap text-[clamp(20px,6.2vw,24px)] font-extrabold leading-none tabular-nums">{x.melhorPontos}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Recorde pts</p></div>
+              <div className="rounded-xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10"><p className="whitespace-nowrap text-[clamp(18px,5.6vw,24px)] font-extrabold leading-none">{x.melhorTempoMs !== null ? fmtSeg(x.melhorTempoMs) : "—"}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Melhor tempo</p></div>
+              <div className="rounded-xl bg-white/[0.06] px-1 py-2.5 ring-1 ring-white/10"><p className="whitespace-nowrap text-[clamp(20px,6.2vw,24px)] font-extrabold leading-none">{x.mediaPontos.toFixed(0)}</p><p className="mt-1 whitespace-nowrap text-[clamp(8px,2.6vw,10px)] font-extrabold uppercase tracking-wide text-white/65">Média pts</p></div>
             </div>
-            <div className="mt-4 flex items-end gap-2 border-b border-white/25 pb-0" role="img" aria-label={`Pontos por prova em ${x.label}`}>
+            <div className="mt-5 flex items-end gap-2 border-b border-white/20 bg-[repeating-linear-gradient(to_top,transparent,transparent_23px,rgba(255,255,255,0.07)_24px)] px-1" role="img" aria-label={`Pontos por prova em ${x.label}`}>
               {rows.map((r: any) => <div key={r.id} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <span className={`text-xs font-extrabold ${r.id === x.ultima.id ? "text-amber-300" : "text-white/85"}`}>{r.pontuacaoFinal}</span>
-                <div className={`w-full max-w-12 rounded-t-lg ${r.id === x.ultima.id ? "bg-amber-400" : "bg-white/35"}`} style={{ height: `${Math.max(14, (r.pontuacaoFinal / maxP) * 96)}px` }} />
+                <span className={`text-xs font-extrabold ${r.id === x.ultima.id ? "text-[#e3c26a]" : "text-white/80"}`}>{r.pontuacaoFinal}</span>
+                <div className={`w-3 max-w-4 rounded-t-md sm:w-4 ${r.id === x.ultima.id ? "bg-[#d9a441]" : "bg-white/40"}`} style={{ height: `${Math.max(14, (r.pontuacaoFinal / maxP) * 96)}px` }} />
               </div>)}
             </div>
             <div className="mt-1.5 flex gap-2">{rows.map((r: any) => <div key={r.id} className="flex-1 text-center"><p className="text-[10px] font-bold text-white/70">{fmtData(r.competicaoData || "").slice(0, 5)}</p><p className="text-[10px] text-white/50">{r.tempo ?? ""}</p></div>)}</div>
-            <p className="mt-1 truncate whitespace-nowrap text-[clamp(10px,3.2vw,11px)] font-semibold text-white/60">Pontos por prova · dourada = última</p>
+            <p className="mt-1 truncate whitespace-nowrap text-[clamp(10px,3.2vw,11px)] font-semibold text-white/60">Pontos por prova · barra dourada é a última</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-2xl bg-amber-400/15 px-3 py-2"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-amber-300">🏆 Recorde</p><p className="whitespace-nowrap text-[clamp(14px,4.4vw,16px)] font-extrabold leading-snug">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 && <p className="whitespace-nowrap text-[clamp(10px,3vw,13px)] font-extrabold leading-snug">🔥 {x.sequenciaPodios} pódios seguidos</p>}</div>
-              <div className="min-w-0 rounded-2xl bg-emerald-400/15 px-3 py-2"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">🎯 Próxima meta</p><p className="whitespace-nowrap text-[clamp(12px,3.6vw,16px)] font-extrabold leading-snug">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p></div>
+              <div className="min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-white/55">Recorde</p><p className="whitespace-nowrap text-[clamp(14px,4.4vw,16px)] font-extrabold leading-snug">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 && <p className="whitespace-nowrap text-[clamp(10px,3vw,13px)] font-extrabold leading-snug">{x.sequenciaPodios} pódios seguidos</p>}</div>
+              <div className="min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10"><p className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide text-white/55">Próxima meta</p><p className="whitespace-nowrap text-[clamp(12px,3.6vw,16px)] font-extrabold leading-snug">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p></div>
             </div>
           </div>;
         })()}
         {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
           return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-left font-bold text-white shadow">
-            <span className="block truncate whitespace-nowrap">🏁 {proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}</span>
-            <span className="block truncate whitespace-nowrap text-sm font-semibold text-amber-300">Dispute sua meta · toque para ver</span>
+            <span className="block truncate whitespace-nowrap">{proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}</span>
+            <span className="block truncate whitespace-nowrap text-sm font-semibold text-[#e3c26a]">Dispute sua meta · toque para ver</span>
           </button> : null; })()}
         {ordenadas.map((r: any) => {
           const c = compById.get(r.competitionId);
@@ -2016,23 +2016,23 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           return (
             <article key={r.id} className={`${cardCls} !p-3`}>
               <div className="flex items-start gap-3">
-                <Icone tom="verde"><History className="h-5 w-5" /></Icone>
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#0b2239] dark:bg-slate-800 dark:text-white"><History className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 flex-1 truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(14px,4.4vw,16px)] font-extrabold leading-tight">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
-                    {r.colocacao && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#0b2239] px-2.5 py-1 text-[clamp(11px,3.4vw,12px)] font-extrabold text-amber-300">{medalha(r.colocacao)} {r.colocacao}º de {r.totalCategoria}</span>}
+                    <p className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[clamp(14px,4.4vw,16px)] font-extrabold leading-tight">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
+                    {r.colocacao && <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-[clamp(11px,3.4vw,12px)] font-extrabold tabular-nums text-[#0b2239] ring-1 ring-slate-200 dark:bg-slate-800 dark:text-white dark:ring-slate-700">{medalha(r.colocacao)} {r.colocacao}º de {r.totalCategoria}</span>}
                   </div>
                   <p className="text-[clamp(12px,3.6vw,14px)] leading-snug text-[var(--dim)]"><span className="block whitespace-nowrap">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block truncate whitespace-nowrap">{descricaoArma(r)}</span>}</p>
                   {r.pontuacaoFinal !== null ? <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.pontuacaoFinal}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Pontos</p></div>
-                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.tempo}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Tempo</p></div>
-                    <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.colocacao ? `${r.colocacao}º` : "—"}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Posição</p></div>
+                    <div className="rounded-lg bg-slate-50 py-2 ring-1 ring-slate-100 dark:bg-slate-800/60 dark:ring-slate-700/60"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.pontuacaoFinal}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Pontos</p></div>
+                    <div className="rounded-lg bg-slate-50 py-2 ring-1 ring-slate-100 dark:bg-slate-800/60 dark:ring-slate-700/60"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.tempo}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Tempo</p></div>
+                    <div className="rounded-lg bg-slate-50 py-2 ring-1 ring-slate-100 dark:bg-slate-800/60 dark:ring-slate-700/60"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.colocacao ? `${r.colocacao}º` : "—"}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Posição</p></div>
                   </div> : <p className="mt-1 text-sm font-semibold">{r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito, aguardando check-in"}</p>}
-                  {r.penalidade > 0 && <p className="mt-1 whitespace-nowrap text-xs font-bold text-red-600">Penalidade: −{r.penalidade} pts</p>}
+                  {r.penalidade > 0 && <p className="mt-1 whitespace-nowrap text-xs font-bold text-slate-500">Penalidade: −{r.penalidade} pts</p>}
                   {anterior && <div className="mt-1.5"><p className="whitespace-nowrap text-[11px] font-bold text-[var(--dim)]">Vs. prova anterior</p><p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-extrabold">
-                    <span className={`whitespace-nowrap ${dPontos! > 0 ? "text-green-600" : dPontos! < 0 ? "text-red-600" : "text-[var(--dim)]"}`}>{dPontos! > 0 ? "▲ +" : dPontos! < 0 ? "▼ " : "= "}{dPontos} pts</span>
-                    {dTempo !== null && <span className={`whitespace-nowrap ${dTempo < 0 ? "text-green-600" : dTempo > 0 ? "text-red-600" : "text-[var(--dim)]"}`}>{dTempo < 0 ? "▲ −" : dTempo > 0 ? "▼ +" : "= "}{fmtSeg(dTempo)}</span>}
-                    {dPos !== null && dPos !== 0 && <span className={`whitespace-nowrap ${dPos > 0 ? "text-green-600" : "text-red-600"}`}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{Math.abs(dPos) === 1 ? "ão" : "ões"}</span>}
+                    <span className={`whitespace-nowrap ${dPontos! > 0 ? "text-[#9a6b14] dark:text-[#e3c26a]" : dPontos! < 0 ? "text-slate-400" : "text-[var(--dim)]"}`}>{dPontos! > 0 ? "▲ +" : dPontos! < 0 ? "▼ " : "= "}{dPontos} pts</span>
+                    {dTempo !== null && <span className={`whitespace-nowrap ${dTempo < 0 ? "text-[#9a6b14] dark:text-[#e3c26a]" : dTempo > 0 ? "text-slate-400" : "text-[var(--dim)]"}`}>{dTempo < 0 ? "▲ −" : dTempo > 0 ? "▼ +" : "= "}{fmtSeg(dTempo)}</span>}
+                    {dPos !== null && dPos !== 0 && <span className={`whitespace-nowrap ${dPos > 0 ? "text-[#9a6b14] dark:text-[#e3c26a]" : "text-slate-400"}`}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{Math.abs(dPos) === 1 ? "ão" : "ões"}</span>}
                   </p></div>}
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
                 </div>
