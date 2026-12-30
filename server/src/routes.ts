@@ -154,7 +154,7 @@ import {
 } from "./atletas";
 import {
   bloquearSessao, conferirPin, criarChallenge, desbloquearSessao, deviceIdValido,
-  estadoTravaSessao, hashPin, hostDaRequisicao, passkeysDoAparelho, pinValido,
+  estadoTravaSessao, hashPin, hostDaRequisicao, passkeysDoAparelho, pinValido, securityDevice, sessaoPodeTrocarAparelho,
   publicSecurity, registrarSegundoPlano, tocarSessao, verificarDesbloqueioPasskey,
   verificarRegistroPasskey, type AthleteSessionRow,
 } from "./atletaSeguranca";
@@ -345,8 +345,16 @@ async function handleAtletaSeguranca(
   const body = req.method === "GET" ? {} : await bodyJson(req);
   const deviceId = deviceIdValido(url.searchParams.get("deviceId") || body.deviceId || req.headers.get("x-atleta-device") || session.deviceId);
   if (!deviceId) return json({ ok: false, message: "Aparelho não reconhecido. Toque em Atualizar e tente de novo." }, 400);
-  if (session.deviceId && session.deviceId !== deviceId)
-    return json({ ok: false, message: "Esta sessão é de outro aparelho. Saia e entre de novo neste aparelho." }, 403);
+  if (session.deviceId && session.deviceId !== deviceId) {
+    const [devAtual, devNovo] = await Promise.all([
+      securityDevice(athlete.id, session.deviceId),
+      securityDevice(athlete.id, deviceId),
+    ]);
+    if (!sessaoPodeTrocarAparelho(devAtual, devNovo))
+      return json({ ok: false, message: "Esta sessão é de outro aparelho. Saia e entre de novo neste aparelho." }, 403);
+    await getDb().update(schema.athleteSessions).set({ deviceId }).where(eq(schema.athleteSessions.id, session.id));
+    session.deviceId = deviceId;
+  }
   if (!session.deviceId) {
     // Sessão criada antes da trava: amarra neste aparelho agora. Se a
     // trava já estava ativada nele, o último sinal de vida decide.

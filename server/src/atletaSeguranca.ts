@@ -59,6 +59,14 @@ export async function securityDevice(athleteId: number, deviceId: string): Promi
     .where(and(eq(schema.athleteSecurityDevices.athleteId, athleteId), eq(schema.athleteSecurityDevices.deviceId, deviceId))).limit(1);
   return rows[0] ?? null;
 }
+// Sessão antiga pode estar amarrada a um identificador que o
+// aparelho perdeu (limpeza do navegador/PWA). Sem trava ativada em
+// nenhum dos dois identificadores, reamarrar não contorna proteção
+// nenhuma e evita o botão de ativar PIN falhar em silêncio.
+export function sessaoPodeTrocarAparelho(
+  atual: Pick<SecurityDeviceRow, "enabled"> | null,
+  novo: Pick<SecurityDeviceRow, "enabled"> | null,
+) { return !atual?.enabled && !novo?.enabled; }
 export function passkeysDoAparelho(dev: SecurityDeviceRow | null): any[] {
   try { const a = JSON.parse(dev?.passkeysJson ?? "[]"); return Array.isArray(a) ? a : []; } catch { return []; }
 }

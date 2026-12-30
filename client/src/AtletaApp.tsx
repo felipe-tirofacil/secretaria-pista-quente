@@ -1338,6 +1338,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [pinDesbloqueio, setPinDesbloqueio] = useState("");
   const [pinNovo, setPinNovo] = useState(""); const [pinNovo2, setPinNovo2] = useState("");
   const [pinAtual, setPinAtual] = useState("");
+  const [segurancaMsg, setSegurancaMsg] = useState("");
+  const [segurancaErro, setSegurancaErro] = useState("");
+  const [segurancaOcupado, setSegurancaOcupado] = useState(false);
   // Conta única multi-clubes: clube selecionado no topo separa
   // competições/inscrições/histórico; documentos e armas são da conta.
   const [clubeSelecionado, setClubeSelecionado] = useState(() => localStorage.getItem("atleta-clube-selecionado") ?? "");
@@ -1356,7 +1359,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       } else setErro(club.data?.message || "Link inválido.");
     }
     setClubePendente(pendente);
-    const st = await req(`/api/atleta/seguranca/status?deviceId=${encodeURIComponent(aparelhoId())}`);
+    const st = await req(`/api/atleta/seguranca/status?deviceId=${encodeURIComponent(aparelhoId())}`).catch(() => ({ status: 0, data: { ok: false, message: "Não foi possível conferir a trava neste aparelho. Confira a conexão e toque em Atualizar." } }));
+    if (!st.data?.ok && st.data?.message) setSegurancaErro(st.data.message);
     if (st.data?.ok) {
       setSecurity(st.data);
       if (st.data.locked) { setBloqueado(true); setDash(null); setLoading(false); return; }
@@ -1440,37 +1444,47 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     await load();
   }
   async function desbloquearComPin() {
-    const { data } = await req("/api/atleta/seguranca/desbloquear/pin", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinDesbloqueio }) });
-    if (!data.ok) return setErro(data.message || "PIN não confere.");
-    await depoisDesbloquear(data, "Aplicativo desbloqueado.");
+    setErro("");
+    try {
+      const { data } = await req("/api/atleta/seguranca/desbloquear/pin", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinDesbloqueio }) });
+      if (!data.ok) return setErro(data.message || "PIN não confere.");
+      await depoisDesbloquear(data, "Aplicativo desbloqueado.");
+    } catch { setErro("Não foi possível falar com o servidor. Confira a conexão e tente de novo."); }
   }
   async function desbloquearComFaceId() {
     try { await depoisDesbloquear(await desbloquearFaceId(), "Aplicativo desbloqueado com Face ID."); }
     catch (e: any) { setErro(e?.name === "NotAllowedError" ? "Face ID cancelado ou não confirmado. Use o PIN se precisar." : e?.message || "Face ID não confere. Use o PIN."); }
   }
   async function ativarTrava() {
-    if (!/^\d{4,6}$/.test(pinNovo)) return setErro("Crie um PIN de 4 a 6 números.");
-    if (pinNovo !== pinNovo2) return setErro("Os dois PINs não são iguais.");
-    const { data } = await req("/api/atleta/seguranca/ativar", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinNovo }) });
-    if (!data.ok) return setErro(data.message || "Não foi possível ativar a trava.");
-    setSecurity(data); setPinNovo(""); setPinNovo2(""); setMsg("Trava ativada neste aparelho. Agora cadastre o Face ID; o PIN continua como alternativa.");
+    setSegurancaMsg(""); setSegurancaErro(""); setErro(""); setMsg("");
+    if (!/^\d{4,6}$/.test(pinNovo)) return setSegurancaErro("Crie um PIN de 4 a 6 números.");
+    if (pinNovo !== pinNovo2) return setSegurancaErro("Os dois PINs não são iguais.");
+    setSegurancaOcupado(true);
+    try {
+      const { data } = await req("/api/atleta/seguranca/ativar", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinNovo }) });
+      if (!data.ok) return setSegurancaErro(data.message || "Não foi possível ativar a trava. Toque em Atualizar e tente de novo.");
+      setSecurity(data); setPinNovo(""); setPinNovo2("");
+      setSegurancaMsg("Trava ativada neste aparelho. Agora cadastre o Face ID; o PIN continua como alternativa.");
+    } catch {
+      setSegurancaErro("Não foi possível falar com o servidor para ativar a trava. Confira a conexão e tente de novo.");
+    } finally { setSegurancaOcupado(false); }
   }
   async function trocarPin() {
-    if (!/^\d{4,6}$/.test(pinNovo)) return setErro("Crie um PIN de 4 a 6 números.");
-    if (pinNovo !== pinNovo2) return setErro("Os dois PINs não são iguais.");
+    if (!/^\d{4,6}$/.test(pinNovo)) return setSegurancaErro("Crie um PIN de 4 a 6 números.");
+    if (pinNovo !== pinNovo2) return setSegurancaErro("Os dois PINs não são iguais.");
     const { data } = await req("/api/atleta/seguranca/trocar-pin", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinNovo, currentPin: pinAtual }) });
-    if (!data.ok) return setErro(data.message || "Não foi possível trocar o PIN.");
-    setSecurity(data); setPinNovo(""); setPinNovo2(""); setPinAtual(""); setMsg("PIN trocado.");
+    if (!data.ok) return setSegurancaErro(data.message || "Não foi possível trocar o PIN.");
+    setSecurity(data); setPinNovo(""); setPinNovo2(""); setPinAtual(""); setSegurancaErro(""); setSegurancaMsg("PIN trocado.");
   }
   async function desativarTrava() {
     if (!window.confirm("Desativar a trava neste aparelho? O Face ID cadastrado também sai.")) return;
     const { data } = await req("/api/atleta/seguranca/desativar", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinAtual }) });
-    if (!data.ok) return setErro(data.message || "Digite o PIN atual para desativar a trava.");
-    setSecurity(data); setPinAtual(""); setMsg("Trava desativada neste aparelho.");
+    if (!data.ok) return setSegurancaErro(data.message || "Digite o PIN atual para desativar a trava.");
+    setSecurity(data); setPinAtual(""); setSegurancaErro(""); setSegurancaMsg("Trava desativada neste aparelho.");
   }
   async function cadastrarFaceIdNesteAparelho() {
-    try { setSecurity(await cadastrarFaceId()); setMsg("Face ID cadastrado neste aparelho."); }
-    catch (e: any) { setErro(e?.name === "NotAllowedError" ? "Cadastro do Face ID cancelado. O PIN continua valendo." : e?.message || "Não foi possível cadastrar o Face ID."); }
+    try { setSecurity(await cadastrarFaceId()); setSegurancaErro(""); setSegurancaMsg("Face ID cadastrado neste aparelho."); }
+    catch (e: any) { setSegurancaErro(e?.name === "NotAllowedError" ? "Cadastro do Face ID cancelado. O PIN continua valendo." : e?.message || "Não foi possível cadastrar o Face ID."); }
   }
   async function bloquearAgora() {
     const { data } = await req("/api/atleta/seguranca/bloquear", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId() }) });
@@ -2121,6 +2135,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <p>PIN alternativo: <strong>{security?.hasPin ? "criado ✅" : "ainda não criado"}</strong></p>
             <p className="text-[var(--dim)]">O iPhone não oferece “Exigir Face ID” para aplicativo instalado pela tela inicial, por isso a trava fica dentro do Atleta Tiro Fácil.</p>
           </div>
+          {segurancaMsg && <p role="status" className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />{segurancaMsg}</p>}
+          {segurancaErro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />{segurancaErro}</p>}
           {!security?.enabled ? (
             <div className="mt-4 space-y-3">
               <Campo rotulo="Crie um PIN de 4 a 6 números">
@@ -2131,7 +2147,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                   value={pinNovo2} onChange={(e) => setPinNovo2(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Repita o PIN" />
               </Campo>
-              <button type="button" className={btnCls} onClick={() => void ativarTrava()}><Lock className="h-5 w-5" />Ativar trava com PIN</button>
+              <button type="button" disabled={segurancaOcupado} className={btnCls} onClick={() => void ativarTrava()}><Lock className="h-5 w-5" />{segurancaOcupado ? "Ativando trava..." : "Ativar trava com PIN"}</button>
               <p className="text-sm text-[var(--dim)]">Depois de ativar, cadastre o Face ID. O PIN continua como alternativa se o Face ID falhar.</p>
             </div>
           ) : (

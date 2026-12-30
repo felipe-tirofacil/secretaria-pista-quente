@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido } from "./atletaSeguranca";
+import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido, sessaoPodeTrocarAparelho } from "./atletaSeguranca";
 import { gruposContasDuplicadas, normalizarWhatsappAtleta } from "./atletaIdentidade";
 import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
@@ -85,6 +85,12 @@ describe("trava PIN + Face ID do atleta", () => {
     expect(pinValido("123")).toBe(false);
     expect(deviceIdValido("aparelho-1234567890")).toBe("aparelho-1234567890");
     expect(deviceIdValido("curto")).toBe("");
+  });
+  test("sessão só troca de identificador sem trava ativada", () => {
+    expect(sessaoPodeTrocarAparelho(null, null)).toBe(true);
+    expect(sessaoPodeTrocarAparelho({ enabled: 0 }, null)).toBe(true);
+    expect(sessaoPodeTrocarAparelho({ enabled: 1 }, null)).toBe(false);
+    expect(sessaoPodeTrocarAparelho(null, { enabled: 1 })).toBe(false);
   });
 });
 
