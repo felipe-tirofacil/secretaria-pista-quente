@@ -56,6 +56,7 @@ function Registro({ mod, registros, recarregar, oculto = false, onFecharEvolucao
   const [erro, setErro] = useState("");
   const [fotoAberta, setFotoAberta] = useState<RegistroTreino | null>(null);
   const [evolucaoAberta, setEvolucaoAberta] = useState(oculto);
+  const [simulando, setSimulando] = useState(false);
   const fecharEvolucao = () => { setEvolucaoAberta(false); onFecharEvolucao?.(); };
   const [decisaoFotos, setDecisaoFotos] = useState<{ corpo: any; antiga: string } | null>(null);
   const [assinando, setAssinando] = useState("");
@@ -175,9 +176,40 @@ function Registro({ mod, registros, recarregar, oculto = false, onFecharEvolucao
         </div>
         <p className="mt-1.5 text-center text-[11px] text-[var(--dim)]">Máximo deste modelo: {mod.pontuacaoMaxima} pontos · barra dourada é o último treino</p>
       </div>
-    </> : <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Nenhum treino registrado ainda.<br />Fez a prova? Marque aqui e acompanhe sua evolução.</p>}
+    </> : simulando ? <>
+      <p className="mx-auto mt-3 w-fit rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0b2239]">Simulação</p>
+      <p className="mt-2 text-center text-[13px] font-semibold leading-relaxed text-[var(--dim)]">Três resultados de exemplo, só para você ver como fica.<br />Nada foi salvo no seu histórico.</p>
+      {(() => { const fake = [0.62, 0.74, 0.86].map((f) => Math.round(mod.pontuacaoMaxima * f)); const mediaFake = fake.reduce((a, b) => a + b, 0) / fake.length; return <>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[[`3`, "treinos feitos"], [`${fmtPontos(fake[2])}`, "recorde"], [`${fmtPontos(mediaFake)}`, "média"]].map(([v, r]) =>
+          <div key={r} className="rounded-xl bg-[#0b2239] px-1.5 py-2.5 text-white">
+            <strong className="block text-lg leading-none text-amber-300">{v}</strong>
+            <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wide text-white/70">{r}</span>
+          </div>)}
+      </div>
+      <p className="mt-2 text-center text-[13px] font-semibold text-[var(--dim)]">Último: <strong className="text-[var(--text)]">{fmtPontos(fake[2])} de {mod.pontuacaoMaxima}</strong> · ▲ {fmtPontos(fake[2] - fake[1])} contra o anterior</p>
+      <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
+        <p className="text-center text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">Evolução da pontuação</p>
+        <div className="mt-2 flex h-28 items-end justify-center gap-1.5">
+          {fake.map((v, i) => <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+            <span className="text-[10px] font-extrabold leading-none">{fmtPontos(v)}</span>
+            <div className={`w-full max-w-9 rounded-t-md ${i === 2 ? "bg-amber-400" : "bg-[#0b2239]"}`} style={{ height: `${Math.max(6, (v / mod.pontuacaoMaxima) * 72)}px` }} />
+            <span className="text-[9px] font-semibold leading-none text-[var(--dim)]">Treino {i + 1}</span>
+          </div>)}
+        </div>
+        <p className="mt-1.5 text-center text-[11px] text-[var(--dim)]">Máximo deste modelo: {mod.pontuacaoMaxima} pontos · barra dourada é o último treino</p>
+      </div></>; })()}
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => setSimulando(false)} className={`${btn} border border-[var(--border)] bg-[var(--surface)]`}>Voltar</button>
+        <button type="button" onClick={() => { setSimulando(false); abrirNovo(); }} className={`${btn} bg-amber-400 text-[#0b2239]`}>Marcar treino de verdade</button>
+      </div>
+    </> : <>
+      <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Nenhum treino registrado ainda.<br />Quer ver como fica? Simule uns 3 resultados nesta prova e veja seu gráfico analítico de evolução.</p>
+      <button type="button" onClick={() => setSimulando(true)} className={`${btn} mt-3 w-full bg-amber-400 text-[#0b2239]`}><BarChart3 className="h-5 w-5" />Simular 3 resultados</button>
+      <p className="mt-1.5 text-center text-xs text-[var(--dim)]">É só uma simulação: nada fica salvo.</p>
+    </>}
 
-        {editando && formulario}
+        {formAberto && formulario}
     {ordenados.some((r) => r.fotoUrl) && <>
       <h4 className="mt-4 text-center text-sm font-extrabold">Fotos dos meus alvos</h4>
       <div className="mt-2 grid grid-cols-3 gap-2">
