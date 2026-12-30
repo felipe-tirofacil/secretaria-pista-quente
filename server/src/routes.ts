@@ -57,6 +57,7 @@ import {
   verifyTwoFactorCode,
 } from "./security";
 import { detectImage, isPdf, saveUpload, uploadPath, uploadUrl } from "./storage";
+import { publicRegistroTreino, validarRegistroTreino } from "./treinosAtleta";
 import { DOCUMENTO_TIPOS, isDocumentoTipo, listDocumentos } from "./documentos";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { generateInstructorPage, type PageData } from "./pageGenerator";
@@ -3338,6 +3339,80 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    // Registro de treino por modelo (30/12/2026): privado do atleta,
+    // clube nenhum vê pontuação nem foto do alvo.
+    const listarTreinos = async () => {
+      const rows = await db.select().from(schema.athleteTrainingRecords)
+        .where(eq(schema.athleteTrainingRecords.athleteId, athlete.id))
+        .orderBy(asc(schema.athleteTrainingRecords.data), asc(schema.athleteTrainingRecords.id));
+      return rows.map(publicRegistroTreino);
+    };
+    if (path === "/api/atleta/treinos" && req.method === "GET")
+      return json({ ok: true, treinos: await listarTreinos() });
+    if (path === "/api/atleta/treinos" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const v = validarRegistroTreino(b);
+      if ("erro" in v) return json({ ok: false, message: v.erro }, 400);
+      let fotoPath = "", fotoNome = "", fotoTipo = "";
+      if (b.dataBase64) {
+        const bytes = Buffer.from(String(b.dataBase64), "base64");
+        if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie a foto do alvo com até 12 MB." }, 400);
+        const image = detectImage(bytes);
+        if (!image) return json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400);
+        fotoPath = saveUpload("atleta-treinos", bytes, image.ext);
+        fotoNome = String(b.fotoNome ?? `alvo.${image.ext}`).slice(0, 160); fotoTipo = image.contentType;
+      }
+      await db.insert(schema.athleteTrainingRecords).values({
+        athleteId: athlete.id, modeloId: v.modeloId, data: v.data,
+        pontuacao: v.pontuacao, pontuacaoMaxima: v.pontuacaoMaxima,
+        observacao: String(b.observacao ?? "").trim().slice(0, 300),
+        fotoPath, fotoNome, fotoTipo,
+      });
+      return json({ ok: true, message: "Treino registrado.", treinos: await listarTreinos() });
+    }
+    const treinoFoto = path.match(/^\/api\/atleta\/treinos\/(\d+)\/foto$/);
+    if (treinoFoto && req.method === "GET") {
+      const rows = await db.select().from(schema.athleteTrainingRecords)
+        .where(and(eq(schema.athleteTrainingRecords.id, Number(treinoFoto[1])), eq(schema.athleteTrainingRecords.athleteId, athlete.id))).limit(1);
+      if (!rows[0]?.fotoPath) return json({ ok: false, message: "Foto do alvo não encontrada." }, 404);
+      const file = uploadPath(rows[0].fotoPath);
+      if (!existsSync(file)) return json({ ok: false, message: "Foto do alvo não encontrada." }, 404);
+      return new Response(readFileSync(file), { headers: { "Content-Type": rows[0].fotoTipo || "image/jpeg", "Cache-Control": "private, no-store", "Content-Disposition": disposicaoInline(rows[0].fotoNome || "alvo.jpg") } });
+    }
+    const treinoEditar = path.match(/^\/api\/atleta\/treinos\/(\d+)$/);
+    if (treinoEditar && req.method === "PATCH") {
+      const b = await bodyJson(req);
+      const atuais = await db.select().from(schema.athleteTrainingRecords)
+        .where(and(eq(schema.athleteTrainingRecords.id, Number(treinoEditar[1])), eq(schema.athleteTrainingRecords.athleteId, athlete.id))).limit(1);
+      const atual = atuais[0];
+      if (!atual) return json({ ok: false, message: "Treino não encontrado." }, 404);
+      const v = validarRegistroTreino({ modeloId: atual.modeloId, data: b.data ?? atual.data, pontuacao: b.pontuacao ?? atual.pontuacao });
+      if ("erro" in v) return json({ ok: false, message: v.erro }, 400);
+      let { fotoPath, fotoNome, fotoTipo } = atual;
+      if (b.removerFoto === true) { fotoPath = ""; fotoNome = ""; fotoTipo = ""; }
+      if (b.dataBase64) {
+        const bytes = Buffer.from(String(b.dataBase64), "base64");
+        if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie a foto do alvo com até 12 MB." }, 400);
+        const image = detectImage(bytes);
+        if (!image) return json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400);
+        fotoPath = saveUpload("atleta-treinos", bytes, image.ext);
+        fotoNome = String(b.fotoNome ?? `alvo.${image.ext}`).slice(0, 160); fotoTipo = image.contentType;
+      }
+      await db.update(schema.athleteTrainingRecords).set({
+        data: v.data, pontuacao: v.pontuacao, pontuacaoMaxima: v.pontuacaoMaxima,
+        observacao: String(b.observacao ?? atual.observacao).trim().slice(0, 300),
+        fotoPath, fotoNome, fotoTipo, updatedAt: new Date(),
+      }).where(and(eq(schema.athleteTrainingRecords.id, atual.id), eq(schema.athleteTrainingRecords.athleteId, athlete.id)));
+      if (atual.fotoPath && atual.fotoPath !== fotoPath) { try { unlinkSync(uploadPath(atual.fotoPath)); } catch {} }
+      return json({ ok: true, message: "Treino atualizado.", treinos: await listarTreinos() });
+    }
+    if (treinoEditar && req.method === "DELETE") {
+      const rows = await db.delete(schema.athleteTrainingRecords)
+        .where(and(eq(schema.athleteTrainingRecords.id, Number(treinoEditar[1])), eq(schema.athleteTrainingRecords.athleteId, athlete.id))).returning();
+      if (!rows[0]) return json({ ok: false, message: "Treino não encontrado." }, 404);
+      if (rows[0].fotoPath) { try { unlinkSync(uploadPath(rows[0].fotoPath)); } catch {} }
+      return json({ ok: true, message: "Treino excluído.", treinos: await listarTreinos() });
+    }
     if (path === "/api/atleta/cadastro/pedido" && req.method === "POST") {
       const b = await bodyJson(req);
       try {

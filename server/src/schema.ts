@@ -1295,6 +1295,24 @@ export const athleteProfileChangeRequests = sqliteTable("athlete_profile_change_
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_profile_change_athlete_idx").on(t.athleteId), index("athlete_profile_change_club_idx").on(t.subscriberEmail, t.status)]);
 
+// Registro de treino do atleta (30/12/2026): por modelo de prova,
+// com data, pontuação e foto privada do alvo. Só o próprio atleta
+// vê; clube nenhum acessa.
+export const athleteTrainingRecords = sqliteTable("athlete_training_records", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  modeloId: text("modelo_id").notNull(),
+  data: text("data").notNull(),
+  pontuacao: real("pontuacao").notNull(),
+  pontuacaoMaxima: real("pontuacao_maxima").notNull(),
+  observacao: text("observacao").notNull().default(""),
+  fotoPath: text("foto_path").notNull().default(""),
+  fotoNome: text("foto_nome").notNull().default(""),
+  fotoTipo: text("foto_tipo").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("athlete_training_athlete_idx").on(t.athleteId, t.modeloId, t.data)]);
+
 // Notificações Web Push do aplicativo do atleta (29/12/2026, pedido
 // de Felipe): opt-in por aparelho, aviso de competição nova do clube
 // vinculado e de ranking publicado, com posição personalizada para

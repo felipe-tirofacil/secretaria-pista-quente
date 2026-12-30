@@ -412,6 +412,13 @@ CREATE TABLE IF NOT EXISTS athlete_club_credits (
   tipo TEXT NOT NULL DEFAULT 'credito', valor_centavos INTEGER NOT NULL,
   descricao TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS athlete_club_credits_idx ON athlete_club_credits (athlete_id, subscriber_email);
+CREATE TABLE IF NOT EXISTS athlete_training_records (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  modelo_id TEXT NOT NULL, data TEXT NOT NULL, pontuacao REAL NOT NULL,
+  pontuacao_maxima REAL NOT NULL, observacao TEXT NOT NULL DEFAULT '',
+  foto_path TEXT NOT NULL DEFAULT '', foto_nome TEXT NOT NULL DEFAULT '',
+  foto_tipo TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS athlete_training_athlete_idx ON athlete_training_records (athlete_id, modelo_id, data);
 CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,

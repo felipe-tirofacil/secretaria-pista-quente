@@ -1,8 +1,21 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Clock3, Crosshair, Download, Printer, Target } from "lucide-react";
+import { Camera, CheckCircle2, ChevronDown, Clock3, Crosshair, Download, Pencil, Printer, Target, Trash2, Trophy, X } from "lucide-react";
+import { comprimirFotoDocumento } from "./comprimirFoto";
 import { MODALIDADES_PROVA, buildTargetSvg, type ModalidadeProva } from "./modelosProvas";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
+type RegistroTreino = { id: number; modeloId: string; data: string; pontuacao: number; pontuacaoMaxima: number; observacao: string; fotoUrl: string; fotoNome: string };
+const inputCls = "mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-base text-[var(--text)] outline-none focus:border-amber-500";
+const fmtData = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
+const fmtPontos = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+async function reqTreinos(path: string, init?: RequestInit) {
+  const deviceId = localStorage.getItem("atleta-aparelho-id") ?? "";
+  const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json", "X-Atleta-Device": deviceId, ...(init?.headers ?? {}) } });
+  return res.json().catch(() => ({ ok: false, message: "Resposta inesperada do servidor." }));
+}
+function fileBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1] ?? ""); r.onerror = reject; r.readAsDataURL(file); });
+}
 const btn = "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-sm font-extrabold";
 
 function baixar(blob: Blob, nome: string) {
@@ -28,7 +41,141 @@ async function alvoPng(mod: ModalidadeProva, logoDataUrl: string) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-function Detalhe({ mod, logoDataUrl }: { mod: ModalidadeProva; logoDataUrl: string }) {
+
+function Registro({ mod, registros, recarregar }: { mod: ModalidadeProva; registros: RegistroTreino[]; recarregar: (t: RegistroTreino[]) => void }) {
+  const hoje = new Date(); const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  const [formAberto, setFormAberto] = useState(false);
+  const [editando, setEditando] = useState<RegistroTreino | null>(null);
+  const [data, setData] = useState(hojeIso);
+  const [pontuacao, setPontuacao] = useState("");
+  const [observacao, setObservacao] = useState("");
+  const [foto, setFoto] = useState<File | null>(null);
+  const [removerFoto, setRemoverFoto] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [fotoAberta, setFotoAberta] = useState<RegistroTreino | null>(null);
+  const ordenados = [...registros].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
+  const recorde = ordenados.length ? Math.max(...ordenados.map((r) => r.pontuacao)) : 0;
+  const media = ordenados.length ? ordenados.reduce((s, r) => s + r.pontuacao, 0) / ordenados.length : 0;
+  const ultimo = ordenados[ordenados.length - 1];
+  const anterior = ordenados[ordenados.length - 2];
+  const grafico = ordenados.slice(-12);
+
+  function abrirNovo() { setEditando(null); setData(hojeIso); setPontuacao(""); setObservacao(""); setFoto(null); setRemoverFoto(false); setErro(""); setFormAberto(true); }
+  function abrirEdicao(r: RegistroTreino) { setEditando(r); setData(r.data); setPontuacao(String(r.pontuacao).replace(".", ",")); setObservacao(r.observacao); setFoto(null); setRemoverFoto(false); setErro(""); setFormAberto(true); }
+  async function salvar() {
+    setSalvando(true); setErro("");
+    try {
+      const corpo: any = { modeloId: mod.id, data, pontuacao, observacao };
+      if (foto) { const comprimida = await comprimirFotoDocumento(foto); corpo.dataBase64 = await fileBase64(comprimida); corpo.fotoNome = comprimida.name; }
+      if (editando && removerFoto && !foto) corpo.removerFoto = true;
+      const d = await reqTreinos(editando ? `/api/atleta/treinos/${editando.id}` : "/api/atleta/treinos",
+        { method: editando ? "PATCH" : "POST", body: JSON.stringify(corpo) });
+      if (!d.ok) { setErro(d.message || "Não foi possível salvar o treino."); return; }
+      recarregar(d.treinos ?? []); setFormAberto(false);
+    } catch { setErro("Não foi possível salvar o treino. Confira a conexão e tente de novo."); }
+    finally { setSalvando(false); }
+  }
+  async function excluir(r: RegistroTreino) {
+    if (!window.confirm(`Excluir o treino de ${fmtData(r.data)} com ${fmtPontos(r.pontuacao)} pontos?`)) return;
+    const d = await reqTreinos(`/api/atleta/treinos/${r.id}`, { method: "DELETE" });
+    if (!d.ok) { setErro(d.message || "Não foi possível excluir."); return; }
+    recarregar(d.treinos ?? []); setFotoAberta(null);
+  }
+
+  return <div className="mt-5 border-t border-[var(--border)] pt-4">
+    <h3 className="text-center font-[family-name:var(--font-display)] font-extrabold">Meu treino</h3>
+    {ordenados.length ? <>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[[`${ordenados.length}`, ordenados.length === 1 ? "treino feito" : "treinos feitos"],
+          [`${fmtPontos(recorde)}`, "recorde"],
+          [`${fmtPontos(media)}`, "média"]].map(([v, r]) =>
+          <div key={r} className="rounded-xl bg-[#0b2239] px-1.5 py-2.5 text-white">
+            <strong className="block text-lg leading-none text-amber-300">{v}</strong>
+            <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wide text-white/70">{r}</span>
+          </div>)}
+      </div>
+      <p className="mt-2 text-center text-[13px] font-semibold text-[var(--dim)]">
+        Último: <strong className="text-[var(--text)]">{fmtPontos(ultimo!.pontuacao)} de {mod.pontuacaoMaxima}</strong> em {fmtData(ultimo!.data)}
+        {anterior && <> · {ultimo!.pontuacao >= anterior.pontuacao ? "▲" : "▼"} {fmtPontos(Math.abs(ultimo!.pontuacao - anterior.pontuacao))} contra o anterior</>}
+      </p>
+      <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
+        <p className="text-center text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">Evolução da pontuação</p>
+        <div className="mt-2 flex h-28 items-end justify-center gap-1.5">
+          {grafico.map((r) => <div key={r.id} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${fmtData(r.data)}: ${fmtPontos(r.pontuacao)} de ${mod.pontuacaoMaxima}`}>
+            <span className="text-[10px] font-extrabold leading-none">{fmtPontos(r.pontuacao)}</span>
+            <div className={`w-full max-w-9 rounded-t-md ${r.id === ultimo!.id ? "bg-amber-400" : "bg-[#0b2239]"}`}
+              style={{ height: `${Math.max(6, (r.pontuacao / mod.pontuacaoMaxima) * 72)}px` }} />
+            <span className="text-[9px] font-semibold leading-none text-[var(--dim)]">{r.data.slice(8, 10)}/{r.data.slice(5, 7)}</span>
+          </div>)}
+        </div>
+        <p className="mt-1.5 text-center text-[11px] text-[var(--dim)]">Máximo deste modelo: {mod.pontuacaoMaxima} pontos · barra dourada é o último treino</p>
+      </div>
+    </> : <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Nenhum treino registrado ainda.<br />Fez a prova? Marque aqui e acompanhe sua evolução.</p>}
+
+    {!formAberto && <button type="button" onClick={abrirNovo} className={`${btn} mt-3 w-full bg-amber-400 text-[#0b2239]`}>
+      <CheckCircle2 className="h-5 w-5" />Marcar treino feito
+    </button>}
+    {formAberto && <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+      <p className="text-center font-[family-name:var(--font-display)] font-extrabold">{editando ? "Editar treino" : "Treino feito"}</p>
+      <label className="mt-3 block text-sm font-bold">Data do treino
+        <input type="date" max={hojeIso} value={data} onChange={(e) => setData(e.target.value)} className={inputCls} /></label>
+      <label className="mt-3 block text-sm font-bold">Pontuação (máximo {mod.pontuacaoMaxima})
+        <input inputMode="decimal" value={pontuacao} onChange={(e) => setPontuacao(e.target.value)} placeholder={`Ex.: ${Math.round(mod.pontuacaoMaxima * 0.8)}`} className={inputCls} /></label>
+      <label className="mt-3 block text-sm font-bold">Foto do alvo
+        <span className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-center text-sm font-bold">
+          <Camera className="h-5 w-5 shrink-0 text-amber-600" />
+          {foto ? foto.name : editando?.fotoUrl && !removerFoto ? "Trocar a foto do alvo" : "Fotografar ou escolher o alvo"}
+        </span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+          onChange={(e) => { setFoto(e.target.files?.[0] ?? null); setRemoverFoto(false); }} /></label>
+      {editando?.fotoUrl && !foto && !removerFoto && <button type="button" onClick={() => setRemoverFoto(true)} className="mt-2 w-full text-center text-[13px] font-bold text-red-600">Remover a foto guardada</button>}
+      {removerFoto && <p className="mt-2 text-center text-[13px] font-semibold text-[var(--dim)]">A foto será removida ao salvar.</p>}
+      <label className="mt-3 block text-sm font-bold">Observação <span className="font-semibold text-[var(--dim)]">(opcional)</span>
+        <input value={observacao} maxLength={300} onChange={(e) => setObservacao(e.target.value)} placeholder="Ex.: treinei com o João" className={inputCls} /></label>
+      {erro && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+      <div className="mt-3 flex gap-2">
+        <button type="button" disabled={salvando} onClick={() => setFormAberto(false)} className={`${btn} border border-[var(--border)] bg-[var(--surface)]`}>Cancelar</button>
+        <button type="button" disabled={salvando} onClick={() => void salvar()} className={`${btn} bg-[#0b2239] text-white disabled:opacity-60`}>{salvando ? "Salvando…" : "Salvar treino"}</button>
+      </div>
+    </div>}
+    {erro && !formAberto && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+
+    {ordenados.some((r) => r.fotoUrl) && <>
+      <h4 className="mt-4 text-center text-sm font-extrabold">Fotos dos meus alvos</h4>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {[...ordenados].reverse().filter((r) => r.fotoUrl).map((r) =>
+          <button key={r.id} type="button" onClick={() => setFotoAberta(r)} className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] text-left">
+            <img src={r.fotoUrl} alt={`Alvo de ${fmtData(r.data)}`} loading="lazy" className="aspect-square w-full object-cover" />
+            <span className="block px-2 py-1.5 text-center text-[11px] font-extrabold leading-tight">{fmtPontos(r.pontuacao)} pts<br /><span className="font-semibold text-[var(--dim)]">{fmtData(r.data)}</span></span>
+          </button>)}
+      </div>
+    </>}
+    {ordenados.length > 0 && <div className="mt-4 space-y-2">
+      {[...ordenados].reverse().map((r) => <div key={r.id} className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] px-3 py-2.5">
+        {r.pontuacao === recorde && ordenados.length > 1
+          ? <Trophy className="h-5 w-5 shrink-0 text-amber-500" />
+          : <Target className="h-5 w-5 shrink-0 text-[var(--dim)]" />}
+        <span className="min-w-0 flex-1">
+          <strong className="block text-sm leading-tight">{fmtPontos(r.pontuacao)} de {mod.pontuacaoMaxima} pontos</strong>
+          <span className="block truncate text-xs font-semibold text-[var(--dim)]">{fmtData(r.data)}{r.observacao ? ` · ${r.observacao}` : ""}</span>
+        </span>
+        <button type="button" aria-label={`Editar treino de ${fmtData(r.data)}`} onClick={() => abrirEdicao(r)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)]"><Pencil className="h-4.5 w-4.5" /></button>
+        <button type="button" aria-label={`Excluir treino de ${fmtData(r.data)}`} onClick={() => void excluir(r)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-red-600"><Trash2 className="h-4.5 w-4.5" /></button>
+      </div>)}
+    </div>}
+    {fotoAberta && <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4" role="dialog" aria-label="Foto do alvo">
+      <div className="flex items-center justify-between gap-3 text-white">
+        <strong className="text-sm">{mod.nome} · {fmtPontos(fotoAberta.pontuacao)} de {mod.pontuacaoMaxima} · {fmtData(fotoAberta.data)}</strong>
+        <button type="button" aria-label="Fechar foto" onClick={() => setFotoAberta(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15"><X className="h-6 w-6" /></button>
+      </div>
+      <img src={fotoAberta.fotoUrl} alt={`Alvo da prova ${mod.nome} de ${fmtData(fotoAberta.data)}`} className="mx-auto mt-3 min-h-0 w-full flex-1 rounded-xl object-contain" />
+      {fotoAberta.observacao && <p className="mt-3 text-center text-sm text-white/85">{fotoAberta.observacao}</p>}
+    </div>}
+  </div>;
+}
+
+function Detalhe({ mod, logoDataUrl, registros, recarregar }: { mod: ModalidadeProva; logoDataUrl: string; registros: RegistroTreino[]; recarregar: (t: RegistroTreino[]) => void }) {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState("");
   const preview = mod.alvoA4 ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildTargetSvg(mod, logoDataUrl))}` : "";
@@ -86,12 +233,14 @@ function Detalhe({ mod, logoDataUrl }: { mod: ModalidadeProva; logoDataUrl: stri
       <Printer className="h-5 w-5" />Imprimir regras / salvar em PDF
     </button>
     {erro && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+    <Registro mod={mod} registros={registros} recarregar={recarregar} />
   </div>;
 }
 
 export function TreinosView() {
   const [aberto, setAberto] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState("");
+  const [treinos, setTreinos] = useState<RegistroTreino[]>([]);
   useEffect(() => {
     let vivo = true;
     fetch(tiroFacilLogoUrl).then((r) => r.blob()).then((blob) => new Promise<string>((resolve) => {
@@ -100,6 +249,7 @@ export function TreinosView() {
       reader.onerror = () => resolve("");
       reader.readAsDataURL(blob);
     })).then((url) => { if (vivo && url) setLogoDataUrl(url); }).catch(() => {});
+    reqTreinos("/api/atleta/treinos").then((d) => { if (vivo && d.ok) setTreinos(d.treinos ?? []); }).catch(() => {});
     return () => { vivo = false; };
   }, []);
 
@@ -122,10 +272,13 @@ export function TreinosView() {
             <strong className="block font-[family-name:var(--font-display)] leading-tight">{mod.nome}</strong>
             <span className="mt-0.5 block text-xs font-semibold leading-snug text-[var(--dim)]">{mod.arma} · {mod.tiros} · 7 m</span>
             <span className="block text-xs font-semibold leading-snug text-[var(--dim)]">{mod.alvoA4 ? "Alvo A4 para baixar" : "Alvo oficial SAT"}</span>
+            {(() => { const meus = treinos.filter((t) => t.modeloId === mod.id); return meus.length
+              ? <span className="block text-xs font-extrabold leading-snug text-amber-700 dark:text-amber-300">{meus.length} {meus.length === 1 ? "treino feito" : "treinos feitos"} · recorde {fmtPontos(Math.max(...meus.map((t) => t.pontuacao)))}</span>
+              : null; })()}
           </span>
           <ChevronDown className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
-        {open && <Detalhe mod={mod} logoDataUrl={logoDataUrl} />}
+        {open && <Detalhe mod={mod} logoDataUrl={logoDataUrl} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={setTreinos} />}
       </article>;
     })}
   </section>;

@@ -17,6 +17,7 @@ export type ModalidadeProva = {
   resumo: string;
   passos: string[];
   pontuacao: string;
+  pontuacaoMaxima: number;
   alvo: AlvoTipo;
   alvoNome: string;
   alvoA4: boolean;
@@ -42,6 +43,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "Soma dos valores dos anéis atingidos (5 a 10). Furo que corta a linha divisória vale o anel maior. Máximo: 100 pontos. Desempate: maior número de furos no 10; persistindo, no 9.",
+    pontuacaoMaxima: 100,
     alvo: "precisao",
     alvoNome: "Alvo de precisão de anéis (5 a 10)",
     alvoA4: true,
@@ -64,6 +66,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "Soma dos anéis (5, 8 ou 10) dos tiros dentro do tempo. Tiro após os 10 s anula o furo de maior valor. Máximo: 50 pontos. Desempate: menor tempo da série.",
+    pontuacaoMaxima: 50,
     alvo: "relampago",
     alvoNome: "Alvo relâmpago de anéis grandes (5, 8 e 10)",
     alvoA4: true,
@@ -86,6 +89,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "Soma dos anéis (6 a 10) + 5 pontos por furo no círculo do X. Máximo: 75 pontos. Desempate: furo mais próximo do centro do X, medido com régua.",
+    pontuacaoMaxima: 75,
     alvo: "centro",
     alvoNome: "Alvo de centro com X (anéis 6 a 10 + bônus do X)",
     alvoA4: true,
@@ -108,6 +112,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "10 pontos por furo na elipse central, 5 por furo no restante da silhueta, 0 fora dela. Máximo: 100 pontos. Desempate: maior número de furos na zona central.",
+    pontuacaoMaxima: 100,
     alvo: "silhueta",
     alvoNome: "Alvo de silhueta humanoide padrão SAT — tamanho de prova de laudo (não cabe em A4)",
     alvoA4: false,
@@ -132,6 +137,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "10 pontos por furo no quadrante da cor comandada, 5 por furo no círculo central, 0 em cor errada ou fora do alvo. Máximo: 120 pontos. Desempate: menos furos em cor errada.",
+    pontuacaoMaxima: 120,
     alvo: "cores",
     alvoNome: "Alvo de quatro cores padrão SAT/ANP — 46 cm x 64 cm (não cabe em A4)",
     alvoA4: false,
@@ -156,6 +162,7 @@ export const MODALIDADES_PROVA: ModalidadeProva[] = [
     ],
     pontuacao:
       "Soma dos valores dos círculos atingidos com um único furo (valores de 1 a 10). Segundo furo no mesmo círculo vale 0. Máximo: 55 pontos. Desempate: maior círculo atingido.",
+    pontuacaoMaxima: 55,
     alvo: "circulos",
     alvoNome: "Alvo com 10 círculos de valores (1 a 10)",
     alvoA4: true,
