@@ -1541,10 +1541,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   );
 
   const atalhos: { guia: Guia; rotulo: string; texto: string; icone: React.ReactNode }[] = [
-    { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
-    { guia: "armas", rotulo: "Minhas armas", texto: "Mapa das suas armas", icone: <Crosshair className="h-5 w-5" /> },
-    { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "Aplicativo no celular", icone: <Smartphone className="h-5 w-5" /> },
+    { guia: "documentos", rotulo: "Documentos", texto: "CR, CRAF e GT", icone: <FileText className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Minhas armas", texto: "Suas armas", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "competicoes", rotulo: "Competições", texto: "Ranking e provas", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "No seu celular", icone: <Smartphone className="h-5 w-5" /> },
   ];
   const nav: { guia: Guia; rotulo: string; icone: React.ReactNode }[] = [
     { guia: "inicio", rotulo: "Início", icone: <Home className="h-5 w-5" /> },
@@ -1566,7 +1566,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300"><MapPin className="h-4 w-4" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
             <select aria-label="Selecionar clube" value={clubeAtual?.subscriberEmail ?? ""}
               onChange={(e) => selecionarClube(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-base font-bold text-white outline-none focus:border-amber-300">
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 pr-9 text-[13px] font-bold leading-tight text-white outline-none focus:border-amber-300 sm:text-base">
               {clubesConta.map((c: any) => <option key={c.subscriberEmail} value={c.subscriberEmail} className="text-slate-900">{c.nome}</option>)}
             </select>
             <span className="mt-1.5 block text-xs font-semibold text-white/70">Competições e histórico são deste clube. Documentos e armas são da sua conta e valem para todos.</span>
@@ -1589,11 +1589,14 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       {tab === "inicio" && <section className="mt-4 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           {atalhos.map((a) => (
-            <button key={a.guia} type="button" onClick={() => setTab(a.guia)}
-              className="tf-card flex min-h-28 flex-col items-start gap-2 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-left">
-              <Icone>{a.icone}</Icone>
-              <span className="font-[family-name:var(--font-display)] font-extrabold leading-tight">{a.rotulo}</span>
-              <span className="text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
+            <button key={a.guia} type="button" onClick={() => setTab(a.guia)} aria-label={a.rotulo}
+              className="group relative flex min-h-32 flex-col items-start justify-between gap-3 overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-white via-[var(--surface)] to-amber-50 p-4 text-left shadow-[0_20px_38px_-14px_rgba(180,130,30,0.55),0_6px_14px_rgba(11,34,57,0.14)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_26px_44px_-14px_rgba(180,130,30,0.65),0_8px_18px_rgba(11,34,57,0.16)] active:translate-y-0.5 active:scale-[0.98] dark:from-slate-900 dark:to-slate-800">
+              <span className="pointer-events-none absolute inset-x-5 top-0 h-1 rounded-b-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#123a5f] to-[#0b2239] text-amber-300 shadow-[0_10px_20px_-8px_rgba(11,34,57,0.8)] ring-1 ring-amber-300/50 transition group-active:scale-95 [&>svg]:h-6 [&>svg]:w-6">{a.icone}</span>
+              <span className="min-w-0">
+                <span className="block whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(14px,4.1vw,18px)] font-extrabold leading-tight">{a.rotulo}</span>
+                <span className="mt-1 block whitespace-nowrap text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
+              </span>
             </button>
           ))}
         </div>
