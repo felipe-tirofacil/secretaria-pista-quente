@@ -1787,7 +1787,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "armas" && <section className="mt-4 max-w-full space-y-3 overflow-x-clip">
         <p className="px-1 text-sm font-bold text-[var(--dim)]">
-          Mapa de armas · {dash.weapons.length} cadastrada(s) · toque num cartão para detalhes
+          Mapa de armas · {dash.weapons.length} cadastrada(s)
         </p>
         <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
         {dash.weapons.map((w: any) => {
