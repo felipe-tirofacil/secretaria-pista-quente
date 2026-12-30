@@ -1753,10 +1753,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     const st = statusDoc(g);
                     return (
                       <p key={g.id} className="flex items-start gap-1.5 text-xs leading-relaxed text-[var(--dim)]">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <Route className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                           <strong className="text-[var(--text)]">GT {i + 1} · {st.texto}</strong>
-                          {g.dados?.destino ? <> — Destino: {g.dados.destino}</> : null}
                         </span>
                       </p>
                     );
