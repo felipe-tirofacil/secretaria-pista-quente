@@ -58,7 +58,7 @@ async function logoRodape(ctx: CanvasRenderingContext2D, cy: number) {
   ctx.font = "600 42px system-ui, -apple-system, 'Segoe UI', sans-serif";
   const larg = ctx.measureText(frase).width;
   const logo = await carregarLogo();
-  const tam = 76, xLogo = W / 2 - larg / 2 - tam - 22;
+  const tam = 70, xLogo = W / 2 - larg / 2 - tam - 22;
   ctx.save(); ctx.beginPath(); ctx.arc(xLogo + tam / 2, cy, tam / 2, 0, Math.PI * 2); ctx.clip();
   ctx.drawImage(logo, xLogo, cy - tam / 2, tam, tam); ctx.restore();
   texto(ctx, frase, W / 2 + 34, cy + 2, "600 42px system-ui, -apple-system, 'Segoe UI', sans-serif", "rgba(255,255,255,0.88)");
@@ -98,6 +98,7 @@ export type DadosColocacao = {
 export async function storyColocacao(d: DadosColocacao): HTMLCanvasElement {
   const c = novoCanvas(); const ctx = c.getContext("2d")!;
   fundo(ctx);
+  ctx.fillStyle = "rgba(251,191,36,0.55)"; ctx.fillRect(0, 1798, W, 3);
   texto(ctx, "R E S U L T A D O   D A   P R O V A", W / 2, 430, "800 40px system-ui, sans-serif", AMBER);
   texto(ctx, d.competicao.toUpperCase(), W / 2, 520, fonteQueCabe(ctx, d.competicao.toUpperCase(), 900, 92, 940), "#fff");
   texto(ctx, `${d.data}  ·  ${d.categoria}`, W / 2, 600, "600 44px system-ui, sans-serif", "rgba(255,255,255,0.75)");
@@ -119,15 +120,15 @@ export async function storyColocacao(d: DadosColocacao): HTMLCanvasElement {
   texto(ctx, d.atleta, W / 2, 1195, fonteQueCabe(ctx, d.atleta, 800, 62, 920), "#fff");
   texto(ctx, `${d.colocacao}º de ${d.total} na categoria`, W / 2, 1265, "600 42px system-ui, sans-serif", "rgba(255,255,255,0.7)");
   const bw = 420, bh = 190, by = 1350;
-  for (const [i, valor, rotulo] of [[0, String(d.pontos), "PONTOS"], [1, d.tempo, "TEMPO"]] as const) {
+  for (const [i, valor, rotulo] of [[0, String(d.pontos), "PONTOS"], [1, /s$/i.test(d.tempo.trim()) ? d.tempo.trim() : `${d.tempo.trim()}s`, "TEMPO"]] as const) {
     const bx = i === 0 ? 90 : W - 90 - bw;
-    caixa(ctx, bx, by, bw, bh, 36, "rgba(255,255,255,0.10)");
+    caixa(ctx, bx, by, bw, bh, 36, "#123a5f");
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 36);
     ctx.strokeStyle = "rgba(251,191,36,0.35)"; ctx.lineWidth = 2; ctx.stroke();
     texto(ctx, valor, bx + bw / 2, by + 72, fonteQueCabe(ctx, valor, 900, 84, bw - 60), "#fff");
     texto(ctx, rotulo, bx + bw / 2, by + 140, "700 34px system-ui, sans-serif", "rgba(255,255,255,0.65)");
   }
-  await logoRodape(ctx, 1660);
+  await logoRodape(ctx, 1615);
   return c;
 }
 
