@@ -628,9 +628,9 @@ export function TreinosView() {
         </button>
         <button type="button" aria-label={`Minha evolução em ${mod.nome}`} title="Minha evolução"
           onClick={() => setEvolucaoCard(mod.id)}
-          className="flex w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b2239] px-0 py-1.5 text-amber-300">
+          className="flex w-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b2239] px-1.5 py-1.5 text-center text-amber-300">
           <BarChart3 className="h-5 w-5" />
-          <span className="whitespace-nowrap text-[8px] font-extrabold uppercase leading-none">Evolução</span>
+          <span className="whitespace-nowrap text-center text-[7px] font-extrabold uppercase leading-none tracking-[-0.04em]">Evolução</span>
         </button>
         </div>
         {evolucaoCard === mod.id && <Registro mod={mod} registros={treinos.filter((t) => t.modeloId === mod.id)} recarregar={aplicar} oculto onFecharEvolucao={() => setEvolucaoCard("")} />}
