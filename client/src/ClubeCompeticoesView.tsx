@@ -452,6 +452,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           const armaDraft = armaDrafts[r.id] ?? { armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "" };
           const faltaArmaCedida = r.origemArma === "clube" && (!armaDraft.armaModelo.trim() || !armaDraft.armaCalibre.trim());
           const pagamentoPendente = r.valorCentavos > 0 && r.pagamentoStatus !== "confirmado";
+          if (r.pagamentoStatus === "aguardando_confirmacao") return <div key={r.id} className="rounded-2xl bg-[var(--bg)] p-3 opacity-80">
+            <p className="font-bold">{r.nome}</p>
+            <p className="mt-2 rounded-xl bg-amber-100 p-3 text-center text-sm font-extrabold text-amber-900">⏳ Aguardando liberação da Secretaria</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" disabled className={`${btnSecCls} opacity-40`}>Fazer check-in</button>
+              <button type="button" disabled className={`${btnCls} opacity-40`}>Lançar resultado</button>
+            </div>
+          </div>;
           return <div key={r.id} className="rounded-2xl bg-[var(--bg)] p-3">
             <p className="font-bold">{r.nome}</p>
             <p className="mt-1 text-sm text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma cedida pelo clube"}{descricaoArma(r) && descricaoArma(r) !== "Arma cedida pelo clube" ? ` · ${descricaoArma(r)}` : ""}</p>
