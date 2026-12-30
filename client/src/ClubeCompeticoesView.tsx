@@ -61,6 +61,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
+  const [secaoClube, setSecaoClube] = useState<"pedidos" | "financeiro" | null>(null);
   const [pixChave, setPixChave] = useState(""); const [pixNome, setPixNome] = useState(""); const [pixCidade, setPixCidade] = useState("");
   const [pixCarregado, setPixCarregado] = useState(false);
   const [pixSalvo, setPixSalvo] = useState<{ chave: string; nome: string; cidade: string; atualizadoEm: string | null } | null>(null);
@@ -217,7 +218,22 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       </div>
 
 
-      <div className="mt-5 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/20">
+      <div className="mt-5 grid grid-cols-2 gap-2" aria-label="Itens do clube">
+        {([
+          ["pedidos", "Pedidos de cadastro", pedidosCadastro.filter((p: any) => p.status === "pendente").length ? `${pedidosCadastro.filter((p: any) => p.status === "pendente").length} aguardando` : "Nenhum aguardando"],
+          ["financeiro", "Financeiro", pagamentosPendentes > 0 ? `${pagamentosPendentes} comprovante(s) aguardando` : `Saldo ${fmtBRL(financeiro?.saldoDevidoCentavos)}`],
+        ] as const).map(([id, titulo, estado]) => (
+          <button key={id} type="button" aria-expanded={secaoClube === id} onClick={() => setSecaoClube(secaoClube === id ? null : id)}
+            className={`rounded-2xl border p-3 text-center shadow-sm transition ${secaoClube === id ? "border-[var(--brand-orange)] bg-[var(--bg)]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+            <span className="block text-sm font-extrabold leading-tight">{titulo}</span>
+            <span className="mt-1 block text-[11px] font-bold leading-tight text-[var(--dim)]">{estado}</span>
+            <ChevronDown className={`mx-auto mt-1 h-4 w-4 transition-transform ${secaoClube === id ? "rotate-180" : ""}`} />
+          </button>
+        ))}
+      </div>
+      {pagamentosPendentes > 0 && secaoClube !== "financeiro" && <button type="button" onClick={() => setSecaoClube("financeiro")} className="mt-3 w-full rounded-xl bg-amber-100 p-3 text-center text-sm font-extrabold text-amber-900">⏳ {pagamentosPendentes} comprovante(s) aguardando — toque para aprovar ou negar no Financeiro.</button>}
+
+      {secaoClube === "pedidos" && <div className="mt-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:bg-amber-950/20">
         <h3 className="font-extrabold">Pedidos de alteração de cadastro dos atletas</h3>
         <p className="mt-1 text-sm text-[var(--dim)]">O atleta editou os dados no aplicativo, mas nada muda até você aprovar. Confira antes e depois, campo a campo. Negar mantém os dados atuais. Documentos privados do atleta não aparecem aqui.</p>
         {pedidosQ.isLoading && <p className="mt-2 text-sm">Carregando pedidos…</p>}
@@ -251,9 +267,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
             );
           })}
         </div>
-      </div>
+      </div>}
 
-      <div className="mt-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
+      {secaoClube === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/20">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-extrabold">Pix do clube para inscrição</h3>
           {pixSalvo && !pixAlterado && <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold uppercase text-white">✓ Pix salvo{pixSalvo.atualizadoEm ? ` · ${new Date(pixSalvo.atualizadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}</span>}
@@ -279,9 +295,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
               <strong className={cr.valorCentavos >= 0 ? "text-emerald-700" : "text-red-700"}>{cr.valorCentavos >= 0 ? "+" : "−"}{fmtBRL(Math.abs(cr.valorCentavos))}</strong>
             </div>))}</div>
         </div>}
-      </div>
+      </div>}
 
-      <div className="mt-5 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
+      {secaoClube === "financeiro" && <div className="mt-3 rounded-2xl border-2 border-[#0b2239] bg-[#0b2239] p-4 text-white">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="font-extrabold">Financeiro das competições</h3>
@@ -291,6 +307,20 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
             <span className="block text-[11px] font-extrabold uppercase tracking-wide text-amber-300">Saldo devido</span>
             <strong className="text-2xl">{fmtBRL(financeiro?.saldoDevidoCentavos)}</strong>
           </div>
+        </div>
+        <div className="mt-4">
+          <h4 className="font-extrabold">Comprovantes aguardando aprovação</h4>
+          {(() => { const pendentes = competicoes.flatMap((c: any) => (c.inscricoes ?? []).filter((r: any) => r.pagamentoStatus === "aguardando_confirmacao").map((r: any) => ({ ...r, competicaoNome: c.nome })));
+            return pendentes.length === 0 ? <p className="mt-1 text-sm text-white/75">Nenhum comprovante aguardando.</p> : <div className="mt-2 space-y-2">{pendentes.map((r: any) => (
+              <div key={r.id} className="rounded-xl bg-white p-3 text-sm text-[#0b2239]">
+                <p className="font-extrabold">{r.nome} · {r.competicaoNome}</p>
+                <p className="mt-0.5 text-[var(--dim)]">{r.categoriaLabel} · Inscrição {fmtBRL(r.valorCentavos)}{r.valorPixCentavos > 0 ? ` · Pix ${fmtBRL(r.valorPixCentavos)}` : ""}{r.createdAt ? ` · ${fmtQuando(r.createdAt)}` : ""}</p>
+                {r.comprovanteUrl && <a className="mt-1 block font-extrabold underline" href={r.comprovanteUrl} target="_blank" rel="noreferrer">Ver comprovante enviado (privado)</a>}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button type="button" className={btnCls} disabled={acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "aprovar-pagamento", body: {} })}>Aprovar e confirmar</button>
+                  <button type="button" className={btnSecCls} disabled={acaoReg.isPending} onClick={() => { if (window.confirm(`Negar o pagamento de ${r.nome}? A vaga será liberada.`)) acaoReg.mutate({ id: r.id, acao: "negar-pagamento", body: {} }); }}>Negar e liberar vaga</button>
+                </div>
+              </div>))}</div>; })()}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-white/10 p-3"><strong className="block">{financeiro?.inscricoesPagas ?? 0}</strong><span className="text-xs text-white/75">inscrições com taxa</span></div>
@@ -308,7 +338,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           ))}
           {(financeiro?.lancamentos ?? []).length === 0 && <p className="text-sm text-white/75">Nenhum lançamento ainda. Inscrições gratuitas não geram lançamento.</p>}
         </div>
-      </div>
+      </div>}
 
       <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); criar.mutate(); }}>
         <h3 className="font-extrabold">Cadastrar competição</h3>
