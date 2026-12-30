@@ -37,24 +37,20 @@ const inputIncertoCls = "mt-1.5 min-h-11 w-full rounded-xl border-2 border-amber
 const btnCls = "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)] disabled:opacity-60";
 const btnGhostCls = "flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold text-[var(--text)]";
 
-// Logos Instagram e WhatsApp nos botoes de compartilhar (Felipe,
-// 30/12/2026): o atleta reconhece na hora onde vai postar.
-function LogoInstagram({ className = "h-5 w-5" }: { className?: string }) {
-  return <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
-    <defs><linearGradient id="ig-grad" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stopColor="#feda75" /><stop offset=".35" stopColor="#fa7e1e" />
-      <stop offset=".65" stopColor="#d62976" /><stop offset="1" stopColor="#4f5bd5" />
-    </linearGradient></defs>
-    <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#ig-grad)" />
-    <rect x="6" y="6" width="12" height="12" rx="3.6" fill="none" stroke="#fff" strokeWidth="1.9" />
-    <circle cx="12" cy="12" r="3" fill="none" stroke="#fff" strokeWidth="1.9" />
-    <circle cx="16.6" cy="7.4" r="1.25" fill="#fff" />
+// Icones proprios Instagram e WhatsApp nos botoes de compartilhar
+// (Felipe, 30/12/2026): linha dourada no padrao do aplicativo,
+// camera e balao com telefone reconheciveis, sem logo colorido.
+function IconeInstagram({ className = "h-5 w-5" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5.2" />
+    <circle cx="12" cy="12" r="4.1" />
+    <circle cx="17.1" cy="6.9" r="0.4" fill="currentColor" stroke="none" />
   </svg>;
 }
-function LogoWhatsApp({ className = "h-5 w-5" }: { className?: string }) {
-  return <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
-    <path fill="#25d366" d="M12 1.8a10.2 10.2 0 0 0-8.7 15.5L1.8 22.2l5-1.5A10.2 10.2 0 1 0 12 1.8Z" />
-    <path fill="#fff" d="M17.4 14.3c-.3-.15-1.7-.85-2-.95-.3-.1-.5-.15-.7.15-.2.3-.8.95-.95 1.15-.15.2-.3.2-.6.05a7.6 7.6 0 0 1-3.75-3.3c-.3-.5.3-.45.8-1.5a.55.55 0 0 0 0-.5c-.05-.15-.65-1.6-.9-2.15-.25-.55-.5-.5-.7-.5h-.6c-.2 0-.55.1-.85.4-.3.3-1.1 1.1-1.1 2.65s1.15 3.05 1.3 3.25c.15.2 2.25 3.45 5.45 4.85.75.35 1.35.55 1.8.7.75.25 1.45.2 2 .15.6-.1 1.7-.7 1.95-1.4.25-.7.25-1.25.15-1.4-.1-.15-.3-.2-.6-.35Z" />
+function IconeWhatsApp({ className = "h-5 w-5" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3.2a8.8 8.8 0 0 0-7.5 13.4L3.2 20.8l4.3-1.3A8.8 8.8 0 1 0 12 3.2Z" />
+    <path d="M9.1 8.2c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.6.5l.7 1.7c.1.3 0 .5-.2.8l-.5.6a6.2 6.2 0 0 0 2.9 2.6l.6-.5c.3-.2.5-.2.8-.1l1.7.8c.4.2.4.4.3.7-.2.8-1 1.4-1.9 1.4-3.9-.2-7.2-3.5-7.4-7.4 0-.9.4-1.6 1.1-1.6Z" strokeWidth="1.45" />
   </svg>;
 }
 const cardCls = "tf-card rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5";
@@ -2189,7 +2185,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 meta: `${x.melhorPontos + 1} pts${x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}`,
               }), "minha-evolucao-tiro-facil.png", "Minha evolução")}
               className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-amber-300/60 px-3 py-2 text-[clamp(12.5px,3.9vw,14px)] font-extrabold text-amber-300 disabled:opacity-60">
-              <LogoInstagram /><LogoWhatsApp />{compartilhando === "evolucao" ? "Gerando imagem..." : "Compartilhar evolução"}
+              <IconeInstagram /><IconeWhatsApp />{compartilhando === "evolucao" ? "Gerando imagem..." : "Compartilhar evolução"}
             </button>
           </div>;
         })()}
@@ -2234,7 +2230,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                       pontos: r.pontuacaoFinal, tempo: r.tempo ?? "—",
                     }), "minha-colocacao-tiro-facil.png", "Minha colocação")}
                     className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0b2239] px-3 py-2 text-[clamp(12px,3.7vw,13px)] font-extrabold text-amber-300 disabled:opacity-60">
-                    <LogoInstagram className="h-[18px] w-[18px]" /><LogoWhatsApp className="h-[18px] w-[18px]" />{compartilhando === `prova-${r.id}` ? "Gerando imagem..." : "Compartilhar colocação"}
+                    <IconeInstagram className="h-[18px] w-[18px]" /><IconeWhatsApp className="h-[18px] w-[18px]" />{compartilhando === `prova-${r.id}` ? "Gerando imagem..." : "Compartilhar colocação"}
                   </button>}
                 </div>
               </div>
