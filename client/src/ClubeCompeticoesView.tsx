@@ -49,9 +49,6 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
   const [nome, setNome] = useState(""); const [modeloId, setModeloId] = useState(""); const [data, setData] = useState(""); const [hora, setHora] = useState("");
   const [local, setLocal] = useState(""); const [descricao, setDescricao] = useState("");
   const [cats, setCats] = useState<string[]>(["pistola"]); const [publicar, setPublicar] = useState(true);
-  const [interclubes, setInterclubes] = useState(false); const [grupo, setGrupo] = useState("");
-  const [regrasVideoUrl, setRegrasVideoUrl] = useState(""); const [regrasVideoFile, setRegrasVideoFile] = useState<File | null>(null);
-  const [iatNome, setIatNome] = useState(""); const [iatPortaria, setIatPortaria] = useState("");
   const [editInter, setEditInter] = useState<Record<number, any>>({});
   const [fotosAlvo, setFotosAlvo] = useState<Record<number, File | null>>({});
   const [valor, setValor] = useState("0"); const [vagas, setVagas] = useState("");
@@ -117,11 +114,8 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
     setErro(""); setMsg(okMsg); invalidar();
   }
   const criar = useMutation({
-    mutationFn: async () => {
-      const video = interclubes ? await fileBase64(regrasVideoFile) : null;
-      return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Number(valor) || 0, vagas: Number(vagas) || 0 });
-    },
-    onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); onCriada?.(); } },
+    mutationFn: async () => api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: "clube", valorCentavos: Number(valor) || 0, vagas: Number(vagas) || 0 }),
+    onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); onCriada?.(); } },
   });
   const salvarInter = useMutation({
     mutationFn: async ({ id, draft }: any) => {
@@ -357,15 +351,6 @@ export function ClubeCompeticoesView({ open, onToggle, modo = "lancamentos", onA
           <label className="text-sm font-semibold">Vagas<input inputMode="numeric" className={inputCls} value={vagas} onChange={(e) => setVagas(e.target.value)} placeholder="Sem limite" /></label>
         </div>
         {(() => { const d = divisaoValor(Number(valor) || 0); return d ? <p className="rounded-xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><span className="block">Você recebe {fmtBRL(d.parteClubeCentavos)}</span><span className="block">Taxa do aplicativo {fmtBRL(d.parteTiroFacilCentavos)} por inscrição</span></p> : null; })()}
-        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={interclubes} onChange={(e) => setInterclubes(e.target.checked)} /> Competição entre clubes</label>
-        {interclubes && <div className="space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
-          <p className="text-sm font-extrabold">Competição entre clubes</p>
-          <label className="block text-sm font-semibold">Código do grupo entre clubes<input className={inputCls} value={grupo} onChange={(e) => setGrupo(e.target.value)} placeholder="Ex.: estadual-2027-etapa-1" /><span className="text-xs font-normal text-[var(--dim)]">Cada clube cadastra sua prova local com o mesmo código; o ranking conjunto só conta resultado finalizado com foto do alvo.</span></label>
-          <label className="block text-sm font-semibold">Vídeo das regras da prova — link<input className={inputCls} value={regrasVideoUrl} onChange={(e) => setRegrasVideoUrl(e.target.value)} placeholder="https://youtube.com/..." /></label>
-          <label className="block text-sm font-semibold">Ou envie o vídeo das regras<input type="file" accept="video/mp4,video/quicktime,video/webm" className={inputCls} onChange={(e) => setRegrasVideoFile(e.target.files?.[0] ?? null)} /><span className="text-xs font-normal text-[var(--dim)]">MP4, MOV ou WebM, até 100 MB. Cole o link ou envie o arquivo.</span></label>
-          <label className="block text-sm font-semibold">IAT<input className={inputCls} required value={iatNome} onChange={(e) => setIatNome(e.target.value)} placeholder="IAT" /></label>
-          <label className="block text-sm font-semibold">Portaria<input className={inputCls} required value={iatPortaria} onChange={(e) => setIatPortaria(e.target.value)} placeholder="Portaria" /></label>
-        </div>}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} /> Publicar agora no aplicativo dos atletas</label>
         <button className={btnCls} disabled={criar.isPending}>{criar.isPending ? "Salvando…" : "Salvar competição"}</button>
       </form>}
