@@ -18,6 +18,7 @@ import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
 import { IconeArma, tipoIconeArma } from "./IconesArmas";
 import { compartilharStory, storyColocacao, storyEvolucao } from "./compartilharStory";
+import { copiarTexto } from "./copiarTexto";
 import { TreinosView } from "./TreinosView";
 import QRCode from "qrcode";
 import {
@@ -1345,14 +1346,31 @@ type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "treinos" | "his
 
 function PagamentoInscricao({ r, onEnviarComprovante, onAvisarFalta }: { r: any; onEnviarComprovante: (r: any, file: File) => void; onAvisarFalta: (r: any) => void }) {
   const [qr, setQr] = useState("");
+  const [copiaPix, setCopiaPix] = useState<"pronto" | "copiado" | "manual">("pronto");
+  const payloadManualRef = useRef<HTMLTextAreaElement | null>(null);
   const payload = r.pix?.payload ?? "";
   useEffect(() => {
+    setCopiaPix("pronto");
     if (!payload) { setQr(""); return; }
     let vivo = true;
     QRCode.toDataURL(payload, { width: 640, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b2239", light: "#ffffff" } })
       .then((u) => { if (vivo) setQr(u); }).catch(() => { if (vivo) setQr(""); });
     return () => { vivo = false; };
   }, [payload]);
+  useEffect(() => {
+    if (copiaPix !== "copiado") return;
+    const t = window.setTimeout(() => setCopiaPix("pronto"), 5000);
+    return () => window.clearTimeout(t);
+  }, [copiaPix]);
+  useEffect(() => {
+    if (copiaPix !== "manual") return;
+    const area = payloadManualRef.current;
+    if (area) { area.focus({ preventScroll: true }); area.select(); area.setSelectionRange(0, payload.length); }
+  }, [copiaPix, payload]);
+  const copiarPix = async () => {
+    if (await copiarTexto(payload)) setCopiaPix("copiado");
+    else setCopiaPix("manual");
+  };
   if (!r.valorCentavos) return null;
   const rotulo = ({ aguardando_pagamento: "⏳ Falta pagar o Pix e enviar o comprovante", aguardando_confirmacao: "✅ Comprovante enviado — inscrição liberada, aguardando o clube confirmar", confirmado: "✅ Pagamento confirmado", negado: "❌ Pagamento não confirmado — vaga liberada", expirado: "⌛ Reserva expirada — vaga liberada", credito: "💳 Valor virou crédito neste clube", falta: "Falta registrada sem crédito" } as Record<string, string>)[r.pagamentoStatus] ?? r.pagamentoStatus;
   return <div className="mt-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
@@ -1362,7 +1380,15 @@ function PagamentoInscricao({ r, onEnviarComprovante, onAvisarFalta }: { r: any;
     {r.pagamentoStatus === "aguardando_pagamento" && r.pix && <div className="mt-3 text-center">
       {qr ? <img src={qr} alt="QR Code Pix do clube" className="mx-auto h-52 w-52 max-w-[75vw] rounded-2xl bg-white p-2" /> : <p className="font-semibold">Gerando QR Code Pix…</p>}
       <p className="mt-2 font-semibold">Pague {fmtBRL(r.valorPixCentavos)} para {r.pix.nome}<span className="block break-all text-xs">Chave Pix: {r.pix.chave}</span></p>
-      <button type="button" className={`${btnGhostCls} mt-2 w-full`} onClick={() => navigator.clipboard?.writeText(payload)}>Copiar Pix copia e cola</button>
+      <button type="button" disabled={!payload} className={`${btnGhostCls} mt-2 min-h-12 w-full text-base disabled:opacity-60 ${copiaPix === "copiado" ? "!border-emerald-600 !bg-emerald-600 !text-white" : ""}`} onClick={copiarPix}>
+        {copiaPix === "copiado" ? "✓ Pix copiado!" : "Copiar Pix copia e cola"}
+      </button>
+      <p aria-live="polite" className="mt-1.5 min-h-5 text-center text-sm font-bold">
+        {copiaPix === "copiado" ? "✓ Copiado. Agora cole no aplicativo do seu banco." : copiaPix === "manual" ? "O iPhone bloqueou a cópia automática. O código já está selecionado abaixo: segure nele e toque em Copiar." : ""}
+      </p>
+      {copiaPix === "manual" && <textarea ref={payloadManualRef} readOnly value={payload} rows={4} aria-label="Código Pix copia e cola selecionado"
+        onFocus={(e) => { e.currentTarget.select(); e.currentTarget.setSelectionRange(0, payload.length); }}
+        className="mt-1 w-full break-all rounded-xl border-2 border-amber-500 bg-white p-3 text-left text-base text-slate-900 outline-none" />}
       <label className="mt-3 block text-left font-bold">Enviar comprovante (foto ou PDF)
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls} onChange={(e) => { const f = e.target.files?.[0]; if (f) onEnviarComprovante(r, f); }} />
       </label>
