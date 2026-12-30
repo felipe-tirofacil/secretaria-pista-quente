@@ -19,6 +19,7 @@ import {
 } from "./whatsapp";
 import { scheduleBackups } from "./backup";
 import { scheduleDailyUpdates } from "./dailyUpdates";
+import { agendarAvisosDocumentos } from "./atletaPush";
 import { uploadPath } from "./storage";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -566,5 +567,7 @@ scheduleBackups();
 // dia + verificação das páginas oficiais da PF (listas, editais, normas).
 // Mesmo padrão do backup — 1x na subida (apos 2 min) e a cada 24h.
 scheduleDailyUpdates();
+// Avisos de CR/CRAF/GT vencendo ou vencido para quem ativou push.
+agendarAvisosDocumentos();
 console.log(`Secretaria Pista Quente no ar em http://localhost:${server.port}`);
 console.log(`DATA_DIR=${dataDir()} | EMAIL_PROVIDER=${process.env.EMAIL_PROVIDER ?? "log"} | KIWIFY_WEBHOOK=${process.env.KIWIFY_WEBHOOK_TOKEN ? "configurado" : "FALTA CONFIGURAR"}`);

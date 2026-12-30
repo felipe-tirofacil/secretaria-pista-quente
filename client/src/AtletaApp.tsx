@@ -519,7 +519,7 @@ function CartaoNotificacoes() {
         {seloEstado}
       </div>
       <p className="mt-1 text-[13px] leading-snug text-[var(--dim)]">
-        Competição nova e ranking do seu clube; em 1º, 2º ou 3º, mostra a sua posição.
+        Documentos vencendo, competição nova e ranking; em 1º, 2º ou 3º, mostra a sua posição.
       </p>
       {estado === "ativado" ? (
         <div className="mt-2.5 flex gap-1.5">
@@ -758,7 +758,7 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
       </label>
       <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-[var(--dim)]">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-        A leitura é feita no seu aparelho. O CRAF guardado é privado: só você abre, e os alertas de vencimento avisam faltando 30, 15 e 7 dias.
+        A leitura é feita no seu aparelho. O CRAF guardado é privado: só você abre, e os alertas de vencimento do CRAF começam faltando 60 dias.
       </p>
       {lendo && <p className="mt-4 rounded-2xl bg-[#0b2239] p-4 text-sm font-bold text-amber-200">{lendo}</p>}
       {leitura && (
@@ -1229,7 +1229,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const pwa = useAtletaPwa(inviteToken);
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
-  const [tab, setTab] = useState<Guia>("inicio");
+  const [tab, setTab] = useState<Guia>(() => new URLSearchParams(window.location.search).get("guia") === "documentos" ? "documentos" : "inicio");
   const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);

@@ -1,7 +1,8 @@
 // Notificações Web Push do aplicativo do atleta (29/12/2026).
 // Opt-in por aparelho: só recebe quem tocou em "Ativar notificações"
-// e permitiu no celular. Avisos: competição nova publicada pelo
-// clube vinculado e ranking publicado ao encerrar a prova, com
+// e permitiu no celular. Avisos: documento vencendo/vencido,
+// competição nova publicada pelo clube vinculado e ranking
+// publicado ao encerrar a prova, com
 // mensagem personalizada de posição para 1º, 2º e 3º de cada
 // categoria. Cada aviso tem chave única gravada antes do envio,
 // então publicar/encerrar de novo não duplica a notificação.
@@ -231,7 +232,7 @@ export async function notificarTeste(athleteId: number, endpointAtual = "") {
   const subs = endpointAtual ? todas.filter((s) => s.endpoint === endpointAtual) : todas;
   return enviarParaAssinaturas(subs, {
     title: "🔔 Notificações ativadas",
-    body: "Você será avisado de competições novas e do ranking publicado.",
+    body: "Você será avisado de documentos vencendo, competições novas e do ranking publicado.",
     url: "/atleta",
     // Etiqueta nova a cada teste: com a mesma etiqueta o iPhone
     // substitui a notificação anterior em silêncio, sem faixa nem
@@ -349,4 +350,122 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
     }
     await notificarAtletas(`ranking:${comp.id}:${fingerprint}`, mensagens);
   } catch { /* aviso nunca derruba o encerramento da prova */ }
+}
+
+
+// --- Documento vencendo/vencido (29/12/2026) -------------------------
+// CR e CRAF avisam primeiro faltando 60 dias; GT começa nos 37.
+// Depois todos avisam faltando 37, 15, 7, 2 e 1 dia, no dia do
+// vencimento e depois de vencido. Cada marco tem chave própria por
+// documento e validade: conferir de novo não duplica, e corrigir a
+// validade cria avisos novos para a data certa. O texto nunca leva
+// número do documento; só tipo, arma (quando houver) e validade.
+export const MARCOS_VENCIMENTO_DOCUMENTO = [37, 15, 7, 2, 1, 0] as const;
+export const MARCOS_VENCIMENTO_CR_CRAF = [60, ...MARCOS_VENCIMENTO_DOCUMENTO] as const;
+
+export function marcoVencimentoDocumento(dias: number, tipo = ""): string | null {
+  if (!Number.isFinite(dias)) return null;
+  if (dias < 0) return "vencido";
+  const marcos = tipo === "cr" || tipo === "craf" ? MARCOS_VENCIMENTO_CR_CRAF : MARCOS_VENCIMENTO_DOCUMENTO;
+  for (const marco of [...marcos].sort((a, b) => a - b)) {
+    if (dias <= marco) return String(marco);
+  }
+  return null;
+}
+
+export function diasParaVencerDocumento(validade: string, hoje = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((validade ?? "").trim());
+  if (!m) return null;
+  const alvo = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (!Number.isFinite(alvo)) return null;
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(hoje);
+  const valor = Object.fromEntries(partes.map((x) => [x.type, x.value]));
+  const atual = Date.UTC(Number(valor.year), Number(valor.month) - 1, Number(valor.day));
+  return Math.round((alvo - atual) / 86400000);
+}
+
+function rotuloDocumento(tipo: string) {
+  return tipo === "cr" ? "CR" : tipo === "craf" ? "CRAF" : "GT";
+}
+function validadeBr(validade: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(validade);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : validade;
+}
+
+export async function notificarDocumentosVencendo(hoje = new Date()) {
+  try {
+    const db = getDb();
+    const [docs, armas] = await Promise.all([
+      db.select().from(schema.athleteDocuments),
+      db.select().from(schema.athleteWeapons),
+    ]);
+    const armaPorId = new Map(armas.map((a) => [a.id, a]));
+    const itens: { athleteId: number; chave: string; tipo: string; validade: string; arma: string }[] = [];
+    for (const d of docs) {
+      if (!d.validade) continue;
+      const arma = d.weaponId ? armaPorId.get(d.weaponId) : undefined;
+      itens.push({
+        athleteId: d.athleteId,
+        chave: `documento:${d.id}:${d.validade}`,
+        tipo: d.tipo,
+        validade: d.validade,
+        arma: arma?.especificacao || arma?.modelo || "",
+      });
+    }
+    // Arma cadastrada pelo CRAF sem documento CRAF guardado também
+    // avisa pela validade do cadastro, sem duplicar quem tem o arquivo.
+    const armasComCraf = new Set(docs.filter((d) => d.tipo === "craf" && d.weaponId).map((d) => d.weaponId));
+    for (const a of armas) {
+      if (!a.validadeCraf || armasComCraf.has(a.id)) continue;
+      itens.push({
+        athleteId: a.athleteId,
+        chave: `arma-craf:${a.id}:${a.validadeCraf}`,
+        tipo: "craf",
+        validade: a.validadeCraf,
+        arma: a.especificacao || a.modelo || "",
+      });
+    }
+    let avaliados = 0, enviados = 0, duplicados = 0;
+    for (const item of itens) {
+      const dias = diasParaVencerDocumento(item.validade, hoje);
+      if (dias === null) continue;
+      const marco = marcoVencimentoDocumento(dias, item.tipo);
+      if (!marco) continue;
+      avaliados++;
+      const rotulo = rotuloDocumento(item.tipo);
+      const quando = marco === "vencido"
+        ? `venceu em ${validadeBr(item.validade)}`
+        : dias === 0
+          ? `vence hoje, ${validadeBr(item.validade)}`
+          : `vence em ${dias} ${dias === 1 ? "dia" : "dias"}, ${validadeBr(item.validade)}`;
+      const payload: PushPayload = {
+        title: marco === "vencido" ? `⚠️ ${rotulo} vencido` : `⚠️ ${rotulo} vencendo`,
+        body: `${rotulo}${item.arma ? ` · ${item.arma}` : ""} ${quando}. Toque para abrir Documentos.`,
+        url: "/atleta?guia=documentos",
+        tag: `documento-${item.chave.replace(/[^a-zA-Z0-9_-]/g, "-")}-${marco}`,
+      };
+      const r = await notificarAtletas(
+        `documento-vencimento:${item.chave}:${marco}`,
+        new Map([[item.athleteId, payload]]),
+      );
+      enviados += r.enviados;
+      if (r.duplicado) duplicados++;
+    }
+    if (avaliados) console.log("[atleta-push] documentos vencendo avaliados", avaliados, "enviados", enviados, "duplicados", duplicados);
+    return { avaliados, enviados, duplicados };
+  } catch (e) {
+    console.error("[atleta-push] documentos vencendo falhou", e instanceof Error ? e.message : e);
+    return { avaliados: 0, enviados: 0, duplicados: 0, erro: true };
+  }
+}
+
+let agendamentoDocumentos: ReturnType<typeof setInterval> | null = null;
+export function agendarAvisosDocumentos() {
+  if (agendamentoDocumentos) return;
+  // Logo após subir (pega GT vencendo em 2 dias, por exemplo) e a
+  // cada 6 horas; a chave por marco impede aviso repetido.
+  setTimeout(() => { void notificarDocumentosVencendo(); }, 60_000);
+  agendamentoDocumentos = setInterval(() => { void notificarDocumentosVencendo(); }, 6 * 60 * 60 * 1000);
 }

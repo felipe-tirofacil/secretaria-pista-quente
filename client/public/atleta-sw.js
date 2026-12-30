@@ -57,7 +57,11 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
       for (const janela of janelas) {
-        if (new URL(janela.url).pathname.startsWith("/atleta") && "focus" in janela) return janela.focus();
+        if (new URL(janela.url).pathname.startsWith("/atleta")) {
+          const alvo = new URL(destino, self.location.origin).href;
+          if (janela.url !== alvo && "navigate" in janela) await janela.navigate(alvo).catch(() => null);
+          if ("focus" in janela) return janela.focus();
+        }
       }
       return self.clients.openWindow(destino);
     }),
