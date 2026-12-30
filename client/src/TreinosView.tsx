@@ -108,8 +108,8 @@ export function TreinosView() {
       <div className="h-0.5 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
       <div className="px-4 py-4">
         <p className="flex items-center justify-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300"><Target className="h-4 w-4" />Modelos de provas</p>
-        <h2 className="mt-1 font-[family-name:var(--font-display)] text-xl font-extrabold">Treine como na prova</h2>
-        <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-white/75">Regras, distância e alvo de cada modelo.<br />Sem inscrição: é só treinar.</p>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-[19px] font-extrabold uppercase leading-tight tracking-wide">Competição entre amigos</h2>
+        <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/75">Você vai ao clube e tá cansado<br />de usar o mesmo alvo?<br />Treine com nossos modelos de provas<br />e leve seu amigo pra competir com você.<br /><strong className="font-extrabold text-amber-200">Quem perder paga a conta! 💸</strong></p>
       </div>
     </div>
     {MODALIDADES_PROVA.map((mod) => {
