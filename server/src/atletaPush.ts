@@ -231,7 +231,7 @@ export async function notificarTeste(athleteId: number, endpointAtual = "") {
   // salvos e "enviados" contava aceite de aparelho antigo.
   const subs = endpointAtual ? todas.filter((s) => s.endpoint === endpointAtual) : todas;
   return enviarParaAssinaturas(subs, {
-    title: "🔔 Notificações ativadas",
+    title: "Notificações ativadas",
     body: "Você será avisado de documentos vencendo, competições novas e do ranking publicado.",
     url: "/atleta",
     // Etiqueta nova a cada teste: com a mesma etiqueta o iPhone
@@ -272,7 +272,7 @@ export async function notificarNovaCompeticao(
     const clube = await nomeDoClube(comp.subscriberEmail);
     const quando = fmtDataPush(comp.data, comp.hora);
     const payload: PushPayload = {
-      title: "🏆 Nova competição",
+      title: "Nova competição",
       body: `${comp.nome} · ${clube}${quando ? ` · ${quando}` : ""}. Toque para se inscrever.`,
       url: "/atleta",
       tag: `competicao-${comp.id}`,
@@ -298,7 +298,6 @@ export async function notificarNovaCompeticao(
   }
 }
 
-const MEDALHA = ["🥇", "🥈", "🥉"];
 const ORDINAL = ["1º", "2º", "3º"];
 
 // Ranking publicado ao encerrar: 1º, 2º e 3º de cada categoria
@@ -329,13 +328,13 @@ export async function notificarRankingPublicado(comp: typeof schema.clubCompetit
         const pontos = `${r.pontuacaoFinal} pts${r.tempoMs ? ` · ${fmtTempoMs(r.tempoMs)}` : ""}`;
         const payload: PushPayload = i < 3
           ? {
-              title: `${MEDALHA[i]} Você ficou em ${ORDINAL[i]} lugar!`,
+              title: `Você ficou em ${ORDINAL[i]} lugar!`,
               body: `${comp.nome} · ${rotulo}: ${pontos}. Toque para ver o ranking.`,
               url: "/atleta",
               tag: `ranking-${comp.id}`,
             }
           : {
-              title: "🏆 Ranking publicado",
+              title: "Ranking publicado",
               body: `${comp.nome} · ${rotulo}: você fez ${pontos}. Toque para ver sua posição.`,
               url: "/atleta",
               tag: `ranking-${comp.id}`,
@@ -446,7 +445,7 @@ export async function notificarDocumentosVencendo(hoje = new Date()) {
           ? `vence hoje, ${validadeBr(item.validade)}`
           : `vence em ${dias} ${dias === 1 ? "dia" : "dias"}, ${validadeBr(item.validade)}`;
       const payload: PushPayload = {
-        title: marco.startsWith("vencido") ? `⚠️ ${rotulo} vencido` : `⚠️ ${rotulo} vencendo`,
+        title: marco.startsWith("vencido") ? `${rotulo} vencido` : `${rotulo} vencendo`,
         body: `${rotulo}${item.arma ? ` · ${item.arma}` : ""} ${quando}. Toque para abrir e marcar Já protocolei.`,
         url: item.documentoId ? `/atleta?guia=documentos&documento=${item.documentoId}` : "/atleta?guia=documentos",
         tag: `documento-${item.chave.replace(/[^a-zA-Z0-9_-]/g, "-")}-${marco}`,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Trophy } from "lucide-react";
+import { BellRing, ChevronDown, Trophy } from "lucide-react";
 import QRCode from "qrcode";
 import { api } from "./api";
 import { gerarPdfRankingChaFraldas, nomeArquivoRankingCompeticao } from "./rankingChaFraldasPdf";
@@ -376,7 +376,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           {comp.status !== "encerrada" && <button className={btnSecCls} onClick={() => acaoComp.mutate({ id: comp.id, acao: "encerrar" })}>Encerrar</button>}
         </div>
         {comp.status === "publicada" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
-          <p className="text-sm font-semibold">🔔 Notificações: {notif ? `${notif.comNotificacoes} de ${notif.atletasVinculados} atleta(s) vinculado(s) ativaram no aplicativo` : "conferindo…"}</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold"><BellRing className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />Notificações: {notif ? `${notif.comNotificacoes} de ${notif.atletasVinculados} atleta(s) vinculado(s) ativaram no aplicativo` : "conferindo…"}</p>
           <p className="mt-1 text-xs text-[var(--dim)]">Só recebe quem tocou em Ativar notificações no aplicativo do atleta (no iPhone, aberto pelo ícone instalado). Publicar avisa na hora; use o botão para avisar de novo quem ativou depois.</p>
           <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-atletas" })}>Avisar atletas</button>
         </div>}

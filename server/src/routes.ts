@@ -3768,7 +3768,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         const row = await decidirPedidoCadastro(Number(pedidoAcao[1]), auth.email, pedidoAcao[2] === "aprovar");
         const aprovado = row.status === "aprovado";
         await notificarAtletas(`cadastro-pedido-${row.id}-${row.status}`, new Map([[row.athleteId, {
-          title: aprovado ? "✅ Cadastro atualizado" : "Cadastro mantido",
+          title: aprovado ? "Cadastro atualizado" : "Cadastro mantido",
           body: aprovado ? "A Secretaria aprovou a alteração dos seus dados." : "A Secretaria não aprovou a alteração. Seus dados continuam como estavam.",
           url: "/atleta", tag: `cadastro-pedido-${row.id}`,
         }]])).catch(() => {});
@@ -3955,7 +3955,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           await lancarCredito({ athleteId: reg0.athleteId, subscriberEmail: auth.email, registrationId: id, tipo: "estorno", valorCentavos: reg0.creditoUsadoCentavos, descricao: "Crédito devolvido: pagamento não confirmado pelo clube" });
         }
         if (reg0.athleteId) await notificarAtletas(`pagamento-inscricao-${id}-${aprovado ? "aprovado" : "negado"}`, new Map([[reg0.athleteId, {
-          title: aprovado ? "✅ Inscrição confirmada" : "Pagamento não confirmado",
+          title: aprovado ? "Inscrição confirmada" : "Pagamento não confirmado",
           body: aprovado ? "O clube confirmou seu Pix. Sua inscrição está garantida." : "O clube não confirmou o comprovante e a vaga foi liberada. Fale com o clube ou inscreva-se de novo.",
           url: "/atleta?guia=competicoes", tag: `pagamento-inscricao-${id}`,
         }]])).catch(() => {});
@@ -3977,7 +3977,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           await estornarFinanceiroInscricao(id);
         }
         await notificarAtletas(`falta-inscricao-${id}-${comCredito ? "credito" : "perdeu"}`, new Map([[reg0.athleteId, {
-          title: comCredito ? "💳 Crédito liberado" : "Falta registrada",
+          title: comCredito ? "Crédito liberado" : "Falta registrada",
           body: comCredito ? "O clube aprovou sua falta avisada: o valor virou crédito para a próxima competição neste clube." : "Sua falta foi registrada sem crédito, conforme a regra da prova.",
           url: "/atleta?guia=competicoes", tag: `falta-inscricao-${id}`,
         }]])).catch(() => {});
