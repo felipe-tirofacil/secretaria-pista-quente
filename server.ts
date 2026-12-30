@@ -193,12 +193,12 @@ const ALUNAS: Record<
 // (endpoint), evento com chave única para não duplicar e assinatura
 // morta (404/410) removida na hora.
 type PushSub = { endpoint: string; p256dh: string; auth: string; ua: string; criadoEm: string; atualizadoEm: string };
-type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; alunoSubs: Record<string, PushSub[]>; eventos: string[] };
+type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; alunoSubs: Record<string, PushSub[]>; eventos: string[]; campanhas?: Record<string, { iniciadaEm: string; concluidaEm?: string; alunos: number; aparelhos: number; enviados: number; removidos: number }> };
 function loadPush(): PushStore {
   try {
     if (existsSync(PUSH_FILE)) {
       const raw = JSON.parse(readFileSync(PUSH_FILE, "utf8"));
-      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], alunoSubs: raw.alunoSubs && typeof raw.alunoSubs === "object" ? raw.alunoSubs : {}, eventos: Array.isArray(raw.eventos) ? raw.eventos : [] };
+      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], alunoSubs: raw.alunoSubs && typeof raw.alunoSubs === "object" ? raw.alunoSubs : {}, eventos: Array.isArray(raw.eventos) ? raw.eventos : [], campanhas: raw.campanhas && typeof raw.campanhas === "object" ? raw.campanhas : {} };
     }
   } catch {}
   return { subs: [], alunoSubs: {}, eventos: [] };
@@ -306,6 +306,62 @@ async function avisaTreinosEsquecidos(): Promise<void> {
 }
 setInterval(() => { void avisaTreinosEsquecidos(); }, 5 * 60 * 1000);
 setTimeout(() => { void avisaTreinosEsquecidos(); }, 20 * 1000);
+
+// Aviso único do recurso de compartilhar frequência (30/12/2026,
+// pedido de Felipe): só alunos que ativaram notificações, um envio
+// por aparelho, chave gravada antes de disparar para reinício ou
+// novo deploy nunca duplicarem. Resultado fica registrado para
+// conferência de quantos receberam.
+const CAMPANHA_FREQUENCIA = "frequencia-compartilhar-20261230";
+async function avisaRecursoFrequencia(): Promise<void> {
+  try {
+    const store = loadPush();
+    store.campanhas ??= {};
+    if (store.campanhas[CAMPANHA_FREQUENCIA]) return;
+    const destinos = Object.entries(store.alunoSubs)
+      .filter(([usuario, subs]) => usuario in ALUNAS && subs.length)
+      .map(([usuario, subs]) => {
+        const unicos = new Map<string, PushSub>();
+        for (const sub of subs) unicos.set(sub.endpoint, sub);
+        return { usuario, subs: [...unicos.values()] };
+      });
+    const aparelhos = destinos.reduce((total, d) => total + d.subs.length, 0);
+    store.campanhas[CAMPANHA_FREQUENCIA] = {
+      iniciadaEm: new Date().toISOString(),
+      alunos: destinos.length,
+      aparelhos,
+      enviados: 0,
+      removidos: 0,
+    };
+    savePush(store);
+    let enviados = 0, removidos = 0;
+    for (const destino of destinos) {
+      const resultado = await enviarPushMago({
+        title: "📅 Novo: compartilhe sua frequência",
+        body: "Agora você pode compartilhar sua frequência do mês ou do ano no status. Toque para ver.",
+        url: `/${destino.usuario}/#freq-ano-titulo`,
+        tag: "mago-frequencia-compartilhar-20261230",
+      }, undefined, destino.subs);
+      enviados += resultado.enviados;
+      removidos += resultado.removidos;
+    }
+    const atual = loadPush();
+    atual.campanhas ??= {};
+    atual.campanhas[CAMPANHA_FREQUENCIA] = {
+      ...atual.campanhas[CAMPANHA_FREQUENCIA],
+      concluidaEm: new Date().toISOString(),
+      alunos: destinos.length,
+      aparelhos,
+      enviados,
+      removidos,
+    };
+    savePush(atual);
+    console.log("[mago-push] campanha frequencia", { alunos: destinos.length, aparelhos, enviados, removidos });
+  } catch (e) {
+    console.log("[mago-push] campanha frequencia falhou", e);
+  }
+}
+setTimeout(() => { void avisaRecursoFrequencia(); }, 15 * 1000);
 
 function notificarFelipe(dedupeKey: string, payload: { title: string; body: string; url: string; tag: string }): boolean {
   try {
@@ -2734,7 +2790,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-frequencia-clean-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-notifica-frequencia-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
