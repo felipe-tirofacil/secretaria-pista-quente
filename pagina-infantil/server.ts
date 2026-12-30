@@ -755,6 +755,41 @@ function nextSixAmSP(now = new Date()): string {
   const targetUtc = Date.UTC(p.y, p.m - 1, p.d + addDays, 6, 0, 0) - spOffsetMs(now);
   return new Date(targetUtc).toISOString();
 }
+function sixAmTodaySP(now = new Date()): string {
+  const p = spParts(now);
+  return new Date(Date.UTC(p.y, p.m - 1, p.d, 6, 0, 0) - spOffsetMs(now)).toISOString();
+}
+// Dia pelo calendário (correção 30/12/2026, pedido de Felipe): um dia
+// novo abre às 6h de cada manhã, mesmo se o dia anterior não foi
+// concluído; o dia anterior continua aberto para terminar depois, sem
+// apagar progresso. Antes, não concluir empurrava a sequência inteira
+// e o dia seguinte nunca chegava na data certa. Só um dia novo por
+// manhã: ausência longa não libera a semana inteira de uma vez.
+function calendarUnlock(): boolean {
+  ensureWeekFields();
+  if (state.blocked || state.pendingDay) return false;
+  const frontier = state.maxUnlockedDay || state.unlockedDay;
+  if (frontier < 1 || frontier >= 28 || state.unlockedDay !== frontier) return false;
+  const today = dateKeySP();
+  if (Date.now() < Date.parse(sixAmTodaySP())) return false;
+  if (state.lastCalendarUnlockDate === today) return false;
+  const anchor = state.lastUnlockedAt && !Number.isNaN(Date.parse(state.lastUnlockedAt))
+    ? dateKeySP(new Date(state.lastUnlockedAt)) : null;
+  if (!anchor) {
+    // Estado antigo sem âncora: ancora hoje para não liberar em massa;
+    // amanhã às 6h o calendário passa a andar sozinho.
+    state.lastUnlockedDay = frontier;
+    state.lastUnlockedAt = sixAmTodaySP();
+    return true;
+  }
+  if (anchor >= today) return false;
+  state.unlockedDay = frontier + 1;
+  state.maxUnlockedDay = frontier + 1;
+  state.lastUnlockedDay = frontier + 1;
+  state.lastUnlockedAt = sixAmTodaySP();
+  state.lastCalendarUnlockDate = today;
+  return true;
+}
 function coreDone(day: number): boolean {
   const d = state.days[day];
   return Boolean(d && d.english.awarded && d.history.done && d.word.done);
@@ -810,7 +845,7 @@ function applyUnlockSchedule(): boolean {
     state.unlockedDay = 10;
     state.maxUnlockedDay = Math.max(state.maxUnlockedDay || 0, 10);
     state.lastUnlockedDay = 10;
-    state.lastUnlockedAt = new Date().toISOString();
+    state.lastUnlockedAt = state.nextUnlockAt;
     state.pendingDay = null; state.nextUnlockAt = null;
     state.correcaoDia3Semana2_20261227 = { at: new Date().toISOString(), motivo: "Felipe confirmou que 27/12/2026 já era Semana 2, Dia 3." };
     save();
@@ -821,12 +856,28 @@ function applyUnlockSchedule(): boolean {
     state.unlockedDay = Math.max(state.unlockedDay, state.pendingDay);
     state.maxUnlockedDay = Math.max(state.maxUnlockedDay, state.unlockedDay);
     state.lastUnlockedDay = state.pendingDay;
-    state.lastUnlockedAt = new Date().toISOString();
+    state.lastUnlockedAt = state.nextUnlockAt;
     state.pendingDay = null; state.nextUnlockAt = null;
     changed = true;
     // Se o dia recém-liberado já estava concluído, agenda o seguinte a
     // partir da data real da conclusão, sem esperar outra ação da criança.
     changed = reconcileUnlockSchedule() || changed;
+  }
+  changed = calendarUnlock() || changed;
+  // Correção pontual de 30/12/2026: Felipe mostrou a Semana 2 ainda no
+  // Dia 4 (dia geral 11, 0 de 10 missões) e confirmou que hoje já era
+  // para ser o Dia 5. Libera o dia 12 sem apagar o progresso do Dia 4,
+  // que continua aberto para ela terminar. Janela curta, uma vez só.
+  if (!state.correcaoDia5Semana2_20261230 && hojeSP >= "2026-12-30" && hojeSP <= "2026-12-31"
+      && state.unlockedDay === 11 && (state.maxUnlockedDay || 11) === 11 && coreDone(10) && !coreDone(11)) {
+    state.unlockedDay = 12;
+    state.maxUnlockedDay = 12;
+    state.lastUnlockedDay = 12;
+    state.lastUnlockedAt = sixAmTodaySP();
+    state.lastCalendarUnlockDate = hojeSP;
+    state.pendingDay = null; state.nextUnlockAt = null;
+    state.correcaoDia5Semana2_20261230 = { at: new Date().toISOString(), motivo: "Felipe confirmou em 30/12/2026 que já era Semana 2, Dia 5." };
+    changed = true;
   }
   if (changed) save();
   return changed;
@@ -2102,7 +2153,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "olho-senha-20261228", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "dia-calendario-20261230", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
