@@ -328,7 +328,7 @@ describe("servidor completo (subprocesso, DATA_DIR temporário)", () => {
         } catch {}
         await Bun.sleep(200);
       }
-      expect(health.versao).toBe("mago-aluno-igual-reais-20261230");
+      expect(health.versao).toBe("mago-aluno-demo-notif-fix-20261230");
 
       // Seed na subida: studio.json com os 11 alunos.
       const studio = JSON.parse(readFileSync(join(dataDir, "studio.json"), "utf8"));

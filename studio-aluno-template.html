@@ -1014,6 +1014,21 @@ function desenharPagina(){
     '<div class="freq" aria-label="Frequência de treinos da semana">'+
       '<div class="freq-rotulo"><strong>Frequência</strong><span id="freqResumo">esta semana</span></div>'+
       '<div class="freq-dias" id="freqDias"></div></div></header>'+
+  '<section id="notifAlunoTopo" aria-labelledby="notifAlunoTitulo" '+
+    'style="display:none;max-width:980px;margin:14px auto 0;padding:0 16px">'+
+    '<div style="background:linear-gradient(145deg,var(--terra-soft),var(--card) 72%);'+
+    'border:1.5px solid color-mix(in srgb,var(--terra) 45%,#fff);border-radius:20px;'+
+    'padding:18px 16px;text-align:center;box-shadow:var(--shadow)">'+
+    '<strong id="notifAlunoTitulo" style="display:block;color:var(--plum);font-size:1.18rem;'+
+    'line-height:1.2">🔔 Ative as notificações do MAGO</strong>'+
+    '<p style="color:var(--muted);margin:8px auto 14px;max-width:560px;font-size:.95rem;'+
+    'line-height:1.45">Receba aviso se esquecer um treino aberto, novidades do aplicativo '+
+    'e lembretes importantes do Felipe.</p>'+
+    '<button type="button" id="btnNotificacoes" style="border:0;border-radius:999px;'+
+    'padding:14px 18px;font:inherit;font-weight:800;min-height:52px;cursor:pointer;'+
+    'background:var(--terra);color:#fff;width:100%;max-width:560px">🔔 Ativar notificações</button>'+
+    '<div id="notifAviso" role="status" aria-live="polite" style="min-height:1.3em;'+
+    'color:var(--muted);font-weight:700;font-size:.88rem;margin-top:8px"></div></div></section>'+
   '<nav class="guias" aria-label="Guias da página"><div class="guias-inner" role="tablist" aria-label="Setores">'+
     botaoGuia('inicio','Início')+botaoGuia('treino','Treino')+botaoGuia('story','Story')+
     '<button class="guia-btn" type="button" id="guiaMaisBtn" aria-haspopup="true" aria-expanded="false" '+
@@ -2044,6 +2059,7 @@ function ligarAjustes(){
 /* ---------- instalar aplicativo ---------- */
 function ligarInstalar(){
   var btn=$('#btnInstalar'),aviso=$('#instalarAviso');
+  if(!btn||!aviso)return;
   var instalado=(window.matchMedia&&
     window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
   function marcarInstalado(){instalado=true;btn.textContent='✓ Já instalado neste aparelho';
@@ -2079,7 +2095,9 @@ function chaveVapid(base64){
   return saida;
 }
 function ligarNotificacoes(){
-  var btn=$('#btnNotificacoes'),aviso=$('#notifAviso'),card=$('#notifAlunoTopo');function mostrar(){if(card)card.style.display='block';}function esconder(){if(card)card.style.display='none';}
+  var btn=$('#btnNotificacoes'),aviso=$('#notifAviso'),card=$('#notifAlunoTopo');
+  if(!btn||!aviso||!card)return;
+  function mostrar(){if(card)card.style.display='block';}function esconder(){if(card)card.style.display='none';}
   var suportado='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   if(!suportado){mostrar();btn.textContent='Ver como instalar o aplicativo';btn.addEventListener('click',function(){abrirGuia('instalar');});
     aviso.textContent='No iPhone, primeiro instale o MAGO na tela inicial. Depois abra pelo ícone e ative aqui.';
