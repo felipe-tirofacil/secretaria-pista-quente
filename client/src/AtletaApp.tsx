@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Crosshair,
-  Download, Eye, FileBadge2, FileText, Fingerprint, History, Home, IdCard, KeyRound,
+  Download, Eye, FileBadge2, FileText, Fingerprint, Flag, Flame, History, Home, IdCard, KeyRound, Medal, Target,
   Image as ImageIcon, Lock, LogOut, MapPin, Route,
   Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
   Trophy, Upload, X,
@@ -1954,7 +1954,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           if (anterior) anteriorPorId.set(r.id, anterior);
         });
         const fmtSeg = (ms: number) => `${Math.abs(ms / 1000).toFixed(2).replace(".", ",")}s`;
-        const medalha = (pos: number | null) => pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : "";
+        const medalha = (pos: number | null, cls = "h-4 w-4") => pos && pos <= 3 ? <Medal aria-hidden className={`${cls} shrink-0 ${pos === 1 ? "text-amber-300" : pos === 2 ? "text-slate-300" : "text-amber-600"}`} strokeWidth={2.2} /> : null;
         const resumos = CATS.map(([cat, label]) => {
           const rows = comResultado.filter((r: any) => r.categoria === cat);
           if (!rows.length) return null;
@@ -1977,7 +1977,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0"><p className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Sua evolução</p>
               <p className="truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(17px,5.2vw,20px)] font-extrabold leading-tight">{x.label}</p></div>
-              {x.ultima.colocacao && <div className="shrink-0 text-right"><p className="whitespace-nowrap text-[clamp(24px,7.5vw,30px)] font-extrabold leading-none text-amber-300">{medalha(x.ultima.colocacao)} {x.ultima.colocacao}º</p><p className="whitespace-nowrap text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
+              {x.ultima.colocacao && <div className="shrink-0 text-right"><p className="flex items-center justify-end gap-1.5 whitespace-nowrap text-[clamp(24px,7.5vw,30px)] font-extrabold leading-none text-amber-300">{medalha(x.ultima.colocacao, "h-6 w-6")}{x.ultima.colocacao}º</p><p className="whitespace-nowrap text-[11px] font-bold text-white/70">de {x.ultima.totalCategoria} na última</p></div>}
             </div>
             {resumos.length > 1 && <div className="mt-3 flex justify-center gap-1.5">{resumos.map((r: any) => <button key={r.cat} type="button" onClick={() => setCatEvolucao(r.cat)} className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-center text-[clamp(11px,3.4vw,12px)] font-extrabold ${r.cat === x.cat ? "bg-amber-400 text-[#0b2239]" : "bg-white/10 text-white/80"}`}>{r.label}</button>)}</div>}
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -1994,14 +1994,14 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <div className="mt-1.5 flex gap-2">{rows.map((r: any) => <div key={r.id} className="flex-1 text-center"><p className="text-[10px] font-bold text-white/70">{fmtData(r.competicaoData || "").slice(0, 5)}</p><p className="text-[10px] text-white/50">{r.tempo ?? ""}</p></div>)}</div>
             <p className="mt-1 truncate whitespace-nowrap text-center text-[clamp(10px,3.2vw,11px)] font-semibold text-white/60">Pontos por prova · dourada = última</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-amber-300">🏆 Recorde</p><p className="w-full whitespace-nowrap text-center text-[clamp(15px,4.6vw,17px)] font-extrabold leading-tight">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 ? <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-extrabold leading-tight">🔥 {x.sequenciaPodios} pódios seguidos</p> : <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">seu melhor resultado</p>}</div>
-              <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">🎯 Próxima meta</p><p className="w-full whitespace-nowrap text-center text-[clamp(13px,4vw,16px)] font-extrabold leading-tight">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p><p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">na próxima prova</p></div>
+              <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-amber-300"><span className="inline-flex items-center justify-center gap-1.5"><Trophy aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />Recorde</span></p><p className="w-full whitespace-nowrap text-center text-[clamp(15px,4.6vw,17px)] font-extrabold leading-tight">{x.melhorPontos} pts</p>{x.sequenciaPodios > 1 ? <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-extrabold leading-tight"><span className="inline-flex items-center justify-center gap-1.5"><Flame aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-300" strokeWidth={2.2} />{x.sequenciaPodios} pódios seguidos</span></p> : <p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">seu melhor resultado</p>}</div>
+              <div className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-sky-400/15 px-2 py-3 text-center"><p className="w-full whitespace-nowrap text-center text-[10px] font-extrabold uppercase tracking-wide text-sky-300"><span className="inline-flex items-center justify-center gap-1.5"><Target aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />Próxima meta</span></p><p className="w-full whitespace-nowrap text-center text-[clamp(13px,4vw,16px)] font-extrabold leading-tight">{x.melhorPontos + 1} pts{x.melhorTempoMs !== null ? ` ou ${fmtSeg(Math.max(0, x.melhorTempoMs - 500))}` : ""}</p><p className="w-full whitespace-nowrap text-center text-[clamp(10px,3vw,12px)] font-bold leading-tight text-white/60">na próxima prova</p></div>
             </div>
           </div>;
         })()}
         {(() => { const proxima = competitions.filter((c: any) => c.status === "publicada").sort((a: any, b: any) => `${a.data}T${a.hora}`.localeCompare(`${b.data}T${b.hora}`))[0];
           return proxima ? <button type="button" onClick={() => setTab("competicoes")} className="w-full rounded-2xl bg-[#0b2239] px-4 py-3 text-center font-bold text-white shadow">
-            <span className="block truncate whitespace-nowrap">🏁 {proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}</span>
+            <span className="flex items-center justify-center gap-1.5 truncate whitespace-nowrap"><Flag aria-hidden className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.2} />{proxima.nome} · {fmtData(proxima.data)}{proxima.hora ? ` às ${proxima.hora}` : ""}</span>
             <span className="block truncate whitespace-nowrap text-sm font-semibold text-amber-300">Dispute sua meta · toque para ver</span>
           </button> : null; })()}
         {ordenadas.map((r: any) => {
@@ -2017,7 +2017,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 flex-1 truncate whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(14px,4.4vw,16px)] font-extrabold leading-tight">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
-                    {r.colocacao && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#0b2239] px-2.5 py-1 text-[clamp(11px,3.4vw,12px)] font-extrabold text-amber-300">{medalha(r.colocacao)} {r.colocacao}º de {r.totalCategoria}</span>}
+                    {r.colocacao && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#0b2239] px-2.5 py-1 text-[clamp(11px,3.4vw,12px)] font-extrabold text-amber-300">{medalha(r.colocacao, "h-3.5 w-3.5")}{r.colocacao}º de {r.totalCategoria}</span>}
                   </div>
                   <p className="text-[clamp(12px,3.6vw,14px)] leading-snug text-[var(--dim)]"><span className="block whitespace-nowrap">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel}</span>{descricaoArma(r) && <span className="block truncate whitespace-nowrap">{descricaoArma(r)}</span>}</p>
                   {r.pontuacaoFinal !== null ? <div className="mt-2 grid grid-cols-3 gap-2 text-center">
@@ -2025,11 +2025,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.tempo}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Tempo</p></div>
                     <div className="rounded-xl bg-[var(--bg)] py-1.5"><p className="whitespace-nowrap text-[clamp(17px,5.4vw,20px)] font-extrabold leading-none">{r.colocacao ? `${r.colocacao}º` : "—"}</p><p className="whitespace-nowrap text-[clamp(8px,2.6vw,9px)] font-extrabold uppercase tracking-wide text-[var(--dim)]">Posição</p></div>
                   </div> : <p className="mt-1 text-sm font-semibold">{r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito, aguardando check-in"}</p>}
-                  {r.penalidade > 0 && <p className="mt-1 whitespace-nowrap text-xs font-bold text-red-600">Penalidade: −{r.penalidade} pts</p>}
+                  {r.penalidade > 0 && <p className="mt-1 whitespace-nowrap text-xs font-bold text-[#7f2d3e]">Penalidade: −{r.penalidade} pts</p>}
                   {anterior && <div className="mt-1.5"><p className="whitespace-nowrap text-[11px] font-bold text-[var(--dim)]">Vs. prova anterior</p><p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-extrabold">
-                    <span className={`whitespace-nowrap ${dPontos! > 0 ? "text-green-600" : dPontos! < 0 ? "text-red-600" : "text-[var(--dim)]"}`}>{dPontos! > 0 ? "▲ +" : dPontos! < 0 ? "▼ " : "= "}{dPontos} pts</span>
-                    {dTempo !== null && <span className={`whitespace-nowrap ${dTempo < 0 ? "text-green-600" : dTempo > 0 ? "text-red-600" : "text-[var(--dim)]"}`}>{dTempo < 0 ? "▲ −" : dTempo > 0 ? "▼ +" : "= "}{fmtSeg(dTempo)}</span>}
-                    {dPos !== null && dPos !== 0 && <span className={`whitespace-nowrap ${dPos > 0 ? "text-green-600" : "text-red-600"}`}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{Math.abs(dPos) === 1 ? "ão" : "ões"}</span>}
+                    <span className={`whitespace-nowrap ${dPontos! > 0 ? "text-emerald-700" : dPontos! < 0 ? "text-[#7f2d3e]" : "text-[var(--dim)]"}`}>{dPontos! > 0 ? "▲ +" : dPontos! < 0 ? "▼ " : "= "}{dPontos} pts</span>
+                    {dTempo !== null && <span className={`whitespace-nowrap ${dTempo < 0 ? "text-emerald-700" : dTempo > 0 ? "text-[#7f2d3e]" : "text-[var(--dim)]"}`}>{dTempo < 0 ? "▲ −" : dTempo > 0 ? "▼ +" : "= "}{fmtSeg(dTempo)}</span>}
+                    {dPos !== null && dPos !== 0 && <span className={`whitespace-nowrap ${dPos > 0 ? "text-emerald-700" : "text-[#7f2d3e]"}`}>{dPos > 0 ? "▲" : "▼"} {Math.abs(dPos)} posiç{Math.abs(dPos) === 1 ? "ão" : "ões"}</span>}
                   </p></div>}
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
                 </div>
