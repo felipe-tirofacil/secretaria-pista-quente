@@ -2181,7 +2181,37 @@ const CORTESIA_SARA_RECEITAS: CompraGuia = {
   expiraEm: "2027-06-30T22:45:43.000Z",
   emailVencimentoEnviadoEm: "2026-12-31T22:45:43.000Z",
 };
-const CORTESIAS_GUIAS: CompraGuia[] = [CORTESIA_SHAKE, CORTESIA_SARA_RECEITAS];
+// Acesso cortesia individual de Receitas Proteicas e Shakes para
+// Joice Ferreira Silva (pedido de Felipe em 2026-12-31): mesmo login
+// e código nos dois guias, validade de 6 meses, código guardado
+// apenas como hash SHA-256 e registro de aparelhos ligado ao nome
+// dela. O e-mail é o login individual entregue junto do código; não
+// recebe reenvio nem e-mail de vencimento.
+const CORTESIA_JOICE_RECEITAS: CompraGuia = {
+  pagamentoId: "cortesia-receitas-proteicas-joice-ferreira-silva-20261231",
+  slug: "receitas-proteicas",
+  email: "joice.ferreira@mago.tirofacil.com.br",
+  nome: "Joice Ferreira Silva",
+  codigoHash: "sha256:bed8e6e645160c894c26357f11b8f4720ad9df5baab76827c84e615fa1d99c6c",
+  status: "aprovada",
+  criadoEm: "2026-12-31T23:20:21.000Z",
+  atualizadoEm: "2026-12-31T23:20:21.000Z",
+  expiraEm: "2027-06-30T23:20:21.000Z",
+  emailVencimentoEnviadoEm: "2026-12-31T23:20:21.000Z",
+};
+const CORTESIA_JOICE_SHAKES: CompraGuia = {
+  pagamentoId: "cortesia-shakes-proteicos-joice-ferreira-silva-20261231",
+  slug: "shakes-proteicos",
+  email: "joice.ferreira@mago.tirofacil.com.br",
+  nome: "Joice Ferreira Silva",
+  codigoHash: "sha256:bed8e6e645160c894c26357f11b8f4720ad9df5baab76827c84e615fa1d99c6c",
+  status: "aprovada",
+  criadoEm: "2026-12-31T23:20:21.000Z",
+  atualizadoEm: "2026-12-31T23:20:21.000Z",
+  expiraEm: "2027-06-30T23:20:21.000Z",
+  emailVencimentoEnviadoEm: "2026-12-31T23:20:21.000Z",
+};
+const CORTESIAS_GUIAS: CompraGuia[] = [CORTESIA_SHAKE, CORTESIA_SARA_RECEITAS, CORTESIA_JOICE_RECEITAS, CORTESIA_JOICE_SHAKES];
 function loadComprasGuias(): CompraGuia[] {
   let compras: CompraGuia[] = [];
   try {
