@@ -2154,7 +2154,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "foto-obrigatoria-20261231", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "foto-obrigatoria-dia-novo-20261231", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -3131,6 +3131,12 @@ const server = Bun.serve({
           const other = state.days[dd]?.home?.[missionId];
           if (other && slotDateSP(other) === today && (other.status === "approved" || (other.status === "waiting" && other.photoId)))
             return err("Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱", 409);
+          // Envio de hoje sem foto guardado em outro dia (ela tocou em
+          // "Ja fiz" sem foto no Dia anterior e o Dia novo abriu): ao
+          // mandar a foto agora, o envio sem foto sai para nao ficar
+          // duplicado esperando o pai, sem apagar progresso nem foto.
+          if (other && slotDateSP(other) === today && other.status === "waiting" && !other.photoId && body.photoDataUrl)
+            state.days[dd].home[missionId] = freshRoutineSlot(other);
         }
       }
       // Foto em cada tarefa (regra do Felipe): sem foto nao envia.

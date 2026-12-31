@@ -6568,13 +6568,20 @@ function celebrate(r) {
 function routineDoneToday(id) {
   if (!S || !ROUTINE_IDS.has(id) || STUDY_IDS.has(id)) return null;
   const today = S.routineDate || new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  let semFoto = null;
   for (let n = 1; n <= 28; n++) {
     const slot = S.days && S.days[n] && S.days[n].home && S.days[n].home[id];
     if (!slot || !["waiting", "approved"].includes(slot.status)) continue;
     const d = slot.date || (slot.at ? new Date(slot.at).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) : "");
-    if (d === today) return slot;
+    if (d !== today) continue;
+    // Envio de hoje com foto (ou aprovado) manda no cartao, mesmo se um
+    // envio antigo sem foto de outro dia ainda estiver guardado: sem
+    // isso o Dia novo continuava mostrando "falta a foto" depois de
+    // ela ja ter mandado a foto de hoje.
+    if (slot.photoId || slot.status === "approved") return slot;
+    if (!semFoto) semFoto = slot;
   }
-  return null;
+  return semFoto;
 }
 function photoErrorHTML(key) {
   const e = photoErrors[key];
