@@ -999,6 +999,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "Entidade desportiva não é terra sem lei: uso e armazenagem seguem as condições do órgão competente e quem possui ou está autorizado a portar responde pela guarda da arma.",
     fonte: "Lei 10.826/2003, art. 8º — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, as taxas instituídas para serviços de registro e porte de arma de fogo têm os valores arrecadados destinados:",
+    opcoes: ["Ao custeio e à manutenção das atividades do Sinarm, da Polícia Federal e do Comando do Exército, no âmbito de suas respectivas responsabilidades", "Aos clubes de tiro onde o proprietário treina", "Ao município de residência do proprietário da arma"],
+    certa: 0,
+    explicacao: "A taxa paga o serviço de registro, renovação, segunda via e porte. O arrecadado custeia Sinarm, Polícia Federal e Comando do Exército, cada um na sua responsabilidade.",
+    fonte: "Lei 10.826/2003, art. 11, caput e § 1º — questão própria" },
+  { pergunta: "Sobre o credenciamento de profissionais para comprovação de aptidão psicológica e capacidade técnica para manuseio de arma de fogo, a Lei 10.826/2003 prevê que:",
+    opcoes: ["Qualquer profissional pode atestar, sem credenciamento", "O Ministério da Justiça disciplinará a forma e as condições do credenciamento pela Polícia Federal, e cobrar valores acima dos limites legais implica descredenciamento do profissional", "O credenciamento é feito pelo clube de tiro escolhido pelo candidato"],
+    certa: 1,
+    explicacao: "Psicólogo e instrutor de armamento e tiro atuam credenciados pela Polícia Federal, nas condições disciplinadas pelo Ministério da Justiça. Cobrar acima do limite legal gera descredenciamento.",
+    fonte: "Lei 10.826/2003, art. 11-A, caput e § 3º — questão própria" },
 
 ];
 
@@ -1278,6 +1288,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "A lista anual sai até 31 de janeiro. Quem é indicado é notificado imediatamente e pode recorrer no prazo do art. 49, § 1º, item 1. Oficial agregado por extravio ou deserção não é relacionado.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 100, caput e §§ 1º e 2º — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a passagem do policial-militar à situação de inatividade, mediante reforma, se efetua:",
+    opcoes: ["A pedido do policial-militar, a qualquer tempo", "Ex-officio", "Somente por decisão do Tribunal de Justiça"],
+    certa: 1,
+    explicacao: "Reforma não é pedido do militar: a passagem à inatividade por reforma se efetua ex-officio, nas hipóteses previstas no Estatuto.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 101 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a reforma será aplicada, entre outras hipóteses, ao policial-militar que:",
+    opcoes: ["Completar 30 anos de serviço, automaticamente", "Atingir 62 anos de idade ou for julgado incapaz definitivamente para o serviço ativo da Polícia Militar", "Pedir transferência para a reserva remunerada"],
+    certa: 1,
+    explicacao: "Entre as hipóteses de reforma estão atingir 62 anos de idade e ser julgado incapaz definitivamente para o serviço ativo. Reserva remunerada é outra situação, diferente da reforma.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 102, I e II — questão própria" },
 
 ];
 
@@ -1503,6 +1523,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "O prazo de 45 dias é do Comandante Geral para a decisão final fundamentada. Dela não cabe recurso, exceto a hipótese prevista no § 3º do art. 138 da Constituição estadual. Os 15 dias são da autoridade instauradora.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 83 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o Processo Administrativo Disciplinar:",
+    opcoes: ["Não tem rito próprio e segue o do Conselho de Justificação", "Seguirá rito próprio, ao qual se aplicam dispositivos do Conselho de Disciplina indicados no Regulamento, e recebido o processo o Comandante Geral emitirá a decisão final", "É decidido pelo comandante da unidade, sem decisão do Comandante Geral"],
+    certa: 1,
+    explicacao: "O PAD tem rito próprio, aproveitando regras do Conselho de Disciplina previstas no art. 84. Recebido o processo, a decisão final é do Comandante Geral, sem recurso, salvo a hipótese do § 3º do art. 138 da Constituição do Estado.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 84 e parágrafo único — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a ação disciplinar da Administração prescreve em:",
+    opcoes: ["2 anos, contados da data do cometimento da transgressão disciplinar", "5 anos, contados da data do cometimento da transgressão disciplinar", "10 anos, contados da descoberta da transgressão"],
+    certa: 1,
+    explicacao: "O prazo geral é de 5 anos da data do fato. Se a transgressão também é crime, a punibilidade prescreve nos prazos da legislação penal, salvo se essa prescrição ocorrer em prazo inferior a 5 anos.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 85, caput e § 1º — questão própria" },
 
 ];
 
@@ -1820,6 +1850,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Ninguém é julgado por órgão criado para o seu caso. O julgamento cabe ao juiz natural, previsto antes do fato, e não a juízo ou tribunal de exceção.",
     fonte: "Constituição Federal, art. 5º, XXXVII — questão própria" },
+  { pergunta: "Pela Constituição, a instituição do júri é reconhecida, assegurados, entre outros:",
+    opcoes: ["O sigilo das votações, a soberania dos veredictos e a competência para o julgamento dos crimes dolosos contra a vida", "O julgamento de todos os crimes, dolosos ou culposos", "A publicidade do voto de cada jurado"],
+    certa: 0,
+    explicacao: "O júri julga os crimes dolosos contra a vida, com plenitude de defesa, sigilo das votações e soberania dos veredictos. Voto de jurado não é público.",
+    fonte: "Constituição Federal, art. 5º, XXXVIII — questão própria" },
+  { pergunta: "Pela Constituição, sobre crime e pena:",
+    opcoes: ["Pode haver crime definido por lei posterior ao fato, se a conduta for grave", "Não há crime sem lei anterior que o defina, nem pena sem prévia cominação legal", "A pena pode ser criada pelo juiz no caso concreto, sem lei prévia"],
+    certa: 1,
+    explicacao: "É o princípio da legalidade penal: a conduta só é crime se lei anterior a define, e a pena só existe se já cominada em lei. Ninguém é surpreendido por crime ou pena criados depois do fato.",
+    fonte: "Constituição Federal, art. 5º, XXXIX — questão própria" },
 
 ];
 
@@ -2056,6 +2096,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 0,
     explicacao: "Ação privada é do ofendido, ou de quem tem qualidade para representá-lo, por meio de queixa. Morre o ofendido ou ele é declarado ausente por decisão judicial, o direito passa ao cônjuge, ascendente, descendente ou irmão.",
     fonte: "CPP, arts. 30 e 31 — questão própria" },
+  { pergunta: "Nos crimes de ação privada, ofendido pobre que comprovar a sua pobreza pode, pelo CPP:",
+    opcoes: ["Pedir ao juiz que nomeie advogado para promover a ação penal", "Exigir que a autoridade policial ofereça a queixa por ele", "Dispensar advogado e juiz no processo"],
+    certa: 0,
+    explicacao: "Comprovada a pobreza, o juiz nomeia advogado para promover a ação penal privada. Considera-se pobre quem não pode prover as despesas do processo sem privar-se dos recursos indispensáveis ao sustento próprio ou da família.",
+    fonte: "CPP, art. 32, caput e § 1º — questão própria" },
+  { pergunta: "Ofendido menor de 18 anos, sem representante legal, em crime de ação privada. Pelo CPP, o direito de queixa:",
+    opcoes: ["Fica extinto, porque menor não pode agir", "Poderá ser exercido por curador especial, nomeado pelo juiz competente para o processo penal, de ofício ou a requerimento do Ministério Público", "Passa automaticamente à autoridade policial"],
+    certa: 1,
+    explicacao: "Sem representante legal, ou com interesses colidindo com os do menor, o juiz nomeia curador especial para exercer o direito de queixa, de ofício ou a pedido do Ministério Público.",
+    fonte: "CPP, art. 33 — questão própria" },
 
 ];
 
@@ -2272,6 +2322,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 0,
     explicacao: "Ao sair da fila de estacionados, a preferência é do pedestre e de quem já circula. Entrar ou sair sem dar essa preferência é infração média, com multa.",
     fonte: "CTB (Lei 9.503/1997), art. 217 — questão própria" },
+  { pergunta: "Transitar com o veículo em velocidade inferior à metade da velocidade máxima estabelecida para a via, retardando ou obstruindo o trânsito, fora da faixa da direita e sem que as condições de tráfego e meteorológicas o impeçam, é infração:",
+    opcoes: ["Leve, com multa", "Média, com multa", "Grave, com suspensão do direito de dirigir"],
+    certa: 1,
+    explicacao: "Andar devagar demais também atrapalha: abaixo da metade da máxima, retardando ou obstruindo o trânsito, é infração média. A regra ressalva a faixa da direita e as condições de tráfego e do tempo.",
+    fonte: "CTB (Lei 9.503/1997), art. 219 — questão própria" },
+  { pergunta: "Deixar de reduzir a velocidade do veículo de forma compatível com a segurança do trânsito ao se aproximar de passeatas, aglomerações, cortejos, préstitos e desfiles, ou nas proximidades de escolas e hospitais, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Estar abaixo do limite da placa não basta: perto de aglomeração, escola ou hospital, a velocidade tem de ser compatível com a segurança. Nesses casos, a infração é gravíssima, com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 220, I e XIV — questão própria" },
 
 ];
 
@@ -2483,6 +2543,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "O que marca a extorsão mediante sequestro é a privação da liberdade como preço ou condição do resgate. Registrar exigência, valores, contatos e tempo de cativeiro ajuda a mostrar essa finalidade.",
     fonte: "Código Penal, art. 159, caput — questão própria" },
+  { pergunta: "Pessoa exige, como garantia de dívida e abusando da situação do devedor, documento que pode dar causa a procedimento criminal contra ele. Pelo Código Penal, a conduta é:",
+    opcoes: ["Extorsão indireta", "Furto qualificado", "Apropriação indébita"],
+    certa: 0,
+    explicacao: "Na extorsão indireta, a garantia da dívida é um documento capaz de gerar procedimento criminal contra a vítima ou terceiro, exigido ou recebido com abuso da situação dela. Não há subtração nem posse anterior lícita da coisa.",
+    fonte: "Código Penal, art. 160 — questão própria" },
+  { pergunta: "Pessoa desloca o marco que indica a linha divisória do terreno vizinho para apropriar-se de parte do imóvel alheio. O crime é:",
+    opcoes: ["Dano", "Alteração de limites", "Furto de coisa comum"],
+    certa: 1,
+    explicacao: "Suprimir ou deslocar tapume, marco ou outro sinal de linha divisória para apropriar-se, no todo ou em parte, de coisa imóvel alheia é alteração de limites, no capítulo da usurpação.",
+    fonte: "Código Penal, art. 161, caput — questão própria" },
 
 ];
 
