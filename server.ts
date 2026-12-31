@@ -2231,6 +2231,7 @@ function loadComprasGuias(): CompraGuia[] {
 type AcessoGuiaRegistro = {
   pagamentoId: string; slug: string; email: string; nome: string;
   aparelho: string; ip: string; primeiroAcesso: string; ultimoAcesso: string; entradas: number;
+  alertaCompartilhamentoEm?: string;
 };
 function loadAcessosGuias(): AcessoGuiaRegistro[] {
   try {
@@ -2243,35 +2244,49 @@ function loadAcessosGuias(): AcessoGuiaRegistro[] {
 }
 function registrarAcessoGuia(req: Request, compra: CompraGuia) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "sem-ip";
+    const ipBruto = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "sem-ip";
+    const ip = ipBruto.toLowerCase().replace(/^\[|\]$/g, "").replace(/^::ffff:/, "").split("%")[0];
     const aparelho = nomeAparelho(req);
     const agora = new Date().toISOString();
     const registros = loadAcessosGuias();
     const daCompra = registros.filter((r) => r.pagamentoId === compra.pagamentoId);
     const existente = daCompra.find((r) => r.aparelho === aparelho && r.ip === ip);
-    let novoAparelho = false;
+    let novoAparelho: AcessoGuiaRegistro | null = null;
     if (existente) {
       existente.ultimoAcesso = agora;
       existente.entradas = Number(existente.entradas || 0) + 1;
       existente.nome = compra.nome;
       existente.email = compra.email;
+      // Registro já conhecido nunca volta a alertar em entrada ou
+      // recarregamento. Registros antigos, criados antes desta trava,
+      // são marcados em silêncio na próxima entrada.
+      existente.alertaCompartilhamentoEm ??= agora;
     } else {
-      novoAparelho = daCompra.length > 0;
-      registros.push({
+      novoAparelho = {
         pagamentoId: compra.pagamentoId, slug: compra.slug, email: compra.email, nome: compra.nome,
         aparelho, ip, primeiroAcesso: agora, ultimoAcesso: agora, entradas: 1,
-      });
+        // O primeiro aparelho/IP é o acesso esperado e não alerta.
+        // Um par novo já nasce marcado: o push abaixo é a única
+        // tentativa para este aparelho/IP, mesmo se a página recarregar.
+        alertaCompartilhamentoEm: agora,
+      };
+      registros.push(novoAparelho);
     }
     mkdirSync(DATA_DIR, { recursive: true });
     writeFileSync(ACESSOS_GUIAS_FILE, JSON.stringify(registros.slice(-1000), null, 2), { mode: 0o600 });
-    if (novoAparelho) {
+    // IP sozinho muda em rede móvel, Wi-Fi e proxy; ele fica registrado,
+    // mas não gera push repetido. O alerta sai uma vez quando surge um
+    // aparelho novo para este acesso, com o IP daquela primeira entrada.
+    const aparelhoConhecido = daCompra.some((r) => r.aparelho === aparelho);
+    if (novoAparelho && daCompra.length > 0 && !aparelhoConhecido) {
       const total = daCompra.length + 1;
       const guia = GUIAS_PAGOS[compra.slug];
-      notificarFelipe(`acesso-guia-novo-aparelho:${compra.pagamentoId}:${total}:${aparelho}:${ip}`, {
+      const par = createHash("sha256").update(`${aparelho}|${ip}`).digest("hex").slice(0, 12);
+      notificarFelipe(`acesso-guia-novo-aparelho:${compra.pagamentoId}:${aparelho}:${ip}`, {
         title: "⚠️ Possível compartilhamento de guia",
         body: `${compra.nome} entrou no ${guia?.nome ?? compra.slug} em outro aparelho/IP (${aparelho} · ${ip}). Já são ${total} registros de acesso. Confira no painel.`,
         url: "/painel/#acessos-guias",
-        tag: `mago-acesso-guia-${compra.pagamentoId}-${total}`,
+        tag: `mago-acesso-guia-${compra.pagamentoId}-${par}`,
       });
     }
   } catch {}
