@@ -205,12 +205,12 @@ const ALUNAS: Record<
 // (endpoint), evento com chave única para não duplicar e assinatura
 // morta (404/410) removida na hora.
 type PushSub = { endpoint: string; p256dh: string; auth: string; ua: string; criadoEm: string; atualizadoEm: string };
-type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; alunoSubs: Record<string, PushSub[]>; eventos: string[]; campanhas?: Record<string, { iniciadaEm: string; concluidaEm?: string; alunos: number; aparelhos: number; enviados: number; removidos: number }> };
+type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; alunoSubs: Record<string, PushSub[]>; eventos: string[]; boasVindas?: string[]; campanhas?: Record<string, { iniciadaEm: string; concluidaEm?: string; alunos: number; aparelhos: number; enviados: number; removidos: number }> };
 function loadPush(): PushStore {
   try {
     if (existsSync(PUSH_FILE)) {
       const raw = JSON.parse(readFileSync(PUSH_FILE, "utf8"));
-      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], alunoSubs: raw.alunoSubs && typeof raw.alunoSubs === "object" ? raw.alunoSubs : {}, eventos: Array.isArray(raw.eventos) ? raw.eventos : [], campanhas: raw.campanhas && typeof raw.campanhas === "object" ? raw.campanhas : {} };
+      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], alunoSubs: raw.alunoSubs && typeof raw.alunoSubs === "object" ? raw.alunoSubs : {}, eventos: Array.isArray(raw.eventos) ? raw.eventos : [], boasVindas: Array.isArray(raw.boasVindas) ? raw.boasVindas : [], campanhas: raw.campanhas && typeof raw.campanhas === "object" ? raw.campanhas : {} };
     }
   } catch {}
   return { subs: [], alunoSubs: {}, eventos: [] };
@@ -218,6 +218,24 @@ function loadPush(): PushStore {
 function savePush(store: PushStore) {
   mkdirSync(DATA_DIR, { recursive: true });
   writeFileSync(PUSH_FILE, JSON.stringify(store, null, 2));
+}
+
+// Boas-vindas "Notificações ativadas" só na PRIMEIRA ativação do
+// aparelho (30/12/2026, Felipe reclamou do aviso repetindo toda
+// hora): as páginas re-assinam sozinhas ao abrir para manter a
+// assinatura em dia, e o mesmo aparelho aparece em várias páginas
+// de aluno e no painel. Aparelho já conhecido em qualquer lista,
+// ou que já recebeu as boas-vindas um dia, nunca recebe de novo.
+// Retorna true só quando é aparelho novo de verdade; quem chama
+// salva o store em seguida.
+function primeiraAtivacaoAparelho(store: PushStore, endpoint: string): boolean {
+  const chave = createHash("sha256").update(endpoint).digest("hex");
+  const jaRecebeu = (store.boasVindas ?? []).includes(chave);
+  const jaConhecido =
+    store.subs.some((x) => x.endpoint === endpoint) ||
+    Object.values(store.alunoSubs).some((lista) => lista.some((x) => x.endpoint === endpoint));
+  if (!jaRecebeu) store.boasVindas = [...(store.boasVindas ?? []).slice(-999), chave];
+  return !jaRecebeu && !jaConhecido;
 }
 function vapidMago() {
   const store = loadPush();
@@ -3097,7 +3115,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-aluno-demo-notif-fix-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-notif-ativadas-uma-vez-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -3375,6 +3393,7 @@ const server = Bun.serve({
           const sub = subscriptionValida(body.subscription);
           if (!sub) return json({ ok: false, message: "Assinatura de notificação não reconhecida neste aparelho." }, 400);
           const store = loadPush();
+          const primeiraVez = primeiraAtivacaoAparelho(store, sub.endpoint);
           const agora = new Date().toISOString();
           const existente = store.subs.find((x) => x.endpoint === sub.endpoint);
           if (existente) {
@@ -3385,11 +3404,11 @@ const server = Bun.serve({
             store.subs.push({ ...sub, ua: String(req.headers.get("user-agent") ?? "").slice(0, 300), criadoEm: agora, atualizadoEm: agora });
           }
           savePush(store);
-          const teste = await enviarPushMago({
+          const teste = primeiraVez ? await enviarPushMago({
             title: "🔔 Notificações ativadas",
             body: "Você será avisado quando aluno iniciar e finalizar treino, registrar carga e mandar observação.",
             url: "/painel/", tag: "mago-teste",
-          }, sub.endpoint);
+          }, sub.endpoint) : { enviados: 0 };
           return json({ ok: true, aparelhos: store.subs.length, testeEnviado: teste.enviados > 0 });
         }
         if (body.acao === "teste") {
@@ -3435,6 +3454,7 @@ const server = Bun.serve({
         if (body.acao === "assinar") {
           const sub = subscriptionValida(body.subscription);
           if (!sub) return json({ ok: false, message: "Assinatura de notificação não reconhecida neste aparelho." }, 400);
+          const primeiraVez = primeiraAtivacaoAparelho(store, sub.endpoint);
           const agora = new Date().toISOString();
           const existente = lista.find((x) => x.endpoint === sub.endpoint);
           if (existente) {
@@ -3446,11 +3466,11 @@ const server = Bun.serve({
           }
           store.alunoSubs[usuario] = lista;
           savePush(store);
-          const teste = await enviarPushMago({
+          const teste = primeiraVez ? await enviarPushMago({
             title: "Notificações ativadas",
             body: "Se você esquecer um treino aberto por mais de 4 horas, eu te aviso aqui.",
             url: `/${usuario}/`, tag: "mago-aluno-teste",
-          }, undefined, lista.filter((x) => x.endpoint === sub.endpoint));
+          }, undefined, lista.filter((x) => x.endpoint === sub.endpoint)) : { enviados: 0 };
           return json({ ok: true, aparelhos: lista.length, testeEnviado: teste.enviados > 0 });
         }
         if (body.acao === "desativar") {
