@@ -2164,13 +2164,33 @@ const CORTESIA_SHAKE: CompraGuia = {
   emailVencimentoEnviadoEm: "2026-12-30T13:09:27.000Z",
 };
 const CORTESIA_SHAKE_ANTIGA_ID = "cortesia-shakes-proteicos-20261230";
+// Acesso cortesia individual de Receitas Proteicas para Sara Pedroso
+// (pedido de Felipe em 2026-12-31): só este guia, validade de 6 meses,
+// código guardado apenas como hash SHA-256 e registro de aparelhos
+// ligado ao nome dela. O e-mail é o login individual entregue junto
+// do código; não recebe reenvio nem e-mail de vencimento.
+const CORTESIA_SARA_RECEITAS: CompraGuia = {
+  pagamentoId: "cortesia-receitas-proteicas-sara-pedroso-20261231",
+  slug: "receitas-proteicas",
+  email: "sara.pedroso@mago.tirofacil.com.br",
+  nome: "Sara Pedroso",
+  codigoHash: "sha256:e9aa0dc2074b8d7db0385e50eee83c8fa07f6a22b15b67745152e32d2fe68266",
+  status: "aprovada",
+  criadoEm: "2026-12-31T22:45:43.000Z",
+  atualizadoEm: "2026-12-31T22:45:43.000Z",
+  expiraEm: "2027-06-30T22:45:43.000Z",
+  emailVencimentoEnviadoEm: "2026-12-31T22:45:43.000Z",
+};
+const CORTESIAS_GUIAS: CompraGuia[] = [CORTESIA_SHAKE, CORTESIA_SARA_RECEITAS];
 function loadComprasGuias(): CompraGuia[] {
   let compras: CompraGuia[] = [];
   try {
     if (existsSync(COMPRAS_GUIAS_FILE)) compras = JSON.parse(readFileSync(COMPRAS_GUIAS_FILE, "utf8")) as CompraGuia[];
   } catch {}
   compras = compras.filter((c) => c.pagamentoId !== CORTESIA_SHAKE_ANTIGA_ID);
-  if (!compras.some((c) => c.pagamentoId === CORTESIA_SHAKE.pagamentoId)) compras.push({ ...CORTESIA_SHAKE });
+  for (const cortesia of CORTESIAS_GUIAS) {
+    if (!compras.some((c) => c.pagamentoId === cortesia.pagamentoId)) compras.push({ ...cortesia });
+  }
   return compras;
 }
 // Registro de entrada nos guias (30/12/2026): guarda aparelho,
@@ -3325,11 +3345,11 @@ const server = Bun.serve({
       if (muitasTentativasGuia("reenviar:" + ip + ":" + slug))
         return json({ ok: false, message: "Muitos reenvios. Aguarde alguns minutos." }, 429);
       const compras = loadComprasGuias();
-      const compra = compras.find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c) && c.pagamentoId !== CORTESIA_SHAKE.pagamentoId);
+      const compra = compras.find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c) && !CORTESIAS_GUIAS.some((cortesia) => cortesia.pagamentoId === c.pagamentoId));
       if (compra) {
         const codigo = novoCodigoGuia();
         for (const c of compras) {
-          if (c.slug === slug && c.email === email && compraGuiaVigente(c) && c.pagamentoId !== CORTESIA_SHAKE.pagamentoId) {
+          if (c.slug === slug && c.email === email && compraGuiaVigente(c) && !CORTESIAS_GUIAS.some((cortesia) => cortesia.pagamentoId === c.pagamentoId)) {
             c.codigoHash = hashCodigoGuia(codigo);
             c.atualizadoEm = new Date().toISOString();
           }
