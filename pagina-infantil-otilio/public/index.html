@@ -6531,9 +6531,18 @@ function photoErrorHTML(key) {
 }
 function photoBlock(key, slot, color = "#f5a623") {
   const draft = photoDrafts[key];
-  if (slot.status === "approved" || slot.status === "waiting") {
+  if (slot.status === "waiting" && !slot.photoId && !draft) {
     return `<div class="photo-box">
-      ${slot.photoId ? `<img class="photo-prev" src="${photoSrc(slot.photoId)}" alt="Foto enviada">` : `<p class="muted center">Enviado sem foto. 📭</p>`}
+      <p class="photo-title">📷 Falta só a foto para o Papai Otílio ver!</p>
+      <div class="photo-btns">
+        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" hidden onchange="pickPhoto(this,'${key}')"></label>
+      </div>
+    </div>`;
+  }
+  if (slot.status === "approved" || (slot.status === "waiting" && slot.photoId)) {
+    return `<div class="photo-box">
+      ${slot.photoId ? `<img class="photo-prev" src="${photoSrc(slot.photoId)}" alt="Foto enviada">` : `<p class="muted center">Aprovado! ⭐</p>`}
       ${slot.status === "waiting" && slot.photoId && !slot._doneToday ? `<p></p><button class="btn soft small" onclick="deletePhoto('${slot.photoId}')">🗑️ Apagar foto e enviar outra</button>` : ""}
     </div>`;
   }
@@ -6600,6 +6609,7 @@ async function deletePhoto(id) {
 }
 async function submitMission(kind, missionId) {
   const key = photoKey(kind, missionId);
+  if (!photoDrafts[key]) { toast("Tire uma foto da tarefinha para o Papai Otílio ver antes de enviar. 📷"); return; }
   try {
     const r = await post("/api/missions/submit", { day, kind, missionId, photoDataUrl: photoDrafts[key] || null });
     S = r.state; delete photoDrafts[key]; delete photoErrors[key];
@@ -6641,12 +6651,12 @@ function missionCard(m, color, btnStyle) {
       ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
       : `<p><button class="btn big soft" onclick="toggleReveal('${m.id}')">👀 Visualizar resposta</button></p>`) : ""}
     ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
-    ${doneToday ? `<p class="muted center" style="font-weight:800">⭐ Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱</p>` : ""}
+    ${doneToday && slot.photoId ? `<p class="muted center" style="font-weight:800">⭐ Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱</p>` : doneToday ? `<p class="muted center" style="font-weight:800">📷 Você já fez a tarefinha de hoje. Falta só mandar a foto para o Papai Otílio ver!</p>` : ""}
     ${slot.status === "approved" && STUDY_IDS.has(m.id) ? `<p class="muted center" style="font-weight:800">🔎 Você já fez nesta semana. Ela volta semana que vem!</p>` : ""}
     ${photoBlock(key, slot, color)}
-    ${doneToday ? `<p></p><button class="btn big soft" onclick="goTab('casa')">Voltar</button>`
-      : slot.status === "pending" || slot.status === "redo" ? `<p></p>
-      <button class="btn big" style="${btnStyle}" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o Papai Otílio 📷" : "Já fiz sem foto ✔️"}</button>` : ""}
+    ${doneToday && slot.photoId ? `<p></p><button class="btn big soft" onclick="goTab('casa')">Voltar</button>`
+      : slot.status === "pending" || slot.status === "redo" || (slot.status === "waiting" && !slot.photoId) ? `<p></p>
+      <button class="btn big" style="${btnStyle}" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o Papai Otílio 📷" : "Tire uma foto para enviar 📷"}</button>` : ""}
   </div>`;
 }
 
@@ -6676,8 +6686,8 @@ function viewArt() {
     <ol class="steps">${d.art.steps.map((step, i) => `<li><span class="num">${i + 1}</span>${artFig(day, i)}<span>${esc(step)}</span></li>`).join("")}</ol>
     <div class="safety">🛡️ Use tesoura sem ponta e peça ajuda de um adulto quando precisar.</div>
     ${photoBlock(key, st.art, "#ff5d8f")}
-    ${st.art.status === "pending" || st.art.status === "redo" ? `<p></p>
-      <button class="btn big pink" onclick="submitMission('art',null)">${photoDrafts[key] ? "Enviar foto da minha arte 📷" : "Terminei sem foto ✔️"}</button>` : ""}
+    ${st.art.status === "pending" || st.art.status === "redo" || (st.art.status === "waiting" && !st.art.photoId) ? `<p></p>
+      <button class="btn big pink" onclick="submitMission('art',null)">${photoDrafts[key] ? "Enviar foto da minha arte 📷" : "Tire uma foto para enviar 📷"}</button>` : ""}
   </div>
   <div class="card" style="padding:20px">
     <h3 style="margin-top:0">Minhas artes da semana</h3>
