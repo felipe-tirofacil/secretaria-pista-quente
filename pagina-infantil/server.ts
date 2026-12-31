@@ -2154,7 +2154,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "coruja-arte-20261230", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "foto-obrigatoria-20261231", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -3129,11 +3129,15 @@ const server = Bun.serve({
         for (let dd = 1; dd <= 28; dd++) {
           if (dd === day) continue;
           const other = state.days[dd]?.home?.[missionId];
-          if (other && slotDateSP(other) === today && (other.status === "waiting" || other.status === "approved"))
+          if (other && slotDateSP(other) === today && (other.status === "approved" || (other.status === "waiting" && other.photoId)))
             return err("Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱", 409);
         }
       }
-      if (slot.status === "waiting") return err("Esta missão já está esperando aprovação.", 409);
+      // Foto em cada tarefa (regra do Felipe): sem foto nao envia.
+      // Envio antigo que ficou esperando sem foto pode receber a foto
+      // agora, sem apagar progresso nem travar a tarefinha do dia.
+      if (slot.status === "waiting" && slot.photoId) return err("Esta missão já está esperando aprovação.", 409);
+      if (!body.photoDataUrl) return err("Tire uma foto da tarefinha para o papai ver antes de enviar. 📷", 400);
       let photo: any = null;
       if (body.photoDataUrl) {
         photo = savePhoto(String(body.photoDataUrl), day, kind, missionId);
@@ -3291,6 +3295,7 @@ const server = Bun.serve({
           const entry = state.routineArchive.find((a: any) => a.id === String(body.archiveId));
           if (!entry || entry.status !== "waiting") return err("Esta tarefinha não está esperando aprovação.", 409);
           const decision = body.decision === "redo" ? "redo" : "approved";
+          if (decision === "approved" && !entry.photoId) return err("Esta tarefinha chegou sem foto. Peça para refazer com foto antes de aprovar.", 409);
           entry.status = decision;
           if (entry.photoId) {
             const photo = state.photos.find((p: any) => p.id === entry.photoId);
@@ -3317,6 +3322,7 @@ const server = Bun.serve({
           slot = d.home[missionId];
         }
         if (slot.status !== "waiting") return err("Esta missão não está esperando aprovação.", 409);
+        if (decision === "approved" && !slot.photoId) return err("Esta tarefinha chegou sem foto. Peça para refazer com foto antes de aprovar.", 409);
         slot.status = decision;
         if (slot.photoId) {
           const photo = state.photos.find((p: any) => p.id === slot.photoId);
